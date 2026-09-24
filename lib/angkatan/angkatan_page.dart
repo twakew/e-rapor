@@ -441,7 +441,7 @@ class _AngkatanPageState extends State<AngkatanPage> {
                 Flexible(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(color: Color(0xFF10B981).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+                    decoration: BoxDecoration(color: AppColors.isDark ? const Color(0xFF34D399).withValues(alpha: 0.12) : const Color(0xFF10B981).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
                     child: Text(batch, style: TextStyle(color: AppColors.successGreen, fontWeight: FontWeight.bold, fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                 ),
@@ -457,7 +457,7 @@ class _AngkatanPageState extends State<AngkatanPage> {
             const SizedBox(height: 4),
             _statMiniRow('Siswa Aktif', aktif.toString(), primaryTeal),
             const SizedBox(height: 4),
-            _statMiniRow('Alumni', lulus.toString(), const Color(0xFF059669)),
+            _statMiniRow('Alumni', lulus.toString(), AppColors.isDark ? const Color(0xFF34D399) : const Color(0xFF059669)),
           ],
         ),
       ),
@@ -616,8 +616,8 @@ class _AngkatanDetailSheetState extends State<_AngkatanDetailSheet> {
         decoration: BoxDecoration(
           color: sel ? AppColors.brand : AppColors.cardWhite,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: sel ? const Color(0xFF2563EB) : widget.borderColor),
-          boxShadow: sel ? [BoxShadow(color: Color(0xFF2563EB).withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))] : null,
+          border: Border.all(color: sel ? AppColors.brand : widget.borderColor),
+          boxShadow: sel ? [BoxShadow(color: AppColors.brand.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))] : null,
         ),
         child: Text(
           label, 

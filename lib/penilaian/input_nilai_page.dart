@@ -44,10 +44,11 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
   final Color textMuted = AppColors.textMuted;
   final Color bgLight = AppColors.backgroundColor;
   
-  final Color colorBSB = const Color(0xFF10B981); // Emerald
-  final Color colorBSH = const Color(0xFF3B82F6); // Blue
-  final Color colorMB = const Color(0xFFF59E0B);  // Amber
-  final Color colorBB = const Color(0xFFEF4444);  // Red
+  // Warna skor: dicerahkan di mode gelap agar terbaca di atas card gelap.
+  final Color colorBSB = AppColors.isDark ? const Color(0xFF34D399) : const Color(0xFF10B981); // Emerald
+  final Color colorBSH = AppColors.isDark ? const Color(0xFF60A5FA) : const Color(0xFF3B82F6); // Blue
+  final Color colorMB = AppColors.isDark ? const Color(0xFFFBBF24) : const Color(0xFFF59E0B);  // Amber
+  final Color colorBB = AppColors.isDark ? const Color(0xFFF87171) : const Color(0xFFEF4444);  // Red
 
   String _activeCategory = 'Nilai Agama dan Budi Pekerti';
   final Map<String, String> _grades = {};

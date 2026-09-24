@@ -25,7 +25,7 @@ class _PanduanPageState extends State<PanduanPage> {
       'title': 'Manajemen Data Siswa',
       'icon': Icons.person_search_rounded,
       'desc': 'Cara menambah, mengedit, dan mencari data siswa per angkatan.',
-      'color': const Color(0xFF1D4ED8),
+      'color': AppColors.isDark ? const Color(0xFF93B4FC) : const Color(0xFF1D4ED8),
       'steps': [
         'Buka menu Data Angkatan.',
         'Pilih tahun angkatan yang diinginkan.',
@@ -37,7 +37,7 @@ class _PanduanPageState extends State<PanduanPage> {
       'title': 'Input Nilai E-Rapor',
       'icon': Icons.edit_document,
       'desc': 'Prosedur pengisian nilai perkembangan siswa setiap semester.',
-      'color': const Color(0xFF0D9488),
+      'color': AppColors.isDark ? const Color(0xFF5EEAD4) : const Color(0xFF0D9488),
       'steps': [
         'Pilih menu Input Nilai pada Dashboard.',
         'Pilih kelas dan mata pelajaran.',
@@ -49,7 +49,7 @@ class _PanduanPageState extends State<PanduanPage> {
       'title': 'Cetak Rapor PDF',
       'icon': Icons.picture_as_pdf_rounded,
       'desc': 'Langkah-langkah mengekspor laporan hasil belajar ke format PDF.',
-      'color': const Color(0xFFE11D48),
+      'color': AppColors.isDark ? const Color(0xFFFDA4AF) : const Color(0xFFE11D48),
       'steps': [
         'Buka profil detail siswa.',
         'Klik tombol "Cetak Rapor" di pojok kanan atas.',

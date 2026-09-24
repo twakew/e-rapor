@@ -27,10 +27,11 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
   // Modern Color Palette
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
   final Color bgColor = AppColors.backgroundColor;
-  final Color colorHadir = const Color(0xFF10B981);
-  final Color colorIzin = const Color(0xFFF59E0B);
-  final Color colorSakit = const Color(0xFF3B82F6);
-  final Color colorAlfa = Color(0xFFEF4444);
+  // Warna status: dicerahkan di mode gelap agar tetap terbaca di atas card gelap.
+  final Color colorHadir = AppColors.isDark ? const Color(0xFF34D399) : const Color(0xFF10B981);
+  final Color colorIzin = AppColors.isDark ? const Color(0xFFFBBF24) : const Color(0xFFF59E0B);
+  final Color colorSakit = AppColors.isDark ? const Color(0xFF60A5FA) : const Color(0xFF3B82F6);
+  final Color colorAlfa = AppColors.isDark ? const Color(0xFFF87171) : const Color(0xFFEF4444);
 
   final Color textDark = AppColors.textDark;
   final Color textSecondary = AppColors.textSecondary;
@@ -1625,7 +1626,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                             _generatePDF();
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1E3A8A),
+                            backgroundColor: AppColors.brandSolid,
                             foregroundColor: Colors.white,
                             minimumSize: const Size(double.infinity, 52),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
