@@ -1009,10 +1009,16 @@ class _LoginPageState extends State<LoginPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.7),
+        // Kartu info harus ikut tema — sebelumnya putih transparan, sehingga di
+        // mode gelap jadi kotak terang dengan teks abu terang (tak terbaca).
+        color: AppColors.isDark
+            ? AppColors.cardWhite
+            : Colors.white.withValues(alpha: 0.7),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.brandSolid.withValues(alpha: 0.08),
+          color: AppColors.isDark
+              ? AppColors.borderColor
+              : AppColors.brandSolid.withValues(alpha: 0.08),
         ),
       ),
       child: Column(
