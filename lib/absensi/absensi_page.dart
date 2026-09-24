@@ -2219,14 +2219,15 @@ class _ScanningLineState extends State<_ScanningLine> with SingleTickerProviderS
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  AppColors.primary.withValues(alpha: 0),
-                  AppColors.primary,
-                  AppColors.primary.withValues(alpha: 0),
+                  // Garis scanner harus TERANG di atas latar kamera yang gelap.
+                  AppColors.scanLine.withValues(alpha: 0),
+                  AppColors.scanLine,
+                  AppColors.scanLine.withValues(alpha: 0),
                 ],
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.5),
+                  color: AppColors.scanLine.withValues(alpha: 0.5),
                   blurRadius: 10,
                   spreadRadius: 2,
                 )

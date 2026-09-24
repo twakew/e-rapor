@@ -122,4 +122,9 @@ class AppColors {
   static Color get chartBlue => isDark ? const Color(0xFF82B8DE) : const Color(0xFF1F6C9F);
   static Color get chartAmber => isDark ? const Color(0xFFDCB057) : const Color(0xFF956400);
   static Color get chartGray => isDark ? const Color(0xFF9A9A97) : const Color(0xFF787774);
+
+  // --- QR Scanner ---
+  // Garis pemindai tampil di atas feed kamera (latar gelap). Mode terang tetap
+  // hitam seperti semula (tidak diubah); mode gelap dibuat TERANG agar terlihat.
+  static Color get scanLine => isDark ? const Color(0xFF7FE3A8) : primary;
 }
