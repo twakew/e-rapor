@@ -669,7 +669,7 @@ class _LoginPageState extends State<LoginPage> {
               boxShadow: [
                 BoxShadow(
                   color: AppColors.brandSolid.withValues(alpha: 0.18),
-                  blurRadius: 24,
+                  blurRadius: 20,
                   offset: const Offset(0, 8),
                 ),
               ],
@@ -808,7 +808,7 @@ class _LoginPageState extends State<LoginPage> {
                           boxShadow: [
                             BoxShadow(
                               color: AppColors.brandSolid.withValues(alpha: 0.05),
-                              blurRadius: 6,
+                              blurRadius: 8,
                               offset: Offset(0, 2),
                             ),
                           ],
@@ -857,7 +857,7 @@ class _LoginPageState extends State<LoginPage> {
                           boxShadow: [
                             BoxShadow(
                               color: AppColors.brandSolid.withValues(alpha: 0.05),
-                              blurRadius: 6,
+                              blurRadius: 8,
                               offset: Offset(0, 2),
                             ),
                           ],
@@ -959,7 +959,7 @@ class _LoginPageState extends State<LoginPage> {
               boxShadow: [
                 BoxShadow(
                   color: AppColors.brandSolid.withValues(alpha: 0.35),
-                  blurRadius: 18,
+                  blurRadius: 12,
                   offset: const Offset(0, 8),
                 ),
               ],
@@ -1240,8 +1240,8 @@ class _CountdownDialogState extends State<_CountdownDialog> {
                     boxShadow: [
                       BoxShadow(
                         color: Colors.red.withValues(alpha: 0.3),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
+                        blurRadius: 12,
+                        offset: const Offset(0, 8),
                       ),
                     ],
                   ),

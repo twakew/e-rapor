@@ -145,7 +145,7 @@ class _EditDokumentasiPageState extends State<EditDokumentasiPage> {
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: borderColor),
                     boxShadow: [
-                      BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 20, offset: const Offset(0, 10))
+                      BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 20, offset: const Offset(0, 8))
                     ],
                   ),
                   child: Form(

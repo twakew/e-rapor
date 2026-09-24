@@ -91,15 +91,15 @@ class AppColors {
     BoxShadow(
       color: Colors.black.withValues(alpha: isDark ? 0.0 : 0.035),
       blurRadius: 12,
-      offset: const Offset(0, 3),
+      offset: const Offset(0, 4),
     ),
   ];
 
   static List<BoxShadow> get subtleShadow => [
     BoxShadow(
       color: Colors.black.withValues(alpha: isDark ? 0.0 : 0.01),
-      blurRadius: 4,
-      offset: const Offset(0, 1),
+      blurRadius: 8,
+      offset: const Offset(0, 2),
     ),
   ];
 

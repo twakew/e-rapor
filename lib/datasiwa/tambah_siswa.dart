@@ -765,7 +765,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
       padding: EdgeInsets.fromLTRB(24, isMobile ? 12 : 0, 24, 24),
       decoration: isMobile ? BoxDecoration(
         color: AppColors.cardWhite,
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -5))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 12, offset: const Offset(0, -5))],
       ) : null,
       child: Row(
         mainAxisAlignment: isMobile ? MainAxisAlignment.center : MainAxisAlignment.end,

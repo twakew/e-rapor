@@ -427,7 +427,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 15,
+            blurRadius: 12,
             offset: const Offset(0, 4),
           )
         ],
@@ -469,7 +469,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
                 width: 2,
               ),
               boxShadow: isActive ? [
-                BoxShadow(color: primaryTeal.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 3))
+                BoxShadow(color: primaryTeal.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 4))
               ] : null,
             ),
             child: Center(
@@ -764,7 +764,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
+            blurRadius: 12,
             offset: const Offset(0, 4),
           )
         ],

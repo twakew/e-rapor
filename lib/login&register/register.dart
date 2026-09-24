@@ -373,7 +373,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         boxShadow: [
                           BoxShadow(
                             color: AppColors.brandSolid.withValues(alpha: 0.08),
-                            blurRadius: 10,
+                            blurRadius: 12,
                             offset: Offset(0, 4),
                           ),
                         ],
@@ -490,7 +490,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 BoxShadow(
                   color: AppColors.brandSolid.withValues(alpha: 0.15),
                   blurRadius: 20,
-                  offset: const Offset(0, 6),
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
@@ -644,7 +644,7 @@ class _RegisterPageState extends State<RegisterPage> {
               boxShadow: [
                 BoxShadow(
                   color: AppColors.brandSolid.withValues(alpha: 0.35),
-                  blurRadius: 18,
+                  blurRadius: 12,
                   offset: const Offset(0, 8),
                 ),
               ],

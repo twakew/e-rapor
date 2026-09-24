@@ -297,7 +297,7 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 10,
+              blurRadius: 12,
               offset: const Offset(0, 4),
             ),
           ],

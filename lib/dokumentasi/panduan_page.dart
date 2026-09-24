@@ -122,7 +122,7 @@ class _PanduanPageState extends State<PanduanPage> {
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
-          BoxShadow(color: primaryBlue.withValues(alpha: 0.2), blurRadius: 20, offset: const Offset(0, 10)),
+          BoxShadow(color: primaryBlue.withValues(alpha: 0.2), blurRadius: 20, offset: const Offset(0, 8)),
         ],
       ),
       child: Column(
@@ -165,7 +165,7 @@ class _PanduanPageState extends State<PanduanPage> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: borderColor),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 15, offset: const Offset(0, 5)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 12, offset: const Offset(0, 4)),
         ],
       ),
       child: Column(

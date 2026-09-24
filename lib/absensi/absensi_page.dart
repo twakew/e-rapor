@@ -1735,7 +1735,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
           boxShadow: [
             BoxShadow(
               color: color.withValues(alpha: 0.05), 
-              blurRadius: 10,
+              blurRadius: 12,
               offset: const Offset(0, 4),
             )
           ],
@@ -1871,7 +1871,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
       decoration: BoxDecoration(
         color: AppColors.cardWhite, 
         borderRadius: BorderRadius.circular(20), 
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 5)]
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8)]
       ),
       child: Material(
         color: Colors.transparent,
@@ -1934,12 +1934,12 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
           boxShadow: [
             BoxShadow(
               color: primaryTeal.withValues(alpha: 0.12),
-              blurRadius: 25,
+              blurRadius: 20,
               offset: const Offset(0, 8),
             ),
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
+              blurRadius: 12,
               offset: const Offset(0, 4),
             ),
           ],
@@ -1978,7 +1978,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                     BoxShadow(
                       color: primaryTeal.withValues(alpha: 0.25),
                       blurRadius: 12,
-                      offset: const Offset(0, 6),
+                      offset: const Offset(0, 8),
                     )
                   ],
                 ),
@@ -2043,7 +2043,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                         BoxShadow(
                           color: primaryTeal.withValues(alpha: 0.2),
                           blurRadius: 12,
-                          offset: const Offset(0, 6),
+                          offset: const Offset(0, 8),
                         )
                       ],
                     ),
@@ -2228,7 +2228,7 @@ class _ScanningLineState extends State<_ScanningLine> with SingleTickerProviderS
               boxShadow: [
                 BoxShadow(
                   color: AppColors.scanLine.withValues(alpha: 0.5),
-                  blurRadius: 10,
+                  blurRadius: 12,
                   spreadRadius: 2,
                 )
               ],

@@ -617,7 +617,7 @@ class _AngkatanDetailSheetState extends State<_AngkatanDetailSheet> {
           color: sel ? AppColors.brand : AppColors.cardWhite,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: sel ? AppColors.brand : widget.borderColor),
-          boxShadow: sel ? [BoxShadow(color: AppColors.brand.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))] : null,
+          boxShadow: sel ? [BoxShadow(color: AppColors.brand.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4))] : null,
         ),
         child: Text(
           label, 
@@ -647,7 +647,7 @@ class _AngkatanDetailSheetState extends State<_AngkatanDetailSheet> {
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 15, offset: const Offset(0, 4)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 4)),
         ],
       ),
       child: Material(

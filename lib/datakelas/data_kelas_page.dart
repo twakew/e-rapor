@@ -626,7 +626,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
           boxShadow: [
             BoxShadow(
               color: isLulus ? Colors.green.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03), 
-              blurRadius: 10, 
+              blurRadius: 12, 
               offset: const Offset(0, 4)
             )
           ],
