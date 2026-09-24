@@ -28,6 +28,12 @@ class _RegisterPageState extends State<RegisterPage> {
       return;
     }
 
+    // Backend menolak password < 8 karakter — cek di sini agar pesannya jelas.
+    if (_passwordController.text.length < 8) {
+      NotificationHelper.show(context, 'Kata sandi minimal 8 karakter!', isError: true);
+      return;
+    }
+
     if (_passwordController.text != _confirmPasswordController.text) {
       NotificationHelper.show(context, 'Kata sandi tidak cocok!', isError: true);
       return;
@@ -606,7 +612,7 @@ class _RegisterPageState extends State<RegisterPage> {
           _buildTextField(
             controller: _passwordController,
             label: 'Kata Sandi',
-            hint: 'Minimal 6 karakter',
+            hint: 'Minimal 8 karakter',
             icon: Icons.lock_outline_rounded,
             isPassword: true,
             isObscured: !_isPasswordVisible,
