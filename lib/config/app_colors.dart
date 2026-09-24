@@ -53,6 +53,16 @@ class AppColors {
   static Color get paleYellow => isDark ? const Color(0xFF33290F) : const Color(0xFFFBF3DB);
   static Color get paleYellowText => isDark ? const Color(0xFFE5CA84) : const Color(0xFF956400);
 
+  // --- Neutral Icon Tile (BENTO) ---
+  // Untuk ikon/kartu dekoratif: pakai netral, BUKAN warna. Warna hanya untuk
+  // status (hadir/lulus = hijau, proses = kuning, alpa = merah). Ini bikin
+  // warna punya arti, bukan sekadar hiasan.
+  static Color get iconTileBg => isDark ? const Color(0xFF262A31) : const Color(0xFFF1F1EF);
+  static Color get iconTileFg => isDark ? const Color(0xFFC7CBD5) : const Color(0xFF5F5F5C);
+  // Radius bento standar (16-24px) agar sudut konsisten di semua kartu.
+  static const double bentoRadius = 20;
+  static const double bentoGap = 12;
+
   // --- Semantic Colors (Desaturated) ---
   static Color get errorRed => isDark ? const Color(0xFFE1716E) : const Color(0xFF9F2F2D);
   static Color get successGreen => isDark ? const Color(0xFF7FC184) : const Color(0xFF346538);

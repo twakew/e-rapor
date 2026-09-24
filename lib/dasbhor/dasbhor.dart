@@ -489,17 +489,23 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 children: [
                   const SizedBox(height: 8),
                   _sidebarItem(Icons.home_outlined, 'Dashboard', 0, isCollapsedOverride: effectivelyCollapsed),
+
+                  _sidebarGroupLabel('AKADEMIK', effectivelyCollapsed),
                   _sidebarItem(Icons.fact_check_outlined, 'Absensi', 5, isCollapsedOverride: effectivelyCollapsed),
-                  
-                  _sidebarItem(Icons.group_outlined, 'Data Siswa', 1, isOtherActive: (_selectedIndex == 15 && _detailSiswaReturnIndex == 1) || _selectedIndex == 10, isCollapsedOverride: effectivelyCollapsed),
-                  _sidebarItem(Icons.person_outline, 'Data Guru', 28, isOtherActive: _selectedIndex == 16 || _selectedIndex == 11, isCollapsedOverride: effectivelyCollapsed),
-                  _sidebarItem(Icons.business_outlined, 'Data Kelas', 12, isOtherActive: _selectedIndex == 17 || (_selectedIndex == 15 && _detailSiswaReturnIndex == 17), isCollapsedOverride: effectivelyCollapsed),
                   if (_userRole != 'User') _sidebarItem(Icons.edit_note_outlined, 'Penilaian', 3, isCollapsedOverride: effectivelyCollapsed),
                   _sidebarItem(Icons.picture_as_pdf_outlined, 'E-Rapor PDF', 13, isCollapsedOverride: effectivelyCollapsed),
 
+                  _sidebarGroupLabel('DATA', effectivelyCollapsed),
+                  _sidebarItem(Icons.group_outlined, 'Data Siswa', 1, isOtherActive: (_selectedIndex == 15 && _detailSiswaReturnIndex == 1) || _selectedIndex == 10, isCollapsedOverride: effectivelyCollapsed),
+                  _sidebarItem(Icons.person_outline, 'Data Guru', 28, isOtherActive: _selectedIndex == 16 || _selectedIndex == 11, isCollapsedOverride: effectivelyCollapsed),
+                  _sidebarItem(Icons.business_outlined, 'Data Kelas', 12, isOtherActive: _selectedIndex == 17 || (_selectedIndex == 15 && _detailSiswaReturnIndex == 17), isCollapsedOverride: effectivelyCollapsed),
                   _sidebarItem(Icons.school_outlined, 'Data Angkatan', 6, isCollapsedOverride: effectivelyCollapsed),
+
+                  _sidebarGroupLabel('KONTEN', effectivelyCollapsed),
                   _sidebarItem(Icons.image_outlined, 'Dokumentasi', 4, isCollapsedOverride: effectivelyCollapsed),
                   _sidebarItem(Icons.account_balance_outlined, 'Profil Sekolah', 7, isCollapsedOverride: effectivelyCollapsed),
+
+                  _sidebarGroupLabel('SISTEM', effectivelyCollapsed),
                   _sidebarItem(Icons.settings_outlined, 'Pengaturan', 8, isCollapsedOverride: effectivelyCollapsed),
                 ],
               ),
@@ -517,6 +523,24 @@ class _DasbhorPageState extends State<DasbhorPage> {
             ),
           _buildSidebarFooter(isCollapsedOverride: effectivelyCollapsed),
         ],
+      ),
+    );
+  }
+
+  // Label grup sidebar (AKADEMIK/DATA/KONTEN/SISTEM). Disembunyikan saat
+  // sidebar collapse agar tidak berdesakan.
+  Widget _sidebarGroupLabel(String text, bool collapsed) {
+    if (collapsed) return const SizedBox(height: 12);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 9.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.1,
+          color: textMuted,
+        ),
       ),
     );
   }
@@ -969,11 +993,11 @@ class _DasbhorPageState extends State<DasbhorPage> {
   Widget _buildMenuCard(IconData icon, String label, int index, Color accentBg) {
     return InkWell(
       onTap: () => setState(() => _selectedIndex = index),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppColors.bentoRadius),
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.cardWhite,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppColors.bentoRadius),
           border: Border.all(color: AppColors.borderColor),
         ),
         child: Column(
@@ -982,10 +1006,11 @@ class _DasbhorPageState extends State<DasbhorPage> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: accentBg,
-                borderRadius: BorderRadius.circular(6),
+                // Ikon netral (bento) — warna disimpan untuk status saja.
+                color: AppColors.iconTileBg,
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: textSecondary, size: 24),
+              child: Icon(icon, color: AppColors.iconTileFg, size: 24),
             ),
             const SizedBox(height: 12),
             Text(
@@ -1024,90 +1049,223 @@ class _DasbhorPageState extends State<DasbhorPage> {
 
   Widget _buildStatisticsSection(bool isDesktop) {
     bool isMobile = MediaQuery.of(context).size.width < 600;
-    // Baris kartu statistik ala reference: angka besar + tile ikon semantic.
-    return GridView(
-      shrinkWrap: true,
-      physics: NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: isMobile ? 2 : 4,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-        childAspectRatio: isMobile ? 1.7 : 2.4,
-      ),
+
+    final anchor = _bentoAnchorCard(isMobile);
+    final smallCards = <Widget>[
+      _buildStatCard(Icons.badge_outlined, 'Total Guru', _totalGuru,
+          onTap: () => _handleRestrictedAccess('Data Guru', 28)),
+      _buildStatCard(Icons.meeting_room_outlined, 'Total Kelas', _totalKelas,
+          onTap: () => _handleRestrictedAccess('Data Kelas', 12)),
+      _buildStatCard(Icons.collections_outlined, 'Dokumentasi', _totalDokumentasi,
+          onTap: () => _handleRestrictedAccess('Dokumentasi', 4)),
+    ];
+
+    // Mobile: satu kolom, anchor paling atas (sesuai aturan bento responsive).
+    if (isMobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          anchor,
+          const SizedBox(height: AppColors.bentoGap),
+          for (int i = 0; i < smallCards.length; i++) ...[
+            smallCards[i],
+            if (i != smallCards.length - 1) const SizedBox(height: AppColors.bentoGap),
+          ],
+        ],
+      );
+    }
+
+    // Desktop/tablet: anchor (2x area) di kiri, tiga kartu kecil bertumpuk kanan.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildStatCard(Icons.groups_2_outlined, 'Total Siswa', _totalSiswa, AppColors.paleBlue, AppColors.paleBlueText,
-            onTap: () => _handleRestrictedAccess('Data Siswa', 1)),
-        _buildStatCard(Icons.badge_outlined, 'Total Guru', _totalGuru, AppColors.paleGreen, AppColors.paleGreenText,
-            onTap: () => _handleRestrictedAccess('Data Guru', 28)),
-        _buildStatCard(Icons.meeting_room_outlined, 'Total Kelas', _totalKelas, AppColors.paleYellow, AppColors.paleYellowText,
-            onTap: () => _handleRestrictedAccess('Data Kelas', 12)),
-        _buildStatCard(Icons.collections_outlined, 'Dokumentasi', _totalDokumentasi, AppColors.paleRed, AppColors.paleRedText,
-            onTap: () => _handleRestrictedAccess('Dokumentasi', 4)),
+        Expanded(flex: 3, child: anchor),
+        const SizedBox(width: AppColors.bentoGap),
+        Expanded(
+          flex: 2,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (int i = 0; i < smallCards.length; i++) ...[
+                smallCards[i],
+                if (i != smallCards.length - 1) const SizedBox(height: AppColors.bentoGap),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildStatCard(IconData icon, String label, int value, Color bg, Color fg, {required VoidCallback onTap}) {
+  // Kartu anchor bento: angka utama + sparkline mini berisi data nyata.
+  Widget _bentoAnchorCard(bool isMobile) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: InkWell(
+        onTap: () => _handleRestrictedAccess('Data Siswa', 1),
+        borderRadius: BorderRadius.circular(AppColors.bentoRadius),
+        child: Container(
+          padding: EdgeInsets.all(isMobile ? 20 : 24),
+          decoration: BoxDecoration(
+            color: AppColors.cardWhite,
+            borderRadius: BorderRadius.circular(AppColors.bentoRadius),
+            border: Border.all(color: AppColors.borderColor),
+            boxShadow: AppColors.cardShadow,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.brandSoft,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(Icons.groups_2_outlined, color: AppColors.brand, size: 22),
+                  ),
+                  Icon(Icons.arrow_outward_rounded, color: textMuted, size: 18),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Text(
+                '$_totalSiswa',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: isMobile ? 40 : 48,
+                  fontWeight: FontWeight.w700,
+                  color: textDark,
+                  letterSpacing: -1.5,
+                  height: 1.0,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Total Siswa Aktif',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 20),
+              _bentoSparkline(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Sparkline mini: bar sebanding untuk 4 metrik (data nyata, bukan hiasan).
+  Widget _bentoSparkline() {
+    final items = <MapEntry<String, int>>[
+      MapEntry('Siswa', _totalSiswa),
+      MapEntry('Guru', _totalGuru),
+      MapEntry('Kelas', _totalKelas),
+      MapEntry('Dok', _totalDokumentasi),
+    ];
+    final maxVal = items.map((e) => e.value).fold<int>(1, (a, b) => b > a ? b : a);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (final e in items)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    height: 6 + (34 * (e.value / maxVal)),
+                    decoration: BoxDecoration(
+                      // Hanya bar "Siswa" yang beraksen brand; sisanya netral.
+                      color: e.key == 'Siswa' ? AppColors.brand : AppColors.iconTileBg,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    e.key,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 9.5, color: textMuted, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  // Kartu KPI kecil: ikon NETRAL (warna hanya untuk status), angka + label.
+  Widget _buildStatCard(IconData icon, String label, int value, {required VoidCallback onTap}) {
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        hoverColor: bg.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(AppColors.bentoRadius),
         child: Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderColor),
-        boxShadow: AppColors.cardShadow,
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: fg, size: 22),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(
+            color: AppColors.cardWhite,
+            borderRadius: BorderRadius.circular(AppColors.bentoRadius),
+            border: Border.all(color: AppColors.borderColor),
+            boxShadow: AppColors.cardShadow,
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '$value',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: isSmallScreen ? 20 : 24,
-                    fontWeight: FontWeight.w800,
-                    color: textDark,
-                    letterSpacing: -0.5,
-                  ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.iconTileBg,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11.5,
-              color: textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
+                child: Icon(icon, color: AppColors.iconTileFg, size: 20),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '$value',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: isSmallScreen ? 20 : 22,
+                        fontWeight: FontWeight.w700,
+                        color: textDark,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
-    ),
-  ),
-  );
+    );
   }
 
   bool get isSmallScreen => MediaQuery.of(context).size.width < 600;
@@ -1128,8 +1286,9 @@ class _DasbhorPageState extends State<DasbhorPage> {
       padding: EdgeInsets.all(isMobile ? 24 : 32),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppColors.bentoRadius),
         border: Border.all(color: AppColors.borderColor),
+        boxShadow: AppColors.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1141,9 +1300,9 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Visualisasi Data",
+                    "Ringkasan Data",
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: textDark,
                       letterSpacing: -0.3,
@@ -1151,9 +1310,9 @@ class _DasbhorPageState extends State<DasbhorPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    "Perbandingan ringkasan statistik",
+                    "Perbandingan statistik sekolah",
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 11.5,
                       color: textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
@@ -1166,11 +1325,11 @@ class _DasbhorPageState extends State<DasbhorPage> {
                   color: AppColors.brandSoft,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(Icons.auto_graph_rounded, color: AppColors.brand, size: 16),
+                child: Icon(Icons.bar_chart_rounded, color: AppColors.brand, size: 16),
               ),
             ],
           ),
-          const SizedBox(height: 40),
+          const SizedBox(height: 32),
           SizedBox(
             height: 220,
             child: BarChart(
@@ -1180,8 +1339,8 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 barTouchData: BarTouchData(
                   enabled: true,
                   touchTooltipData: BarTouchTooltipData(
-                    getTooltipColor: (_) => AppColors.brand,
-                    tooltipRoundedRadius: 4,
+                    getTooltipColor: (_) => AppColors.textDark,
+                    tooltipRoundedRadius: 8,
                     tooltipPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     getTooltipItem: (group, groupIndex, rod, rodIndex) {
                       return BarTooltipItem(
@@ -1225,11 +1384,12 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 ),
                 gridData: FlGridData(show: false),
                 borderData: FlBorderData(show: false),
+                // Satu aksen (brand) untuk semua bar — warna = penekanan, bukan hiasan.
                 barGroups: [
-                  _makeBarGroup(0, _totalSiswa.toDouble(), AppColors.chartGreen, maxVal),
-                  _makeBarGroup(1, _totalGuru.toDouble(), AppColors.chartBlue, maxVal),
-                  _makeBarGroup(2, _totalKelas.toDouble(), AppColors.chartGray, maxVal),
-                  _makeBarGroup(3, _totalDokumentasi.toDouble(), AppColors.chartAmber, maxVal),
+                  _makeBarGroup(0, _totalSiswa.toDouble(), AppColors.brand, maxVal),
+                  _makeBarGroup(1, _totalGuru.toDouble(), AppColors.brand, maxVal),
+                  _makeBarGroup(2, _totalKelas.toDouble(), AppColors.brand, maxVal),
+                  _makeBarGroup(3, _totalDokumentasi.toDouble(), AppColors.brand, maxVal),
                 ],
               ),
               duration: const Duration(milliseconds: 600),
@@ -1249,11 +1409,11 @@ class _DasbhorPageState extends State<DasbhorPage> {
           toY: y,
           color: color,
           width: 24,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(6),
           backDrawRodData: BackgroundBarChartRodData(
             show: true,
             toY: maxVal + (maxVal * 0.2),
-            color: AppColors.accent,
+            color: AppColors.iconTileBg,
           ),
         ),
       ],

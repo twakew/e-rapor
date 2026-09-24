@@ -281,7 +281,7 @@ class _ProfilPageState extends State<ProfilPage> {
             child: Column(
               children: [
                 Text(
-                  (_userData?['name'] ?? '-').toString().toUpperCase(),
+                  (_userData?['name'] ?? '-').toString(),
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w900,

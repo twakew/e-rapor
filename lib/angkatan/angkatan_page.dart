@@ -690,7 +690,7 @@ class _AngkatanDetailSheetState extends State<_AngkatanDetailSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        name.toUpperCase(), 
+                        name, 
                         style: TextStyle(fontWeight: FontWeight.bold, color: widget.darkNavy, fontSize: 14, letterSpacing: 0.3)
                       ),
                       const SizedBox(height: 4),
