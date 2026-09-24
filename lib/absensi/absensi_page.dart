@@ -1107,12 +1107,12 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                                   Expanded(
                                     child: Text(
                                       "KELAS ${classData['className']} - ${classData['rombelName']} (${classData['batchName']})",
-                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: textSecondary, letterSpacing: 0.5),
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: textSecondary, letterSpacing: 0.4),
                                     ),
                                   ),
                                   Text(
                                     "H: ${classData['hadir']} I/S: ${classData['izin'] + classData['sakit']} A: ${classData['alfa']}",
-                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: primaryTeal),
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryTeal),
                                   ),
                                 ],
                               ),
@@ -1154,7 +1154,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                                           ),
                                           child: Text(
                                             s['status'].toUpperCase(),
-                                            style: TextStyle(color: statusColor, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 0.5),
+                                            style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.4),
                                           ),
                                         ),
                                       ],
@@ -1208,7 +1208,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
               Expanded(
                 child: Text(
                   "Tabel ini terfilter berdasarkan 'Filter Kelompok' di atas.",
-                  style: TextStyle(fontSize: 10, color: textMuted, fontStyle: FontStyle.italic),
+                  style: TextStyle(fontSize: 11, color: textMuted, fontStyle: FontStyle.italic),
                 ),
               ),
             ],
@@ -1243,7 +1243,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(color: primaryTeal.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
-                          child: Text("${studentsInClass.length} Siswa", style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: primaryTeal)),
+                          child: Text("${studentsInClass.length} Siswa", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryTeal)),
                         ),
                       ],
                     ),
@@ -1319,7 +1319,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
       label: Container(
         alignment: Alignment.center,
         width: 22,
-        child: Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: color))
+        child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color))
       )
     );
   }
@@ -1329,7 +1329,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
       Container(
         alignment: Alignment.center,
         width: 22,
-        child: Text(value, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color))
+        child: Text(value, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color))
       )
     );
   }
@@ -1357,9 +1357,9 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
       children: [
         icon != null 
           ? Icon(icon, size: 12, color: color)
-          : Text(text!, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 10)),
+          : Text(text!, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11)),
         const SizedBox(width: 4),
-        Text(label, style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+        Text(label, style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
       ],
     );
   }
@@ -1743,7 +1743,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
         child: Column(
           children: [
             Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
-            Text(label, style: TextStyle(fontSize: 10, color: textSecondary, fontWeight: FontWeight.w600)),
+            Text(label, style: TextStyle(fontSize: 11, color: textSecondary, fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -1908,7 +1908,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
 
     final bg = status == "Hadir" ? AppColors.paleGreen : (status == "Alfa" ? AppColors.paleRed : AppColors.paleYellow);
     final fg = status == "Hadir" ? AppColors.paleGreenText : (status == "Alfa" ? AppColors.paleRedText : AppColors.paleYellowText);
-    return Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)), child: Text(status, style: TextStyle(color: fg, fontSize: 10, fontWeight: FontWeight.bold)));
+    return Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)), child: Text(status, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.bold)));
   }
 
   Widget _optionBtn(String label, Color color, bool isSelected, VoidCallback onTap) {

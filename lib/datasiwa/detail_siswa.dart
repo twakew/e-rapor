@@ -459,7 +459,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
         status ?? 'Aktif',
         style: TextStyle(
           color: isActive ? AppColors.paleGreenText : AppColors.textSecondary,
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -944,7 +944,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: TextStyle(fontSize: 10, color: textSecondary, fontWeight: FontWeight.w500, letterSpacing: 0.2)),
+                  Text(label, style: TextStyle(fontSize: 11, color: textSecondary, fontWeight: FontWeight.w500, letterSpacing: 0.2)),
                   const SizedBox(height: 4),
                   if (isBadge) 
                     Container(
@@ -1073,11 +1073,11 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
                       children: [
                         Text(count, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: textDark)),
                         const SizedBox(width: 4),
-                        Text(label, style: TextStyle(fontSize: 10, color: textSecondary)),
+                        Text(label, style: TextStyle(fontSize: 11, color: textSecondary)),
                       ],
                     ),
                   ),
-                  Text(percent, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color)),
+                  Text(percent, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color)),
                 ],
               ),
             ),

@@ -669,7 +669,7 @@ class _DetailKelasPageState extends State<DetailKelasPage> {
         status,
         style: TextStyle(
           color: isActive ? AppColors.paleGreenText : textSecondary, 
-          fontSize: 10, 
+          fontSize: 11, 
           fontWeight: FontWeight.w600
         ),
       ),

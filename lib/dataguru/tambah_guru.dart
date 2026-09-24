@@ -486,7 +486,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: isActive || isCompleted ? textDark : textSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  Text(subtitle, style: TextStyle(fontSize: 10, color: textMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(subtitle, style: TextStyle(fontSize: 11, color: textSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ],
               ),
             ),

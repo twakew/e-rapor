@@ -734,7 +734,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
         status, 
         style: TextStyle(
           color: textColor,
-          fontSize: 10, 
+          fontSize: 11, 
           fontWeight: FontWeight.bold
         )
       ),

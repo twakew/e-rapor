@@ -416,10 +416,10 @@ class _ProfilPageState extends State<ProfilPage> {
             child: Icon(icon, size: 18, color: color),
           ),
           const SizedBox(height: 8),
-          Text(value, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textDark),
+          Text(value, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textDark),
               textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 2),
-          Text(label, style: TextStyle(fontSize: 9, color: AppColors.textMuted)),
+          Text(label, style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
         ],
       ),
     );

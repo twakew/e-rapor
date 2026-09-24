@@ -486,7 +486,7 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> {
       child: Text(
         role.toUpperCase(),
         style: TextStyle(
-          fontSize: 9,
+          fontSize: 11,
           fontWeight: FontWeight.bold,
           color: color,
         ),

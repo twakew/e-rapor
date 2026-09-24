@@ -529,7 +529,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
                                       ),
                                       child: Text(
                                         '${student['class'] ?? '-'}',
-                                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: textSecondary),
+                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textSecondary),
                                       ),
                                     ),
                                     Padding(
@@ -538,7 +538,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
                                     ),
                                     Text(
                                       '${student['batch'] ?? student['angkatan'] ?? '-'}',
-                                      style: TextStyle(fontSize: 10, color: textMuted, fontWeight: FontWeight.w500),
+                                      style: TextStyle(fontSize: 11, color: textSecondary, fontWeight: FontWeight.w500),
                                     ),
                                   ],
                                 ),
@@ -566,7 +566,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text('${(prog * 100).toInt()}% Selesai', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: textSecondary)),
+                              Text('${(prog * 100).toInt()}% Selesai', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: textSecondary)),
                               const SizedBox(height: 6),
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(4),
@@ -658,8 +658,8 @@ class _PenilaianPageState extends State<PenilaianPage> {
       child: Text(
         isDone ? 'LENGKAP' : 'PROSES',
         style: TextStyle(
-          fontSize: 9, 
-          fontWeight: FontWeight.w900, 
+          fontSize: 11, 
+          fontWeight: FontWeight.w800, 
           color: isDone ? colorBSB : colorMB.withValues(alpha: 0.9),
           letterSpacing: 0.5,
         ),

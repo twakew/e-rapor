@@ -834,7 +834,7 @@ class _LoginPageState extends State<LoginPage> {
                                   Text(
                                     'Gunakan NIS',
                                     style: TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 11,
                                       color: AppColors.brandInk,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -883,7 +883,7 @@ class _LoginPageState extends State<LoginPage> {
                                   Text(
                                     'Gunakan Email',
                                     style: TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 11,
                                       color: AppColors.secondary,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -1049,8 +1049,8 @@ class _LoginPageState extends State<LoginPage> {
           Text(
             'Orang Tua/Siswa silakan masuk menggunakan NIS',
             style: TextStyle(
-              fontSize: 10.5,
-              color: AppColors.textMuted,
+              fontSize: 11.5,
+              color: AppColors.textSecondary,
               fontWeight: FontWeight.w500,
             ),
           ),

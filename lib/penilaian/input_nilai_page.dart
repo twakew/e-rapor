@@ -510,7 +510,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: TextStyle(fontSize: 10, color: textMuted, fontWeight: FontWeight.bold)),
+                Text(label, style: TextStyle(fontSize: 11, color: textSecondary, fontWeight: FontWeight.bold)),
                 Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: darkNavy)),
               ],
             ),
@@ -931,7 +931,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
           child: Column(
             children: [
               Text(code, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
-              Text(desc, textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: textSecondary, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(desc, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: textSecondary, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
             ],
           ),
         ),
@@ -997,7 +997,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                 children: [
                   Icon(Icons.add_a_photo_rounded, color: primaryInk, size: 24),
                   const SizedBox(height: 4),
-                  Text('Foto', style: TextStyle(fontSize: 10, color: primaryInk, fontWeight: FontWeight.bold)),
+                  Text('Foto', style: TextStyle(fontSize: 11, color: primaryInk, fontWeight: FontWeight.bold)),
                 ],
               ),
             ),

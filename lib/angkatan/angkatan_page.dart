@@ -442,7 +442,7 @@ class _AngkatanPageState extends State<AngkatanPage> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(color: Color(0xFF10B981).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
-                    child: Text(batch, style: TextStyle(color: AppColors.successGreen, fontWeight: FontWeight.bold, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    child: Text(batch, style: TextStyle(color: AppColors.successGreen, fontWeight: FontWeight.bold, fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                 ),
               ],
@@ -450,7 +450,7 @@ class _AngkatanPageState extends State<AngkatanPage> {
             const SizedBox(height: 12), 
             Text('Angkatan $batch', style: TextStyle(fontSize: _isMobile ? 14 : 16, fontWeight: FontWeight.bold, color: textDark), maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 4), 
-            Text('Ringkasan statistik', style: TextStyle(fontSize: 10, color: textSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text('Ringkasan statistik', style: TextStyle(fontSize: 11, color: textSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
             const Spacer(),
             const Divider(height: 16), 
             _statMiniRow('Total Siswa', total.toString(), textDark),
@@ -696,9 +696,9 @@ class _AngkatanDetailSheetState extends State<_AngkatanDetailSheet> {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          Text(cls, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: widget.textSecondary)),
+                          Text(cls, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: widget.textSecondary)),
                           const SizedBox(width: 8),
-                          Text('•', style: TextStyle(fontSize: 10, color: widget.textSecondary)),
+                          Text('•', style: TextStyle(fontSize: 11, color: widget.textSecondary)),
                           const SizedBox(width: 8),
                           Text(canSeeNis ? nis : '••••••••', style: TextStyle(fontSize: 12, color: widget.textSecondary)),
                         ],
@@ -733,7 +733,7 @@ class _AngkatanDetailSheetState extends State<_AngkatanDetailSheet> {
       ),
       child: Text(
         status.toUpperCase(), 
-        style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 9)
+        style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 11)
       ),
     );
   }

@@ -369,7 +369,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: isActive || isCompleted ? textDark : textSecondary)),
-                  Text(subtitle, style: TextStyle(fontSize: 10, color: textMuted)),
+                  Text(subtitle, style: TextStyle(fontSize: 11, color: textSecondary)),
                 ],
               ),
             ),

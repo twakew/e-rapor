@@ -511,7 +511,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
       children: [
         Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: color)),
         const SizedBox(height: 2),
-        Text(label, style: TextStyle(fontSize: 10, color: textSecondary, fontWeight: FontWeight.bold)),
+        Text(label, style: TextStyle(fontSize: 11, color: textSecondary, fontWeight: FontWeight.bold)),
       ],
     );
   }

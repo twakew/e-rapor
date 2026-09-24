@@ -467,7 +467,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                         Text(
                           _schoolSub,
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: 11,
                             color: textSecondary,
                             fontWeight: FontWeight.w500,
                           ),
@@ -516,7 +516,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
               opacity: 0.9,
               child: Image.asset(
                 'assets/tk-it.png',
-                height: 100,
+                height: 64,
                 fit: BoxFit.contain,
                 alignment: Alignment.bottomCenter,
               ),
@@ -530,13 +530,13 @@ class _DasbhorPageState extends State<DasbhorPage> {
   // Label grup sidebar (AKADEMIK/DATA/KONTEN/SISTEM). Disembunyikan saat
   // sidebar collapse agar tidak berdesakan.
   Widget _sidebarGroupLabel(String text, bool collapsed) {
-    if (collapsed) return const SizedBox(height: 12);
+    if (collapsed) return const SizedBox(height: 10);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 9.5,
+          fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.1,
           color: textMuted,
@@ -639,10 +639,10 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 8,
-                  color: textMuted,
+                  fontSize: 11,
+                  color: textSecondary,
                   fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
+                  letterSpacing: 0.3,
                 ),
               ),
             ),
@@ -1076,24 +1076,25 @@ class _DasbhorPageState extends State<DasbhorPage> {
     }
 
     // Desktop/tablet: anchor (2x area) di kiri, tiga kartu kecil bertumpuk kanan.
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(flex: 3, child: anchor),
-        const SizedBox(width: AppColors.bentoGap),
-        Expanded(
-          flex: 2,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (int i = 0; i < smallCards.length; i++) ...[
-                smallCards[i],
-                if (i != smallCards.length - 1) const SizedBox(height: AppColors.bentoGap),
-              ],
-            ],
+    // IntrinsicHeight WAJIB di sini: Row berada di dalam SingleChildScrollView
+    // (tinggi tak terbatas), jadi CrossAxisAlignment.stretch butuh tinggi
+    // terbatas dulu — kalau tidak, layout gagal dan area konten jadi kosong.
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(flex: 3, child: anchor),
+          const SizedBox(width: AppColors.bentoGap),
+          Expanded(
+            flex: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: smallCards,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1195,7 +1196,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                     e.key,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 9.5, color: textMuted, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 11, color: textSecondary, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -1362,10 +1363,10 @@ class _DasbhorPageState extends State<DasbhorPage> {
                       reservedSize: 32,
                       getTitlesWidget: (value, meta) {
                         final style = TextStyle(
-                          color: textMuted,
+                          color: textSecondary,
                           fontWeight: FontWeight.w600,
-                          fontSize: 10,
-                          letterSpacing: 0.3,
+                          fontSize: 11.5,
+                          letterSpacing: 0.2,
                         );
                         String label = '';
                         switch (value.toInt()) {
@@ -1430,8 +1431,9 @@ class _DasbhorPageState extends State<DasbhorPage> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.heroBackground,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppColors.bentoRadius),
         border: Border.all(color: AppColors.borderColor),
+        boxShadow: AppColors.cardShadow,
       ),
       child: Stack(
         children: [
@@ -1461,18 +1463,18 @@ class _DasbhorPageState extends State<DasbhorPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: AppColors.cardWhite,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: AppColors.borderColor),
+                          color: AppColors.brandSoft,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: AppColors.brandSofter),
                         ),
                         child: Text(
                           'Assalamu\'alaikum, $name',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.heroText,
+                            color: AppColors.brandText,
                             letterSpacing: 0.2,
                           ),
                         ),
@@ -1606,8 +1608,8 @@ class _DasbhorPageState extends State<DasbhorPage> {
             label,
             style: TextStyle(
               color: active ? AppColors.brandText : textSecondary,
-              fontSize: 10,
-              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 11.5,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w600,
               letterSpacing: 0.2,
             ),
           ),
@@ -1629,8 +1631,8 @@ class _DasbhorPageState extends State<DasbhorPage> {
             label,
             style: TextStyle(
               color: active ? AppColors.brandText : textSecondary,
-              fontSize: 10,
-              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 11.5,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w600,
               letterSpacing: 0.2,
             ),
           ),
@@ -1645,19 +1647,20 @@ class _DasbhorPageState extends State<DasbhorPage> {
       padding: EdgeInsets.symmetric(horizontal: isMobile ? 10 : 12, vertical: isMobile ? 8 : 10),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.borderColor),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(4),
+              // Ikon netral (bento) — konsisten dengan kartu statistik.
+              color: AppColors.iconTileBg,
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: textSecondary, size: isMobile ? 14 : 16),
+            child: Icon(icon, color: AppColors.iconTileFg, size: isMobile ? 14 : 16),
           ),
           SizedBox(width: isMobile ? 8 : 10),
           Column(
@@ -1668,14 +1671,14 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 value,
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  fontSize: isMobile ? 11 : 13,
+                  fontSize: isMobile ? 11.5 : 13,
                   color: textDark,
                 ),
               ),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: isMobile ? 9 : 10,
+                  fontSize: isMobile ? 10 : 10.5,
                   color: textSecondary,
                   fontWeight: FontWeight.w500,
                   letterSpacing: 0.2,
