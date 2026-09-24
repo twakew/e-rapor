@@ -28,11 +28,11 @@ class _EditDokumentasiPageState extends State<EditDokumentasiPage> {
   bool get _isMobile => MediaQuery.of(context).size.width < 900;
 
   // Clean Palette (Consistent with the project)
-  final Color primaryGreen = AppColors.primary;
+  final Color primaryGreen = AppColors.isDark ? AppColors.brand : AppColors.primary;
   final Color primaryBlue = AppColors.infoBlue;
   final Color darkNavy = AppColors.textDark;
-  final Color textSecondary = const Color(0xFF64748B);
-  final Color textMuted = Color(0xFF94A3B8);
+  final Color textSecondary = AppColors.textSecondary;
+  final Color textMuted = AppColors.textMuted;
   final Color bgLight = AppColors.backgroundColor;
   final Color borderColor = AppColors.borderColor;
 

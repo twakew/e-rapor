@@ -302,7 +302,7 @@ class _EditSekolahPageState extends State<EditSekolahPage> {
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(fontSize: 13, color: Colors.grey, fontWeight: FontWeight.normal),
+          labelStyle: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.normal),
           hintText: hint,
           prefixIcon: Icon(icon, color: primaryTeal, size: 20),
           filled: true,

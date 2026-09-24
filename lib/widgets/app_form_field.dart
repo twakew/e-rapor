@@ -29,7 +29,7 @@ class AppFormSection extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, color: AppColors.primary, size: 20),
+              Icon(icon, color: AppColors.brand, size: 20),
               const SizedBox(width: 12),
               Text(
                 title,
@@ -104,7 +104,7 @@ class AppTextField extends StatelessWidget {
             hintText: hint,
             hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 13),
             prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, color: AppColors.primary, size: 20)
+                ? Icon(prefixIcon, color: AppColors.brand, size: 20)
                 : null,
             filled: true,
             fillColor: AppColors.backgroundColor,
@@ -120,7 +120,7 @@ class AppTextField extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+              borderSide: BorderSide(color: AppColors.brand, width: 1.5),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -181,7 +181,7 @@ class AppDateField extends StatelessWidget {
             hintText: 'Pilih $label',
             hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 13),
             prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, color: AppColors.primary, size: 20)
+                ? Icon(prefixIcon, color: AppColors.brand, size: 20)
                 : null,
             suffixIcon: Icon(Icons.calendar_month_outlined, size: 18, color: AppColors.textMuted),
             filled: true,
@@ -198,7 +198,7 @@ class AppDateField extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+              borderSide: BorderSide(color: AppColors.brand, width: 1.5),
             ),
           ),
         ),
@@ -252,7 +252,7 @@ class AppDropdownField extends StatelessWidget {
             hintText: 'Pilih $label',
             hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 13),
             prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, color: AppColors.primary, size: 20)
+                ? Icon(prefixIcon, color: AppColors.brand, size: 20)
                 : null,
             filled: true,
             fillColor: AppColors.backgroundColor,
@@ -268,7 +268,7 @@ class AppDropdownField extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+              borderSide: BorderSide(color: AppColors.brand, width: 1.5),
             ),
           ),
           items: items

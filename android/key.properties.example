@@ -1,0 +1,13 @@
+# Salin file ini ke android/key.properties lalu isi dengan kunci rilis Anda.
+# File key.properties TIDAK boleh di-commit (sudah ada di .gitignore).
+#
+# Buat keystore baru:
+#   keytool -genkey -v -keystore %USERPROFILE%/upload-keystore.jks \
+#     -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+#
+# storeFile: path absolut atau relatif ke folder android/app.
+
+storePassword=ganti-dengan-password-keystore
+keyPassword=ganti-dengan-password-key
+keyAlias=upload
+storeFile=../../upload-keystore.jks

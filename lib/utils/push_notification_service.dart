@@ -46,7 +46,13 @@ class PushNotificationService {
       final decodedToken = JwtDecoder.decode(token);
       final userId = decodedToken['id'];
       OneSignal.login(userId);
-      
+
+      // Token siswa (role 'User') tak punya baris profiles — jangan sentuh tabel.
+      if (decodedToken['role'] == 'User' || decodedToken['nis'] != null) {
+        setTag('role', 'user');
+        return;
+      }
+
       try {
         final apiService = ApiService();
         final data = await apiService.getRow('profiles', userId);
@@ -121,7 +127,8 @@ class PushNotificationService {
     // Handler saat notifikasi diklik
     OneSignal.Notifications.addClickListener((event) {
       final data = event.notification.additionalData;
-      debugPrint('Notification clicked: ${event.notification.body} | Data: $data');
+      // Jangan cetak isi notifikasi (bisa memuat data pribadi).
+      if (kDebugMode) debugPrint('Notification clicked (screen=${data?['screen']})');
       
       if (data != null) {
         final screen = data['screen']?.toString();
@@ -160,7 +167,7 @@ class PushNotificationService {
     });
 
     OneSignal.Notifications.addForegroundWillDisplayListener((event) {
-      debugPrint('Notification will display in foreground: ${event.notification.body}');
+      if (kDebugMode) debugPrint('Notification will display in foreground');
     });
   }
 }

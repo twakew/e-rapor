@@ -14,7 +14,7 @@ class DataSiswaPage extends StatefulWidget {
   final String? userName;
   final String? userRole;
   final Function(int, {Map<String, dynamic>? student})? onNavigate;
-  DataSiswaPage({super.key, this.studentNis, this.studentClass, this.isEmbedded = false, this.userName, this.userRole, this.onNavigate});
+  const DataSiswaPage({super.key, this.studentNis, this.studentClass, this.isEmbedded = false, this.userName, this.userRole, this.onNavigate});
 
   @override
   State<DataSiswaPage> createState() => _DataSiswaPageState();

@@ -953,13 +953,13 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
           if (_activeStep > 0) ...[
             Expanded(
               flex: isMobile ? 1 : 0,
-              child: _navButton(isMobile ? 'Balik' : 'Sebelumnya', Colors.white, textDark, borderColor, () => setState(() => _activeStep--)),
+              child: _navButton(isMobile ? 'Balik' : 'Sebelumnya', AppColors.cardWhite, textDark, borderColor, () => setState(() => _activeStep--)),
             ),
             const SizedBox(width: 12),
           ],
           Expanded(
             flex: isMobile ? 1 : 0,
-            child: _navButton('Batal', Colors.white, textDark, borderColor, () {
+            child: _navButton('Batal', AppColors.cardWhite, textDark, borderColor, () {
               if (widget.onBack != null) {
                 widget.onBack!();
               } else {

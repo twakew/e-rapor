@@ -4,7 +4,7 @@ import 'package:laporsekolaherapor/config/app_colors.dart';
 class PanduanPage extends StatefulWidget {
   final Function(int)? onNavigate;
 
-  PanduanPage({super.key, this.onNavigate});
+  const PanduanPage({super.key, this.onNavigate});
 
   @override
   State<PanduanPage> createState() => _PanduanPageState();
@@ -12,7 +12,7 @@ class PanduanPage extends StatefulWidget {
 
 class _PanduanPageState extends State<PanduanPage> {
   // Clean Palette (Consistent with the project)
-  final Color primaryGreen = AppColors.primary;
+  final Color primaryGreen = AppColors.isDark ? AppColors.brand : AppColors.primary;
   final Color primaryBlue = AppColors.infoBlue;
   final Color darkNavy = AppColors.textDark;
   final Color textSecondary = AppColors.textSecondary;
@@ -88,7 +88,7 @@ class _PanduanPageState extends State<PanduanPage> {
   Widget _buildHeaderBar() {
     return Container(
       padding: const EdgeInsets.fromLTRB(40, 48, 40, 24),
-      color: Colors.white,
+      color: AppColors.cardWhite,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

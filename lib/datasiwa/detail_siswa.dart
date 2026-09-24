@@ -99,7 +99,11 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
   Future<void> _fetchAttendance(dynamic studentId) async {
     setState(() => _loadingAttendance = true);
     try {
-      final response = await ApiService().getTable('attendance', queryParameters: {'student_id': studentId.toString()});
+      // Siswa memakai RPC absensi sendiri (tabel attendance staff-only).
+      final bool isUser = widget.userRole == 'User' && widget.studentNis != null;
+      final response = isUser
+          ? await ApiService().callRpc('get_my_attendance', params: {'p_nis': widget.studentNis})
+          : await ApiService().getTable('attendance', queryParameters: {'student_id': studentId.toString()});
 
       int h = 0, i = 0, s = 0;
       for (var row in response) {
@@ -239,7 +243,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
                       height: 70,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFE2E8F0), width: 2),
+                        border: Border.all(color: AppColors.borderColor, width: 2),
                         color: AppColors.borderColor,
                       ),
                       child: Center(
@@ -342,7 +346,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
                 height: 85,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE2E8F0), width: 2),
+                  border: Border.all(color: AppColors.borderColor, width: 2),
                   color: AppColors.borderColor,
                 ),
                 child: Center(
@@ -454,7 +458,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
       child: Text(
         status ?? 'Aktif',
         style: TextStyle(
-          color: isActive ? const Color(0xFF166534) : const Color(0xFF64748B),
+          color: isActive ? AppColors.paleGreenText : AppColors.textSecondary,
           fontSize: 10,
           fontWeight: FontWeight.bold,
         ),

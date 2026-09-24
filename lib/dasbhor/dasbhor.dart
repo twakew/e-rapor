@@ -39,7 +39,7 @@ class DasbhorPage extends StatefulWidget {
   final String? studentName;
   final String? studentNis;
   final String? studentClass;
-  DasbhorPage({super.key, this.initialRole, this.studentName, this.studentNis, this.studentClass});
+  const DasbhorPage({super.key, this.initialRole, this.studentName, this.studentNis, this.studentClass});
 
   @override
   State<DasbhorPage> createState() => _DasbhorPageState();
@@ -49,7 +49,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   
   // --- Color Palette (Warm Monochrome) ---
-  final Color primaryDark = AppColors.primary;
+  final Color primaryDark = AppColors.isDark ? AppColors.brand : AppColors.primary;
   final Color secondaryGray = AppColors.secondary;
   final Color accentWarm = AppColors.accent;
   final Color backgroundColor = AppColors.backgroundColor;
@@ -167,11 +167,12 @@ class _DasbhorPageState extends State<DasbhorPage> {
       }
     } else if (widget.studentNis != null) {
       try {
-        final List<dynamic> studentDataList = await apiService.getTable('students');
-        final studentData = studentDataList.firstWhere((s) => s['nis'] == widget.studentNis, orElse: () => null);
-        if (mounted && studentData != null) {
+        // Siswa: pakai RPC profil sendiri (tabel students staff-only).
+        final res = await apiService.callRpc('get_my_profile', params: {'p_nis': widget.studentNis});
+        final list = (res as List?) ?? [];
+        if (mounted && list.isNotEmpty) {
           setState(() {
-            _userDisplayName = studentData['name'] ?? 'Siswa';
+            _userDisplayName = list.first['name'] ?? 'Siswa';
           });
         }
       } catch (e) {
@@ -259,7 +260,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                     ),
                   ],
                 ),
-                backgroundColor: AppColors.primary,
+                backgroundColor: AppColors.brand,
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                 duration: const Duration(seconds: 2),
@@ -559,7 +560,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                   children: [
                     Icon(
                       icon,
-                      color: isParentActive ? AppColors.brand : textSecondary,
+                      color: isParentActive ? AppColors.brandText : textSecondary,
                       size: 20
                     ),
                     if (!collapsed) ...[
@@ -570,7 +571,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: isParentActive ? AppColors.brand : textSecondary,
+                            color: isParentActive ? AppColors.brandText : textSecondary,
                             fontWeight: isParentActive ? FontWeight.w700 : FontWeight.w500,
                             fontSize: 13,
                           ),
@@ -579,7 +580,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                       if (hasDropdown)
                         Icon(
                           isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                          color: isParentActive ? AppColors.brand : textSecondary,
+                          color: isParentActive ? AppColors.brandText : textSecondary,
                           size: 16
                         ),
                     ],
@@ -721,6 +722,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
       case 6:
         return AngkatanPage(
           studentNis: widget.studentNis,
+          userRole: _userRole,
           onNavigate: (index, {student, batchData}) {
             setState(() {
               _selectedIndex = index;
@@ -1178,7 +1180,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 barTouchData: BarTouchData(
                   enabled: true,
                   touchTooltipData: BarTouchTooltipData(
-                    getTooltipColor: (_) => AppColors.primary,
+                    getTooltipColor: (_) => AppColors.brand,
                     tooltipRoundedRadius: 4,
                     tooltipPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     getTooltipItem: (group, groupIndex, rod, rodIndex) {
@@ -1426,16 +1428,16 @@ class _DasbhorPageState extends State<DasbhorPage> {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: active ? primaryDark : AppColors.cardWhite,
+              color: active ? AppColors.brand : AppColors.cardWhite,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: active ? primaryDark : AppColors.borderColor,
+                color: active ? AppColors.brand : AppColors.borderColor,
                 width: 2,
               ),
             ),
             child: Icon(
               icon,
-              color: active ? AppColors.cardWhite : textSecondary,
+              color: active ? Colors.white : textSecondary,
               size: 24,
             ),
           ),
@@ -1443,7 +1445,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
           Text(
             label,
             style: TextStyle(
-              color: active ? primaryDark : textSecondary,
+              color: active ? AppColors.brandText : textSecondary,
               fontSize: 10,
               fontWeight: active ? FontWeight.w700 : FontWeight.w500,
               letterSpacing: 0.2,
@@ -1461,12 +1463,12 @@ class _DasbhorPageState extends State<DasbhorPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: active ? primaryDark : textSecondary, size: 22),
+          Icon(icon, color: active ? AppColors.brandText : textSecondary, size: 22),
           const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
-              color: active ? primaryDark : textSecondary,
+              color: active ? AppColors.brandText : textSecondary,
               fontSize: 10,
               fontWeight: active ? FontWeight.w700 : FontWeight.w500,
               letterSpacing: 0.2,

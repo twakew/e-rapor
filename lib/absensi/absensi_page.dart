@@ -1572,7 +1572,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                         child: InputDecorator(
                           decoration: InputDecoration(
                             labelText: "Pilih Tanggal",
-                            labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.blueGrey[700]),
+                            labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: AppColors.borderColor)),
                             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: AppColors.borderColor)),
@@ -1654,7 +1654,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.blueGrey[700]),
+          labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: AppColors.borderColor)),
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: AppColors.borderColor)),
@@ -1916,7 +1916,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
   }
 
   Widget _buildEmptyState() {
-    return Padding(padding: const EdgeInsets.symmetric(vertical: 60), child: Column(children: [Icon(Icons.people_outline_rounded, size: 64, color: Colors.grey[200]), const SizedBox(height: 16), Text(_isLoading ? "Memuat..." : "Siswa tidak ditemukan", style: TextStyle(color: Colors.grey[400], fontWeight: FontWeight.bold))]));
+    return Padding(padding: const EdgeInsets.symmetric(vertical: 60), child: Column(children: [Icon(Icons.people_outline_rounded, size: 64, color: AppColors.textMuted.withValues(alpha: 0.4)), const SizedBox(height: 16), Text(_isLoading ? "Memuat..." : "Siswa tidak ditemukan", style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.bold))]));
   }
 
   Widget _dlLabel(String text) => Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: Text(text, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textDark)));

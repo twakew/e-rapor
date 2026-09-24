@@ -4,12 +4,22 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
 const { verifyToken } = require('../middleware/auth');
+const lockout = require('../lockout');
 require('dotenv').config();
 
 // Login
 router.post('/login', async (req, res) => {
   const { email, password } = req.body;
   try {
+    // Lockout per-identifier (nyata, bukan stub) — cegah brute force akun.
+    const state = await lockout.getState(email);
+    if (state.locked) {
+      return res.status(429).json({
+        error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.',
+        retry_after_ms: state.retryMs,
+      });
+    }
+
     const result = await db.query('SELECT * FROM users WHERE email = $1', [email]);
     if (result.rows.length === 0) {
       return res.status(401).json({ error: 'Invalid email or password' });
@@ -18,6 +28,14 @@ router.post('/login', async (req, res) => {
     const user = result.rows[0];
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) {
+      await lockout.recordFailure(email);
+      const after = await lockout.getState(email);
+      if (after.locked) {
+        return res.status(429).json({
+          error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.',
+          retry_after_ms: after.retryMs,
+        });
+      }
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
@@ -28,10 +46,75 @@ router.post('/login', async (req, res) => {
     if (prof.rows.length > 0 && prof.rows[0].is_verified === false) {
       return res.status(403).json({ error: 'Akun belum diverifikasi. Hubungi admin sekolah.' });
     }
-    
+
+    await lockout.resetAttempts(email);
     const token = jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '24h' });
     
     res.json({ token, user: { id: user.id, email: user.email, full_name: user.full_name } });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Login SISWA (NIS) — PUBLIK, tanpa JWT.
+// Siswa tidak punya baris di users/profiles, jadi tidak bisa lewat /auth/login.
+// Endpoint ini memvalidasi NIS + kata sandi (default = NIS, bisa diganti
+// lewat student_password_hash) lalu menerbitkan token khusus siswa.
+router.post('/student-login', async (req, res) => {
+  const { nis, password } = req.body;
+  if (!nis || !password) {
+    return res.status(400).json({ error: 'NIS dan kata sandi harus diisi' });
+  }
+  try {
+    const state = await lockout.getState(nis);
+    if (state.locked) {
+      return res.status(429).json({
+        error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.',
+        retry_after_ms: state.retryMs,
+      });
+    }
+
+    const r = await db.query(
+      'SELECT id, nis, name, "class", rombel, batch, password_hash FROM students WHERE nis = $1 LIMIT 1',
+      [nis]
+    );
+    if (r.rows.length === 0) {
+      return res.status(401).json({ error: 'NIS tidak ditemukan' });
+    }
+    const s = r.rows[0];
+
+    // Kata sandi siswa: pakai student_password_hash bila diisi admin,
+    // kalau belum ada fallback ke NIS (perilaku lama).
+    let match;
+    if (s.password_hash) {
+      match = await bcrypt.compare(password, s.password_hash);
+    } else {
+      match = password === nis;
+    }
+
+    if (!match) {
+      await lockout.recordFailure(nis);
+      const after = await lockout.getState(nis);
+      if (after.locked) {
+        return res.status(429).json({
+          error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.',
+          retry_after_ms: after.retryMs,
+        });
+      }
+      return res.status(401).json({ error: 'Kata sandi NIS salah' });
+    }
+
+    await lockout.resetAttempts(nis);
+    const token = jwt.sign(
+      { id: s.id, nis: s.nis, role: 'User' },
+      process.env.JWT_SECRET,
+      { expiresIn: '30d' }
+    );
+    res.json({
+      token,
+      user: { id: s.id, nis: s.nis, name: s.name, class: s.class, rombel: s.rombel, batch: s.batch, role: 'User' },
+    });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Internal server error' });
@@ -64,6 +147,7 @@ router.post('/register', async (req, res) => {
 });
 
 // Update password — hanya untuk sesi login yang valid (JWT).
+// Mendukung dua jenis akun: staf (tabel users) dan siswa (tabel students).
 router.post('/update-password', verifyToken, async (req, res) => {
   const { password } = req.body;
   if (!password || password.length < 8) {
@@ -71,7 +155,17 @@ router.post('/update-password', verifyToken, async (req, res) => {
   }
   try {
     const hash = await bcrypt.hash(password, 10);
-    await db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.userId]);
+
+    if (req.tokenRole === 'User') {
+      // Token siswa: id merujuk ke students.id (bukan users.id).
+      const r = await db.query('UPDATE students SET password_hash = $1 WHERE id = $2', [hash, req.userId]);
+      if (r.rowCount === 0) {
+        return res.status(404).json({ error: 'Akun siswa tidak ditemukan' });
+      }
+    } else {
+      await db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.userId]);
+    }
+
     res.json({ message: 'Password updated successfully' });
   } catch (err) {
     console.error(err);

@@ -12,6 +12,8 @@ const verifyToken = (req, res, next) => {
     if (err) return res.status(401).json({ error: 'Unauthorized' });
     req.userId = decoded.id; // user id from JWT
     req.userEmail = decoded.email;
+    req.userNis = decoded.nis;    // diisi untuk token siswa (login NIS)
+    req.tokenRole = decoded.role; // 'User' untuk token siswa, undefined utk staf
     next();
   });
 };

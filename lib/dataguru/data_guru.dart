@@ -10,7 +10,7 @@ class DataGuruPage extends StatefulWidget {
   final bool isEmbedded;
   final String? userRole;
   final Function(int, {Map<String, dynamic>? teacher})? onNavigate;
-  DataGuruPage({super.key, this.isEmbedded = false, this.userRole, this.onNavigate});
+  const DataGuruPage({super.key, this.isEmbedded = false, this.userRole, this.onNavigate});
 
   @override
   State<DataGuruPage> createState() => _DataGuruPageState();

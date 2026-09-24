@@ -36,9 +36,9 @@ class _DetailKelasPageState extends State<DetailKelasPage> {
   final Color primaryBlue = AppColors.infoBlue;
   final Color darkNavy = AppColors.textDark;
   final Color backgroundColor = AppColors.backgroundColor;
-  final Color textDark = const Color(0xFF0F172A);
-  final Color textSecondary = const Color(0xFF64748B);
-  final Color textMuted = Color(0xFF94A3B8);
+  final Color textDark = AppColors.textDark;
+  final Color textSecondary = AppColors.textSecondary;
+  final Color textMuted = AppColors.textMuted;
   final Color borderColor = AppColors.borderColor;
 
   @override
@@ -139,11 +139,11 @@ class _DetailKelasPageState extends State<DetailKelasPage> {
         debugPrint('Error fetching teacher: $e');
       }
 
-      // 3. Fetch Realtime Attendance
+      // 3. Fetch Realtime Attendance (staff saja — siswa tak boleh dump absensi kelas)
       List<dynamic> attendance = [];
       try {
         final studentIds = students.map((s) => s['id']).where((id) => id != null).toList();
-        if (studentIds.isNotEmpty) {
+        if (widget.userRole != 'User' && studentIds.isNotEmpty) {
           final now = DateTime.now();
           final firstDay = DateTime(now.year, now.month, 1).toIso8601String();
           final lastDay = DateTime(now.year, now.month + 1, 0).toIso8601String();
@@ -668,7 +668,7 @@ class _DetailKelasPageState extends State<DetailKelasPage> {
       child: Text(
         status,
         style: TextStyle(
-          color: isActive ? const Color(0xFF15803D) : textSecondary, 
+          color: isActive ? AppColors.paleGreenText : textSecondary, 
           fontSize: 10, 
           fontWeight: FontWeight.w600
         ),

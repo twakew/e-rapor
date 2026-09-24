@@ -764,14 +764,14 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     return Container(
       padding: EdgeInsets.fromLTRB(24, isMobile ? 12 : 0, 24, 24),
       decoration: isMobile ? BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardWhite,
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -5))],
       ) : null,
       child: Row(
         mainAxisAlignment: isMobile ? MainAxisAlignment.center : MainAxisAlignment.end,
         children: [
           if (_activeStep > 0 && !isMobile) ...[
-            _navButton('Sebelumnya', Colors.white, textDark, borderColor, () => setState(() => _activeStep--)),
+            _navButton('Sebelumnya', AppColors.cardWhite, textDark, borderColor, () => setState(() => _activeStep--)),
             const SizedBox(width: 12),
           ],
           if (isMobile && _activeStep > 0)
@@ -814,7 +814,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
           ),
           if (!isMobile) ...[
             const SizedBox(width: 12),
-            _navButton('Batal', Colors.white, textDark, borderColor, () {
+            _navButton('Batal', AppColors.cardWhite, textDark, borderColor, () {
               if (widget.onBack != null) {
                 widget.onBack!();
               } else {

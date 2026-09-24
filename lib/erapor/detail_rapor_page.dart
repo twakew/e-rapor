@@ -33,9 +33,11 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
   final apiService = ApiService();
 
   // --- Theme Palette (Teal & Navy) ---
-  final Color primaryGreen = AppColors.primary;
+  final Color primaryGreen = AppColors.isDark ? AppColors.brand : AppColors.primary;
+  // Warna brand untuk teks/ikon di atas latar terang/gelap (foreground)
+  Color get primaryInk => AppColors.brandInk;
   final Color darkNavy = AppColors.textDark;
-  final Color textSecondary = const Color(0xFF64748B);
+  final Color textSecondary = AppColors.textSecondary;
   Color get textMuted => AppColors.textMuted;
   final Color bgLight = AppColors.backgroundColor;
   
@@ -246,7 +248,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
             )
           else if (widget.userRole != 'User')
             IconButton(
-              icon: Icon(Icons.print_rounded, color: primaryGreen),
+              icon: Icon(Icons.print_rounded, color: primaryInk),
               onPressed: _generateAndPrintPDF,
               tooltip: 'Cetak PDF',
             ),
@@ -304,7 +306,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
             child: Center(
               child: Text(
                 widget.student['name']?[0]?.toUpperCase() ?? 'S',
-                style: TextStyle(color: primaryGreen, fontWeight: FontWeight.bold, fontSize: 24),
+                style: TextStyle(color: primaryInk, fontWeight: FontWeight.bold, fontSize: 24),
               ),
             ),
           ),
@@ -349,7 +351,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
       padding: const EdgeInsets.only(top: 12, bottom: 16, left: 4),
       child: Row(
         children: [
-          Icon(icon, color: primaryGreen, size: 20),
+          Icon(icon, color: primaryInk, size: 20),
           const SizedBox(width: 12),
           Text(title, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: textSecondary, letterSpacing: 1.2)),
         ],
@@ -362,7 +364,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
     if (item == null) return const SizedBox();
 
     String scoreLong = '';
-    Color scoreColor = Colors.grey;
+    Color scoreColor = AppColors.textMuted;
     final scoreCode = item['score']?.toString() ?? '';
 
     if (scoreCode == 'BSB') {
@@ -428,7 +430,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
         if (item == null) return const SizedBox();
 
         final score = item['score']?.toString() ?? '';
-        Color sColor = primaryGreen;
+        Color sColor = primaryInk;
         if (score == 'BSB') sColor = colorBSB;
         if (score == 'BSH') sColor = colorBSH;
         if (score == 'MB') sColor = colorMB;

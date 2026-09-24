@@ -88,7 +88,7 @@ class _LoginPageState extends State<LoginPage> {
                     child: Icon(
                       Icons.lock_reset_rounded,
                       size: 40,
-                      color: AppColors.primary,
+                      color: AppColors.brandInk,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -131,7 +131,7 @@ class _LoginPageState extends State<LoginPage> {
                           onPressed: () => Navigator.pop(dialogContext, true),
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 14),
-                            backgroundColor: AppColors.primary,
+                            backgroundColor: AppColors.brandSolid,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -166,32 +166,18 @@ class _LoginPageState extends State<LoginPage> {
     try {
       // --- JALUR LOGIN KHUSUS SISWA (NIS) ---
       if (RegExp(r'^[0-9]+$').hasMatch(identifier)) {
-        // Cek blokir untuk NIS sebelum lanjut
         try {
-          final isBlockedResp = await ApiService().callRpc('check_auth_blocked', params: {'p_identifier': identifier});
-          final isBlocked = isBlockedResp is bool ? isBlockedResp : false;
-          if (isBlocked) {
-            if (mounted) {
-              _showCountdownDialog(60);
-              setState(() => _isLoading = false);
-            }
-            return;
-          }
-        } catch (_) {}
+          final response = await ApiService().studentLogin(identifier, password);
+          final student = response['user'];
 
-        final result = await ApiService().callRpc('get_student_auth', params: {'p_nis': identifier});
-        final studentData = (result is List && result.isNotEmpty) ? result.first : null;
-
-        if (studentData != null && password == identifier) {
-          unawaited(ApiService().callRpc('reset_login_attempts', params: {'p_identifier': identifier}));
           unawaited(SharedPreferences.getInstance().then((prefs) {
-            prefs.setString('student_name', studentData['name']);
-            prefs.setString('student_nis', studentData['nis']);
-            prefs.setString('student_class', studentData['class'] ?? '');
+            prefs.setString('student_name', student['name']);
+            prefs.setString('student_nis', student['nis']);
+            prefs.setString('student_class', student['class'] ?? '');
             prefs.setString('user_role', 'User');
           }));
 
-          PushNotificationService.login(studentData['nis'].toString());
+          PushNotificationService.login(student['nis'].toString());
           // Hapus semua tag role lama sebersih mungkin Melalui Service
           PushNotificationService.removeTag('role');
           PushNotificationService.setTag('role', 'user');
@@ -203,31 +189,26 @@ class _LoginPageState extends State<LoginPage> {
               MaterialPageRoute(
                 builder: (context) => DasbhorPage(
                   initialRole: 'User',
-                  studentName: studentData['name'],
-                  studentNis: studentData['nis'],
-                  studentClass: studentData['class'],
+                  studentName: student['name'],
+                  studentNis: student['nis'],
+                  studentClass: student['class'],
                 ),
               ),
             );
           }
           return;
-        } else if (studentData != null) {
-          await ApiService().callRpc('record_login_failure', params: {'p_identifier': identifier});
-
-          try {
-            final isBlockedResp = await ApiService().callRpc('check_auth_blocked', params: {'p_identifier': identifier});
-            final isBlocked = isBlockedResp is bool ? isBlockedResp : false;
-            if (isBlocked) {
-              if (mounted) {
-                _showCountdownDialog(60);
-                setState(() => _isLoading = false);
-              }
-              return;
-            }
-          } catch (_) {}
-
+        } catch (e) {
           if (mounted) {
-            NotificationHelper.show(context, 'Kata sandi NIS salah!', isError: true);
+            final msg = e.toString();
+            if (msg.contains('Terlalu banyak percobaan')) {
+              _showCountdownDialog(900);
+            } else if (msg.contains('Kata sandi NIS salah')) {
+              NotificationHelper.show(context, 'Kata sandi NIS salah!', isError: true);
+            } else if (msg.contains('NIS tidak ditemukan')) {
+              NotificationHelper.show(context, 'NIS tidak ditemukan.', isError: true);
+            } else {
+              NotificationHelper.show(context, 'Gagal masuk. Cek koneksi & NIS Anda.', isError: true);
+            }
             setState(() => _isLoading = false);
           }
           return;
@@ -237,21 +218,11 @@ class _LoginPageState extends State<LoginPage> {
       // --- JALUR LOGIN GURU / ADMIN (EMAIL) ---
       final String emailFinal = identifier.contains('@') ? identifier : '$identifier@alhanif.id';
 
-      try {
-        final isBlockedResp = await ApiService().callRpc('check_auth_blocked', params: {'p_identifier': emailFinal});
-        final isBlocked = isBlockedResp is bool ? isBlockedResp : false;
-        if (isBlocked) {
-          if (mounted) _showCountdownDialog(60);
-          setState(() => _isLoading = false);
-          return;
-        }
-      } catch (_) {}
-
+      // Lockout & pencatatan kegagalan ditangani backend (/auth/login):
+      // pre-check RPC di sini tidak berguna karena belum ada token.
       final response = await ApiService().login(emailFinal, password);
 
       if (response['token'] != null) {
-        unawaited(ApiService().callRpc('reset_login_attempts', params: {'p_identifier': emailFinal}));
-
         final user = response['user'];
         final profileData = await ApiService().getRow('profiles', user['id'].toString());
 
@@ -273,23 +244,9 @@ class _LoginPageState extends State<LoginPage> {
       }
     } catch (error) {
       String errorMessage = error.toString();
-      final String emailFinal = identifier.contains('@') ? identifier : '$identifier@alhanif.id';
-
-      if (!errorMessage.contains('Terlalu banyak percobaan')) {
-        try {
-          await ApiService().callRpc('record_login_failure', params: {'p_identifier': emailFinal});
-
-          final isBlockedResp = await ApiService().callRpc('check_auth_blocked', params: {'p_identifier': emailFinal});
-          final isBlocked = isBlockedResp is bool ? isBlockedResp : false;
-          if (isBlocked) {
-            if (mounted) _showCountdownDialog(60);
-            return;
-          }
-        } catch (_) {}
-      }
 
       if (errorMessage.contains('Terlalu banyak percobaan')) {
-        if (mounted) _showCountdownDialog(900); // jendela rate limit backend: 15 menit
+        if (mounted) _showCountdownDialog(900); // jendela lockout backend: 15 menit
       } else if (errorMessage.contains('belum diverifikasi')) {
         if (mounted) NotificationHelper.show(context, 'Akun belum diverifikasi Admin.', isError: true);
       } else if (errorMessage.contains('minimal 8 karakter')) {
@@ -584,7 +541,7 @@ class _LoginPageState extends State<LoginPage> {
               gradient: RadialGradient(
                 colors: [
                   AppColors.secondary.withValues(alpha: 0.22),
-                  AppColors.primary.withValues(alpha: 0.05),
+                  AppColors.brandSolid.withValues(alpha: 0.05),
                   Colors.transparent,
                 ],
               ),
@@ -601,7 +558,7 @@ class _LoginPageState extends State<LoginPage> {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  AppColors.primary.withValues(alpha: 0.18),
+                  AppColors.brandSolid.withValues(alpha: 0.18),
                   AppColors.accent.withValues(alpha: 0.1),
                   Colors.transparent,
                 ],
@@ -697,7 +654,7 @@ class _LoginPageState extends State<LoginPage> {
             shape: BoxShape.circle,
             gradient: LinearGradient(
               colors: [
-                AppColors.primary.withValues(alpha: 0.2),
+                AppColors.brandSolid.withValues(alpha: 0.2),
                 AppColors.secondary.withValues(alpha: 0.05),
               ],
               begin: Alignment.topLeft,
@@ -711,7 +668,7 @@ class _LoginPageState extends State<LoginPage> {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.18),
+                  color: AppColors.brandSolid.withValues(alpha: 0.18),
                   blurRadius: 24,
                   offset: const Offset(0, 8),
                 ),
@@ -735,23 +692,23 @@ class _LoginPageState extends State<LoginPage> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.08),
+            color: AppColors.brandSolid.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(30),
             border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.15),
+              color: AppColors.brandSolid.withValues(alpha: 0.15),
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.verified_user_rounded, size: 14, color: AppColors.primary),
+              Icon(Icons.verified_user_rounded, size: 14, color: AppColors.brandInk),
               SizedBox(width: 6),
               Text(
                 'Aplikasi e-Rapor Digital',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+                  color: AppColors.brandInk,
                   letterSpacing: 0.3,
                 ),
               ),
@@ -791,14 +748,14 @@ class _LoginPageState extends State<LoginPage> {
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.06),
+            color: AppColors.brandSolid.withValues(alpha: 0.06),
             blurRadius: 30,
             offset: Offset(0, 10),
             spreadRadius: 2,
           ),
         ],
         border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.08),
+          color: AppColors.brandSolid.withValues(alpha: 0.08),
           width: 1.5,
         ),
       ),
@@ -818,21 +775,21 @@ class _LoginPageState extends State<LoginPage> {
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.primary.withValues(alpha: 0.12)),
+              border: Border.all(color: AppColors.brandSolid.withValues(alpha: 0.12)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Icon(Icons.tips_and_updates_rounded, color: AppColors.primary, size: 15),
+                    Icon(Icons.tips_and_updates_rounded, color: AppColors.brandInk, size: 15),
                     SizedBox(width: 6),
                     Text(
                       'PANDUAN MASUK AKUN',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
+                        color: AppColors.brandInk,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -850,16 +807,16 @@ class _LoginPageState extends State<LoginPage> {
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.05),
+                              color: AppColors.brandSolid.withValues(alpha: 0.05),
                               blurRadius: 6,
                               offset: Offset(0, 2),
                             ),
                           ],
-                          border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+                          border: Border.all(color: AppColors.brandSolid.withValues(alpha: 0.1)),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.face_rounded, color: AppColors.primary, size: 18),
+                            Icon(Icons.face_rounded, color: AppColors.brandInk, size: 18),
                             SizedBox(width: 8),
                             Expanded(
                               child: Column(
@@ -878,7 +835,7 @@ class _LoginPageState extends State<LoginPage> {
                                     'Gunakan NIS',
                                     style: TextStyle(
                                       fontSize: 10,
-                                      color: AppColors.primary,
+                                      color: AppColors.brandInk,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -899,12 +856,12 @@ class _LoginPageState extends State<LoginPage> {
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.05),
+                              color: AppColors.brandSolid.withValues(alpha: 0.05),
                               blurRadius: 6,
                               offset: Offset(0, 2),
                             ),
                           ],
-                          border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+                          border: Border.all(color: AppColors.brandSolid.withValues(alpha: 0.1)),
                         ),
                         child: Row(
                           children: [
@@ -1001,7 +958,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.35),
+                  color: AppColors.brandSolid.withValues(alpha: 0.35),
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -1055,7 +1012,7 @@ class _LoginPageState extends State<LoginPage> {
         color: Colors.white.withValues(alpha: 0.7),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.08),
+          color: AppColors.brandSolid.withValues(alpha: 0.08),
         ),
       ),
       child: Column(
@@ -1141,7 +1098,7 @@ class _LoginPageState extends State<LoginPage> {
                 color: AppColors.accent,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: AppColors.primary, size: 18),
+              child: Icon(icon, color: AppColors.brandInk, size: 18),
             ),
             suffixIcon: isPassword
                 ? IconButton(
@@ -1166,7 +1123,7 @@ class _LoginPageState extends State<LoginPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: AppColors.primary, width: 1.8),
+              borderSide: BorderSide(color: AppColors.brandInk, width: 1.8),
             ),
             hintText: hint,
             hintStyle: TextStyle(

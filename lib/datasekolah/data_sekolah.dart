@@ -29,7 +29,7 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
   final Color scaffoldBg = AppColors.backgroundColor;
   final Color textHighlight = AppColors.textDark;
   final Color textDim = AppColors.textSecondary;
-  final Color accentBorder = const Color(0xFFE2E8F0);
+  final Color accentBorder = AppColors.borderColor;
 
   bool get _isMobile => MediaQuery.of(context).size.width < 600;
 

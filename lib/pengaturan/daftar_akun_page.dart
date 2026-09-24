@@ -228,7 +228,7 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> {
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
+                    color: AppColors.textDark,
                   ),
                 ),
               ],
@@ -364,7 +364,7 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppColors.primary, width: 1),
+            borderSide: BorderSide(color: AppColors.brand, width: 1),
           ),
         ),
       ),
@@ -401,7 +401,7 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> {
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.borderColor),
         boxShadow: AppColors.cardShadow,
       ),
       child: Padding(

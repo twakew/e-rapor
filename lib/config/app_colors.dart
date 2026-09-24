@@ -21,6 +21,12 @@ class AppColors {
   // --- Brand Tints (state aktif, container M3) ---
   static Color get brandSoft => isDark ? const Color(0xFF232150) : const Color(0xFFEEF2FF);
   static Color get brandSofter => isDark ? const Color(0xFF34306E) : const Color(0xFFE0E7FF);
+  // Warna brand untuk teks/ikon di atas brandSoft — dicerahkan saat gelap agar terbaca
+  static Color get brandText => isDark ? const Color(0xFFA5B4FC) : brand;
+  // Warna brand untuk teks/ikon di atas cardWhite/backgroundColor — dicerahkan saat gelap
+  static Color get brandInk => isDark ? const Color(0xFFA5B4FC) : const Color(0xFF111111);
+  // Isian tombol solid — gelap pakai indigo agar terlihat, terang tetap charcoal
+  static Color get brandSolid => isDark ? brand : const Color(0xFF111111);
 
   // --- Backgrounds ---
   static Color get backgroundColor => isDark ? const Color(0xFF0F1116) : const Color(0xFFFBFBFA);
@@ -34,6 +40,8 @@ class AppColors {
 
   // --- Borders & Dividers ---
   static Color get borderColor => isDark ? const Color(0xFF2C3038) : const Color(0xFFEAEAEA);
+  // Track progress bar — harus terlihat di atas cardWhite mode gelap
+  static Color get trackColor => isDark ? const Color(0xFF3D4453) : const Color(0xFFF1F5F9);
 
   // --- Muted Pastel Accents (Semantic) ---
   static Color get paleRed => isDark ? const Color(0xFF3A1F20) : const Color(0xFFFDEBEC);

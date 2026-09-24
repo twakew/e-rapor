@@ -83,12 +83,16 @@ class _ProfilPageState extends State<ProfilPage> {
 
   Future<void> _getProfileInfo(Map<String, dynamic>? userToken) async {
     try {
-      if (_role == null && userToken != null) {
+      // Token siswa punya klaim 'nis' dan role 'User' (tanpa 'email').
+      final bool isStudentToken = userToken != null &&
+          (userToken['role'] == 'User' || userToken['nis'] != null);
+
+      if (!isStudentToken && _role == null && userToken != null) {
         final profileRes = await apiService.getRow('profiles', userToken['id']);
         _role = profileRes['role'] ?? 'User';
       }
 
-      if (userToken != null && (_role == 'Admin' || _role == 'Guru')) {
+      if (!isStudentToken && userToken != null && (_role == 'Admin' || _role == 'Guru')) {
         final data = await apiService.getRow('profiles', userToken['id']);
         if (data.isNotEmpty) {
           _userData = {
@@ -106,7 +110,7 @@ class _ProfilPageState extends State<ProfilPage> {
           };
         }
       } else {
-        String? nis = widget.studentNis;
+        String? nis = widget.studentNis ?? userToken?['nis']?.toString();
         if (nis != null) {
           // Siswa tanpa sesi: direct select students ditolak RLS (staff-only).
           final rows = await apiService.callRpc('get_my_profile', params: {'p_nis': nis});
@@ -154,7 +158,7 @@ class _ProfilPageState extends State<ProfilPage> {
     if (_isLoading) {
       return Scaffold(
         backgroundColor: AppColors.backgroundColor,
-        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+        body: Center(child: CircularProgressIndicator(color: AppColors.brand)),
       );
     }
 
@@ -335,7 +339,7 @@ class _ProfilPageState extends State<ProfilPage> {
       decoration: BoxDecoration(
         color: AppColors.borderColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.borderColor),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -387,9 +391,9 @@ class _ProfilPageState extends State<ProfilPage> {
   Widget _buildStatsRow() {
     return Row(
       children: [
-        Expanded(child: _miniStat(Icons.person_rounded, 'Bergabung', _userData?['joined'] ?? '-', AppColors.primary)),
+        Expanded(child: _miniStat(Icons.person_rounded, 'Bergabung', _userData?['joined'] ?? '-', AppColors.brand)),
         SizedBox(width: 12),
-        Expanded(child: _miniStat(Icons.access_time_rounded, 'Terakhir Masuk', _userData?['last_login'] ?? '-', AppColors.secondary)),
+        Expanded(child: _miniStat(Icons.access_time_rounded, 'Terakhir Masuk', _userData?['last_login'] ?? '-', AppColors.brand)),
         const SizedBox(width: 12),
         Expanded(child: _miniStat(Icons.shield_outlined, 'Status', _userData?['status'] ?? 'Aktif', const Color(0xFF22C55E))),
       ],
@@ -496,7 +500,7 @@ class _ProfilPageState extends State<ProfilPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF94A3B8))),
+                Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textMuted)),
                 const SizedBox(height: 3),
                 isBadge
                     ? Container(

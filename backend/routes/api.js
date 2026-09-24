@@ -2,9 +2,26 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { verifyToken } = require('../middleware/auth');
+const lockout = require('../lockout');
+
+// Tabel yang boleh diakses lewat API generik (satu sumber kebenaran).
+const ALLOWED_TABLES = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'batches'];
 
 // Apply JWT authentication middleware to all API routes
 router.use(verifyToken);
+
+// Jangan pernah kirim hash kata sandi siswa ke client, walau query pakai
+// SELECT * . Dipakai di GET /:table dan /:table/:id untuk tabel students.
+function stripStudentSecrets(rows) {
+  const clean = (row) => {
+    if (row && typeof row === 'object' && 'password_hash' in row) {
+      const { password_hash, ...rest } = row;
+      return rest;
+    }
+    return row;
+  };
+  return Array.isArray(rows) ? rows.map(clean) : clean(rows);
+}
 
 // --- Security guards -------------------------------------------------------
 // 1) Identifier guard: every key from query/body must be a plain identifier,
@@ -56,6 +73,18 @@ router.use((req, res, next) => {
   const tableSeg = req.path.split('/')[1];
   const isRpc = tableSeg === 'rpc';
   const isWrite = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+
+  // Token SISWA (role 'User'): boleh memakai endpoint RPC (tiap handler punya
+  // guard kepemilikan NIS sendiri), dan hanya boleh MEMBACA tabel non-sensitif
+  // (school_data, teachers, documentation). Dilarang menulis apa pun dan
+  // dilarang menyentuh students/assessments/attendance/profiles.
+  if (req.tokenRole === 'User') {
+    const studentReadable = ['school_data', 'teachers', 'documentation'];
+    if (!isRpc && (isWrite || !studentReadable.includes(tableSeg))) {
+      return res.status(403).json({ error: 'Akses ditolak untuk akun siswa' });
+    }
+  }
+
   if (isWrite && !isRpc) {
     // role / is_verified on profiles may only be written by admin.
     if (tableSeg === 'profiles' && hasKey(req.body, ['role', 'is_verified'])) {
@@ -73,7 +102,7 @@ router.get('/:table', async (req, res) => {
   const table = req.params.table;
   
   // Basic security: restrict allowed tables
-  const allowedTables = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'batches'];
+  const allowedTables = ALLOWED_TABLES;
   if (!allowedTables.includes(table)) {
     return res.status(403).json({ error: 'Access to table denied' });
   }
@@ -108,7 +137,7 @@ router.get('/:table', async (req, res) => {
     }
     
     const result = await db.query(query, values);
-    res.json(result.rows);
+    res.json(stripStudentSecrets(result.rows));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Internal server error' });
@@ -119,13 +148,13 @@ router.get('/:table', async (req, res) => {
 router.get('/:table/:id', async (req, res) => {
   const { table, id } = req.params;
   
-  const allowedTables = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'batches'];
+  const allowedTables = ALLOWED_TABLES;
   if (!allowedTables.includes(table)) return res.status(403).json({ error: 'Access to table denied' });
 
   try {
     const result = await db.query(`SELECT * FROM ${table} WHERE id = $1`, [id]);
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
-    res.json(result.rows[0]);
+    res.json(stripStudentSecrets(result.rows[0]));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Internal server error' });
@@ -135,7 +164,7 @@ router.get('/:table/:id', async (req, res) => {
 // Generic POST
 router.post('/:table', async (req, res) => {
   const table = req.params.table;
-  const allowedTables = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'batches'];
+  const allowedTables = ALLOWED_TABLES;
   if (!allowedTables.includes(table)) return res.status(403).json({ error: 'Access denied' });
 
   try {
@@ -161,7 +190,7 @@ router.post('/:table', async (req, res) => {
 // Bulk DELETE endpoint
 router.delete('/:table/bulk', async (req, res) => {
   const table = req.params.table;
-  const allowedTables = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'batches'];
+  const allowedTables = ALLOWED_TABLES;
   if (!allowedTables.includes(table)) return res.status(403).json({ error: 'Access denied' });
 
   // Use query params for DELETE since body might be stripped in some clients/proxies,
@@ -187,7 +216,7 @@ router.delete('/:table/bulk', async (req, res) => {
 // Bulk UPDATE endpoint
 router.put('/:table/bulk', async (req, res) => {
   const table = req.params.table;
-  const allowedTables = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'batches'];
+  const allowedTables = ALLOWED_TABLES;
   if (!allowedTables.includes(table)) return res.status(403).json({ error: 'Access denied' });
 
   const { where, updates } = req.body;
@@ -225,7 +254,7 @@ router.put('/:table/bulk', async (req, res) => {
 // Generic PUT (Update)
 router.put('/:table/:id', async (req, res) => {
   const { table, id } = req.params;
-  const allowedTables = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'batches'];
+  const allowedTables = ALLOWED_TABLES;
   if (!allowedTables.includes(table)) return res.status(403).json({ error: 'Access denied' });
 
   try {
@@ -251,7 +280,7 @@ router.put('/:table/:id', async (req, res) => {
 // Generic DELETE
 router.delete('/:table/:id', async (req, res) => {
   const { table, id } = req.params;
-  const allowedTables = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'batches'];
+  const allowedTables = ALLOWED_TABLES;
   if (!allowedTables.includes(table)) return res.status(403).json({ error: 'Access denied' });
 
   try {
@@ -266,7 +295,7 @@ router.delete('/:table/:id', async (req, res) => {
 // UPSERT endpoint (for attendance batch save)
 router.post('/:table/upsert', async (req, res) => {
   const table = req.params.table;
-  const allowedTables = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'batches'];
+  const allowedTables = ALLOWED_TABLES;
   if (!allowedTables.includes(table)) return res.status(403).json({ error: 'Access denied' });
 
   const { records, conflict } = req.body;
@@ -356,19 +385,43 @@ router.post('/rpc/send-push-notification', requireStaff, async (req, res) => {
   }
 });
 
-// RPC Stub: check_auth_blocked
+// RPC: check_auth_blocked — cek lockout nyata (dulu stub yang selalu false)
 router.post('/rpc/check_auth_blocked', async (req, res) => {
-  res.json(false);
+  const identifier = req.body.p_identifier || req.body.identifier;
+  if (!identifier) return res.json(false);
+  try {
+    const state = await lockout.getState(identifier);
+    res.json(state.locked);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
 
-// RPC Stub: reset_login_attempts
+// RPC: reset_login_attempts — hapus counter setelah login sukses
 router.post('/rpc/reset_login_attempts', async (req, res) => {
-  res.json({ message: 'reset' });
+  const identifier = req.body.p_identifier || req.body.identifier;
+  if (!identifier) return res.json({ message: 'reset' });
+  try {
+    await lockout.resetAttempts(identifier);
+    res.json({ message: 'reset' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
 
-// RPC Stub: record_login_failure
+// RPC: record_login_failure — catat kegagalan (hanya identifier yang ada)
 router.post('/rpc/record_login_failure', async (req, res) => {
-  res.json({ message: 'recorded' });
+  const identifier = req.body.p_identifier || req.body.identifier;
+  if (!identifier) return res.json({ message: 'recorded' });
+  try {
+    await lockout.recordFailure(identifier);
+    res.json({ message: 'recorded' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
 
 // RPC: get_student_stats_summary — total siswa per kelas dengan status
@@ -404,36 +457,37 @@ router.post('/rpc/get_public_teachers', async (req, res) => {
   }
 });
 
-// RPC: get_my_profile — profil siswa berdasarkan NIS
+// RPC: get_my_profile — profil siswa berdasarkan NIS.
+// Siswa (token role 'User') hanya boleh membaca NIS-nya sendiri; staf bebas.
+// Hash kata sandi tidak pernah dikembalikan.
 router.post('/rpc/get_my_profile', async (req, res) => {
   const { p_nis } = req.body;
   if (!p_nis) return res.status(400).json({ error: 'Missing p_nis' });
+  if (req.tokenRole === 'User' && String(req.userNis) !== String(p_nis)) {
+    return res.status(403).json({ error: 'Akses ditolak' });
+  }
   try {
     const result = await db.query(`SELECT * FROM students WHERE nis = $1 LIMIT 1`, [p_nis]);
-    res.json(result.rows);
+    res.json(stripStudentSecrets(result.rows));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
 
-// RPC: get_student_auth — auth siswa berdasarkan NIS
+// RPC: get_student_auth — DIHAPUS sebagai endpoint publik (bisa dipakai
+// enumerasi NIS). Autentikasi siswa kini lewat POST /auth/student-login.
 router.post('/rpc/get_student_auth', async (req, res) => {
-  const { p_nis } = req.body;
-  if (!p_nis) return res.status(400).json({ error: 'Missing p_nis' });
-  try {
-    const result = await db.query(`SELECT id, nis, name, "class", rombel FROM students WHERE nis = $1 LIMIT 1`, [p_nis]);
-    res.json(result.rows);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
-  }
+  return res.status(410).json({ error: 'Gunakan /auth/student-login' });
 });
 
-// RPC: get_my_rapor — rapor siswa berdasarkan NIS
+// RPC: get_my_rapor — rapor siswa berdasarkan NIS (siswa hanya miliknya sendiri)
 router.post('/rpc/get_my_rapor', async (req, res) => {
   const { p_nis } = req.body;
   if (!p_nis) return res.status(400).json({ error: 'Missing p_nis' });
+  if (req.tokenRole === 'User' && String(req.userNis) !== String(p_nis)) {
+    return res.status(403).json({ error: 'Akses ditolak' });
+  }
   try {
     const studentRes = await db.query(`SELECT id FROM students WHERE nis = $1 LIMIT 1`, [p_nis]);
     if (studentRes.rows.length === 0) return res.json([]);
@@ -446,10 +500,13 @@ router.post('/rpc/get_my_rapor', async (req, res) => {
   }
 });
 
-// RPC: get_my_attendance — absensi siswa berdasarkan NIS
+// RPC: get_my_attendance — absensi siswa berdasarkan NIS (siswa hanya miliknya sendiri)
 router.post('/rpc/get_my_attendance', async (req, res) => {
   const { p_nis } = req.body;
   if (!p_nis) return res.status(400).json({ error: 'Missing p_nis' });
+  if (req.tokenRole === 'User' && String(req.userNis) !== String(p_nis)) {
+    return res.status(403).json({ error: 'Akses ditolak' });
+  }
   try {
     const studentRes = await db.query(`SELECT id FROM students WHERE nis = $1 LIMIT 1`, [p_nis]);
     if (studentRes.rows.length === 0) return res.json([]);
@@ -462,10 +519,13 @@ router.post('/rpc/get_my_attendance', async (req, res) => {
   }
 });
 
-// RPC: get_my_classmates — teman sekelas berdasarkan NIS
+// RPC: get_my_classmates — teman sekelas berdasarkan NIS (siswa hanya miliknya sendiri)
 router.post('/rpc/get_my_classmates', async (req, res) => {
   const { p_nis } = req.body;
   if (!p_nis) return res.json([]);
+  if (req.tokenRole === 'User' && String(req.userNis) !== String(p_nis)) {
+    return res.status(403).json({ error: 'Akses ditolak' });
+  }
   try {
     const myRes = await db.query(`SELECT "class", rombel FROM students WHERE nis = $1 LIMIT 1`, [p_nis]);
     if (myRes.rows.length === 0) return res.json([]);

@@ -37,9 +37,11 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
 
   // --- Clean Palette based on Project Style (Teal) ---
   Color get primaryGreen => AppColors.isDark ? AppColors.brand : AppColors.primary;
+  // Warna brand untuk teks/ikon di atas latar terang/gelap (foreground)
+  Color get primaryInk => AppColors.brandInk;
   final Color darkNavy = AppColors.textDark;
-  final Color textSecondary = const Color(0xFF64748B);
-  final Color textMuted = Color(0xFF94A3B8);
+  final Color textSecondary = AppColors.textSecondary;
+  final Color textMuted = AppColors.textMuted;
   final Color bgLight = AppColors.backgroundColor;
   
   final Color colorBSB = const Color(0xFF10B981); // Emerald
@@ -210,7 +212,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                   leading: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(color: primaryGreen.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
-                    child: Icon(Icons.photo_library_rounded, color: primaryGreen, size: 26),
+                    child: Icon(Icons.photo_library_rounded, color: primaryInk, size: 26),
                   ),
                   title: Text('Ambil dari Galeri', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: darkNavy)),
                   subtitle: Text('Pilih foto yang sudah ada di galeri', style: TextStyle(color: textSecondary, fontSize: 12)),
@@ -396,11 +398,11 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
         foregroundColor: darkNavy,
         elevation: 0,
         actions: [
-          IconButton(onPressed: _saveGrades, icon: Icon(Icons.check_circle_rounded, color: primaryGreen))
+          IconButton(onPressed: _saveGrades, icon: Icon(Icons.check_circle_rounded, color: primaryInk))
         ],
       ) : null,
       body: _isLoading 
-        ? Center(child: CircularProgressIndicator(color: primaryGreen))
+        ? Center(child: CircularProgressIndicator(color: primaryInk))
         : Column(
             children: [
               if (!_isMobile) _buildHeaderBar(),
@@ -497,13 +499,13 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isAction ? primaryGreen.withValues(alpha: 0.05) : Colors.white,
+          color: isAction ? primaryGreen.withValues(alpha: 0.05) : AppColors.cardWhite,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: isAction ? primaryGreen.withValues(alpha: 0.3) : AppColors.borderColor),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 18, color: primaryGreen),
+            Icon(icon, size: 18, color: primaryInk),
             const SizedBox(width: 12),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -514,7 +516,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
             ),
             if (isAction) ...[
               const SizedBox(width: 8),
-              Icon(Icons.edit_calendar_rounded, size: 14, color: primaryGreen),
+              Icon(Icons.edit_calendar_rounded, size: 14, color: primaryInk),
             ],
           ],
         ),
@@ -562,9 +564,9 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
         controller: _mainTabController,
         isScrollable: true,
         tabAlignment: TabAlignment.start,
-        labelColor: primaryGreen,
+        labelColor: primaryInk,
         unselectedLabelColor: textSecondary,
-        indicatorColor: primaryGreen,
+        indicatorColor: primaryInk,
         indicatorWeight: 3,
         labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
         tabs: const [
@@ -589,15 +591,15 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
           decoration: BoxDecoration(
             color: AppColors.cardWhite,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: active ? primaryGreen : AppColors.borderColor),
+            border: Border.all(color: active ? primaryInk : AppColors.borderColor),
           ),
           child: ExpansionTile(
             initiallyExpanded: active,
             onExpansionChanged: (val) {
               if (val) setState(() => _activeCategory = e['t']);
             },
-            leading: Icon(e['i'] as IconData, color: active ? primaryGreen : textMuted),
-            title: Text(e['t'] as String, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: active ? primaryGreen : darkNavy)),
+            leading: Icon(e['i'] as IconData, color: active ? primaryInk : textMuted),
+            title: Text(e['t'] as String, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: active ? primaryInk : darkNavy)),
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
@@ -633,13 +635,13 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                 decoration: BoxDecoration(
                   color: active ? primaryGreen.withValues(alpha: 0.05) : Colors.transparent,
-                  border: active ? Border(left: BorderSide(color: primaryGreen, width: 4)) : null,
+                  border: active ? Border(left: BorderSide(color: primaryInk, width: 4)) : null,
                 ),
                 child: Row(
                   children: [
-                    Icon(e['i'] as IconData, size: 20, color: active ? primaryGreen : textMuted),
+                    Icon(e['i'] as IconData, size: 20, color: active ? primaryInk : textMuted),
                     const SizedBox(width: 16),
-                    Expanded(child: Text(e['t'] as String, style: TextStyle(fontSize: 13, fontWeight: active ? FontWeight.bold : FontWeight.w500, color: active ? primaryGreen : darkNavy))),
+                    Expanded(child: Text(e['t'] as String, style: TextStyle(fontSize: 13, fontWeight: active ? FontWeight.bold : FontWeight.w500, color: active ? primaryInk : darkNavy))),
                   ],
                 ),
               ),
@@ -841,10 +843,10 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                     }
                     setState(() {});
                   },
-                  icon: Icon(Icons.auto_fix_high_rounded, size: 18, color: primaryGreen),
-                  label: Text('Gunakan Narasi Otomatis (${_grades[category]})', style: TextStyle(fontWeight: FontWeight.bold, color: primaryGreen)),
+                  icon: Icon(Icons.auto_fix_high_rounded, size: 18, color: primaryInk),
+                  label: Text('Gunakan Narasi Otomatis (${_grades[category]})', style: TextStyle(fontWeight: FontWeight.bold, color: primaryInk)),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: primaryGreen),
+                    side: BorderSide(color: primaryInk),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -881,7 +883,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                 filled: true,
                 fillColor: bgLight,
                 hintText: 'Contoh: 15',
-                prefixIcon: Icon(Icons.edit_note, color: primaryGreen),
+                prefixIcon: Icon(Icons.edit_note, color: primaryInk),
               ),
               onChanged: (val) => _grades[category] = val,
             )
@@ -902,9 +904,9 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
               decoration: BoxDecoration(color: primaryGreen.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline_rounded, size: 20, color: primaryGreen),
+                  Icon(Icons.info_outline_rounded, size: 20, color: primaryInk),
                   const SizedBox(width: 12),
-                  Expanded(child: Text('Catatan ini akan muncul otomatis di laporan PDF rapor.', style: TextStyle(fontSize: 12, color: primaryGreen, fontWeight: FontWeight.w600))),
+                  Expanded(child: Text('Catatan ini akan muncul otomatis di laporan PDF rapor.', style: TextStyle(fontSize: 12, color: primaryInk, fontWeight: FontWeight.w600))),
                 ],
               ),
             ),
@@ -922,7 +924,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: sel ? color.withValues(alpha: 0.05) : Colors.white,
+            color: sel ? color.withValues(alpha: 0.05) : AppColors.cardWhite,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: sel ? color : AppColors.borderColor, width: 2),
           ),
@@ -993,9 +995,9 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.add_a_photo_rounded, color: primaryGreen, size: 24),
+                  Icon(Icons.add_a_photo_rounded, color: primaryInk, size: 24),
                   const SizedBox(height: 4),
-                  Text('Foto', style: TextStyle(fontSize: 10, color: primaryGreen, fontWeight: FontWeight.bold)),
+                  Text('Foto', style: TextStyle(fontSize: 10, color: primaryInk, fontWeight: FontWeight.bold)),
                 ],
               ),
             ),

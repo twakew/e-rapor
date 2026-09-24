@@ -6,9 +6,10 @@ import '../utils/notification_helper.dart';
 
 class AngkatanPage extends StatefulWidget {
   final String? studentNis;
+  final String? userRole;
   final Function(int, {Map<String, dynamic>? student, Map<String, dynamic>? batchData})? onNavigate;
 
-  const AngkatanPage({super.key, this.studentNis, this.onNavigate});
+  const AngkatanPage({super.key, this.studentNis, this.userRole, this.onNavigate});
 
   @override
   State<AngkatanPage> createState() => _AngkatanPageState();
@@ -48,22 +49,30 @@ class _AngkatanPageState extends State<AngkatanPage> {
   }
 
   Future<void> _fetchUserRole() async {
-    try {
-      // Role already passed or fetched from login session, read from prefs
-      // If not available, default to 'User'
-      if (mounted) setState(() => _userRole = 'Admin'); // default for now, should come from session
-    } catch (e) {
-      debugPrint('Error fetching role: $e');
-      if (mounted) setState(() => _userRole = 'User');
-    }
+    if (mounted) setState(() => _userRole = widget.userRole ?? 'User');
   }
 
   Future<void> _fetchAngkatanData() async {
     try {
       if (mounted) setState(() => _isLoading = true);
-      
-      // Use API to get stats; build batch summary from students table
-      final allStudents = await apiService.getTable('students');
+
+      List<dynamic> allStudents;
+
+      if (_userRole == 'User' && widget.studentNis != null) {
+        // Siswa: hanya angkatan/kelasnya sendiri via RPC (tabel students staff-only).
+        final me = await apiService.callRpc('get_my_profile', params: {'p_nis': widget.studentNis});
+        final mine = (me is List) ? me : <dynamic>[];
+        final classmates = await apiService.callRpc('get_my_classmates', params: {'p_nis': widget.studentNis});
+        // Gabung diri sendiri + teman sekelas (tanpa duplikat).
+        final Map<dynamic, dynamic> byId = {};
+        for (final s in [...mine, ...((classmates is List) ? classmates : [])]) {
+          byId[s['id']] = s;
+        }
+        allStudents = byId.values.toList();
+      } else {
+        allStudents = await apiService.getTable('students');
+      }
+
       Map<String, Map<String, dynamic>> batchMap = {};
 
       for (var s in allStudents) {
@@ -712,8 +721,8 @@ class _AngkatanDetailSheetState extends State<_AngkatanDetailSheet> {
     bool isLulus = status.toLowerCase() == 'lulus';
     bool isAktif = status.toLowerCase() == 'aktif';
     
-    Color textColor = isLulus ? const Color(0xFF3B82F6) : (isAktif ? const Color(0xFF22C55E) : Colors.orange);
-    Color bgColor = isLulus ? const Color(0xFFEFF6FF) : (isAktif ? const Color(0xFFF0FDF4) : Colors.orange.withValues(alpha: 0.1));
+    Color textColor = isLulus ? AppColors.paleBlueText : (isAktif ? AppColors.paleGreenText : AppColors.paleYellowText);
+    Color bgColor = isLulus ? AppColors.paleBlue : (isAktif ? AppColors.paleGreen : AppColors.paleYellow);
     
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

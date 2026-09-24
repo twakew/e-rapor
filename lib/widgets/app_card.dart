@@ -92,10 +92,10 @@ class AppBadge extends StatelessWidget {
   final Color color;
   final bool filled;
 
-  AppBadge({
+  const AppBadge({
     super.key,
     required this.text,
-    this.color = AppColors.primary,
+    this.color = AppColors.brand,
     this.filled = true,
   });
 
@@ -173,7 +173,7 @@ class AppPageHeader extends StatelessWidget {
 class AppBackButton extends StatelessWidget {
   final VoidCallback onPressed;
 
-  AppBackButton({super.key, required this.onPressed});
+  const AppBackButton({super.key, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -226,7 +226,7 @@ class AppPrimaryButton extends StatelessWidget {
           : Icon(icon ?? Icons.check_rounded, size: 18),
       label: Text(label),
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.brand,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

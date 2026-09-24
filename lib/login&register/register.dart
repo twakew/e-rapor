@@ -332,7 +332,7 @@ class _RegisterPageState extends State<RegisterPage> {
               gradient: RadialGradient(
                 colors: [
                   AppColors.secondary.withValues(alpha: 0.2),
-                  AppColors.primary.withValues(alpha: 0.05),
+                  AppColors.brandSolid.withValues(alpha: 0.05),
                   Colors.transparent,
                 ],
               ),
@@ -349,7 +349,7 @@ class _RegisterPageState extends State<RegisterPage> {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  AppColors.primary.withValues(alpha: 0.15),
+                  AppColors.brandSolid.withValues(alpha: 0.15),
                   AppColors.accent.withValues(alpha: 0.1),
                   Colors.transparent,
                 ],
@@ -372,14 +372,14 @@ class _RegisterPageState extends State<RegisterPage> {
                         borderRadius: BorderRadius.circular(14),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.08),
+                            color: AppColors.brandSolid.withValues(alpha: 0.08),
                             blurRadius: 10,
                             offset: Offset(0, 4),
                           ),
                         ],
                       ),
                       child: IconButton(
-                        icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColors.primary),
+                        icon: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColors.brandInk),
                         onPressed: () => Navigator.pop(context),
                       ),
                     ),
@@ -488,7 +488,7 @@ class _RegisterPageState extends State<RegisterPage> {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.15),
+                  color: AppColors.brandSolid.withValues(alpha: 0.15),
                   blurRadius: 20,
                   offset: const Offset(0, 6),
                 ),
@@ -505,7 +505,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 child: Icon(
                   Icons.person_add_alt_1_rounded,
                   size: 38,
-                  color: AppColors.primary,
+                  color: AppColors.brandInk,
                 ),
               ),
             ),
@@ -545,14 +545,14 @@ class _RegisterPageState extends State<RegisterPage> {
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.06),
+            color: AppColors.brandSolid.withValues(alpha: 0.06),
             blurRadius: 30,
             offset: Offset(0, 10),
             spreadRadius: 2,
           ),
         ],
         border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.08),
+          color: AppColors.brandSolid.withValues(alpha: 0.08),
           width: 1.5,
         ),
       ),
@@ -565,18 +565,18 @@ class _RegisterPageState extends State<RegisterPage> {
             decoration: BoxDecoration(
               color: AppColors.accent.withValues(alpha: 0.7),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+              border: Border.all(color: AppColors.brandSolid.withValues(alpha: 0.2)),
             ),
             child: Row(
               children: [
-                Icon(Icons.shield_outlined, color: AppColors.primary, size: 18),
+                Icon(Icons.shield_outlined, color: AppColors.brandInk, size: 18),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Setelah mendaftar, akun Guru memerlukan verifikasi persetujuan dari Admin Sekolah.',
                     style: TextStyle(
                       fontSize: 11.5,
-                      color: AppColors.primary,
+                      color: AppColors.brandInk,
                       fontWeight: FontWeight.w600,
                       height: 1.3,
                     ),
@@ -643,7 +643,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.35),
+                  color: AppColors.brandSolid.withValues(alpha: 0.35),
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -760,7 +760,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 color: AppColors.accent,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: AppColors.primary, size: 18),
+              child: Icon(icon, color: AppColors.brandInk, size: 18),
             ),
             suffixIcon: isPassword
                 ? IconButton(
@@ -785,7 +785,7 @@ class _RegisterPageState extends State<RegisterPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: AppColors.primary, width: 1.8),
+              borderSide: BorderSide(color: AppColors.brandInk, width: 1.8),
             ),
             hintText: hint,
             hintStyle: TextStyle(

@@ -12,7 +12,7 @@ class DataKelasPage extends StatefulWidget {
   final bool isEmbedded;
   final Function(int, {Map<String, dynamic>? classData})? onNavigate;
 
-  DataKelasPage({super.key, this.studentNis, this.studentClass, this.userRole, this.isEmbedded = false, this.onNavigate});
+  const DataKelasPage({super.key, this.studentNis, this.studentClass, this.userRole, this.isEmbedded = false, this.onNavigate});
 
   @override
   State<DataKelasPage> createState() => _DataKelasPageState();
@@ -74,15 +74,9 @@ class _DataKelasPageState extends State<DataKelasPage> {
       List<dynamic> studentsData = [];
       if (widget.userRole == 'User') {
         try {
-          // Coba ambil data ringkas siswa secara publik (untuk metadata kelas)
-          final directRes = await apiService.getTable('students');
-          if (directRes.isNotEmpty) {
-            studentsData = directRes;
-          } else {
-            // Siswa: sekelas sendiri (RPC bulk dump dihapus di DB).
-            final rpc = await apiService.callRpc('get_my_classmates', params: {'p_nis': widget.studentNis ?? ''});
-            studentsData = rpc is List ? rpc : [];
-          }
+          // Siswa: hanya kelasnya sendiri via RPC (tabel students staff-only).
+          final rpc = await apiService.callRpc('get_my_classmates', params: {'p_nis': widget.studentNis ?? ''});
+          studentsData = rpc is List ? rpc : [];
         } catch (e) {
           debugPrint('User Student Fetch Error: $e');
         }
@@ -724,10 +718,10 @@ class _DataKelasPageState extends State<DataKelasPage> {
 
     if (isActive) {
       bgColor = AppColors.paleGreen;
-      textColor = const Color(0xFF15803D);
+      textColor = AppColors.paleGreenText;
     } else if (isLulus) {
-      bgColor = Colors.green.shade100;
-      textColor = Colors.green.shade700;
+      bgColor = AppColors.paleGreen;
+      textColor = AppColors.paleGreenText;
     }
 
     return Container(

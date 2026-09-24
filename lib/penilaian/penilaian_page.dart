@@ -35,10 +35,12 @@ class _PenilaianPageState extends State<PenilaianPage> {
   bool get _isMobile => MediaQuery.of(context).size.width < 900;
 
   // --- Clean Palette based on Image ---
-  final Color primaryGreen = AppColors.primary;
+  final Color primaryGreen = AppColors.isDark ? AppColors.brand : AppColors.primary;
+  // Warna brand untuk teks/ikon di atas latar terang/gelap (foreground)
+  Color get primaryInk => AppColors.brandInk;
   final Color darkNavy = AppColors.textDark;
-  final Color textSecondary = const Color(0xFF64748B);
-  final Color textMuted = Color(0xFF94A3B8);
+  final Color textSecondary = AppColors.textSecondary;
+  final Color textMuted = AppColors.textMuted;
   final Color bgLight = AppColors.backgroundColor;
   
   final Color colorBSB = const Color(0xFF10B981); // Emerald
@@ -128,7 +130,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
     return Scaffold(
       backgroundColor: bgLight,
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: primaryGreen))
+          ? Center(child: CircularProgressIndicator(color: primaryInk))
           : SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
               padding: EdgeInsets.fromLTRB(
@@ -445,7 +447,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
     return Container(
       margin: desktop ? EdgeInsets.zero : const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDone ? Color(0xFFF0FDF4) : AppColors.cardWhite,
+        color: isDone ? AppColors.paleGreen : AppColors.cardWhite,
         borderRadius: desktop ? BorderRadius.zero : BorderRadius.circular(20),
         boxShadow: desktop
             ? null
@@ -496,7 +498,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
                             child: Center(
                               child: Text(
                                 student['name']?[0]?.toUpperCase() ?? 'S',
-                                style: TextStyle(color: primaryGreen, fontWeight: FontWeight.w900, fontSize: _isMobile ? 18 : 20),
+                                style: TextStyle(color: primaryInk, fontWeight: FontWeight.w900, fontSize: _isMobile ? 18 : 20),
                               ),
                             ),
                           ),
@@ -570,7 +572,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
                                 borderRadius: BorderRadius.circular(4),
                                 child: LinearProgressIndicator(
                                   value: prog, 
-                                  backgroundColor: AppColors.surfaceGray, 
+                                  backgroundColor: AppColors.trackColor, 
                                   color: isDone ? colorBSB : primaryGreen, 
                                   minHeight: 4
                                 ),
@@ -585,7 +587,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
                       // Edit Button
                       _actionIcon(
                         icon: Icons.edit_note_rounded,
-                        color: primaryGreen,
+                        color: primaryInk,
                         onTap: () {}, // Handled by PopupMenu wrapper or custom logic
                         isMenu: true,
                         student: student,
@@ -744,19 +746,19 @@ class _PenilaianPageState extends State<PenilaianPage> {
       value: value,
       child: Row(
         children: [
-          Icon(icon, color: isFilled ? primaryGreen : textMuted, size: 18),
+          Icon(icon, color: isFilled ? primaryInk : textMuted, size: 18),
           const SizedBox(width: 12),
           Text(
             label, 
             style: TextStyle(
               fontSize: 13, 
               fontWeight: FontWeight.bold,
-              color: isFilled ? primaryGreen : darkNavy,
+              color: isFilled ? primaryInk : darkNavy,
             )
           ),
           if (isFilled) ...[
             const Spacer(),
-            Icon(Icons.check_circle_rounded, color: primaryGreen, size: 14),
+            Icon(Icons.check_circle_rounded, color: primaryInk, size: 14),
           ],
         ],
       ),
@@ -771,10 +773,13 @@ class _PenilaianPageState extends State<PenilaianPage> {
     );
 
     try {
-      final assessments = await apiService.getTable('assessments', queryParameters: {
-        'student_id': student['id'],
-        'semester': semester,
-      });
+      // Siswa (role User) tak boleh baca tabel assessments mentah — pakai RPC.
+      final assessments = (widget.userRole == 'User' && widget.studentNis != null)
+          ? await apiService.callRpc('get_my_rapor', params: {'p_nis': widget.studentNis})
+          : await apiService.getTable('assessments', queryParameters: {
+              'student_id': student['id'],
+              'semester': semester,
+            });
 
       if (mounted) {
         Navigator.pop(context); // Tutup loading

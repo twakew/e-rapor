@@ -36,7 +36,7 @@ class ApiService {
 
   Future<void> init() async {
     final url = _getBaseUrl();
-    debugPrint('[API] Initializing with baseUrl: $url');
+    if (kDebugMode) debugPrint('[API] Initializing with baseUrl: $url');
 
     _dio = Dio(
       BaseOptions(
@@ -92,6 +92,26 @@ class ApiService {
       } else {
         throw Exception('Login gagal');
       }
+    } on DioException catch (e) {
+      throw Exception(_serverError(e, fallback: 'Login gagal'));
+    }
+  }
+
+  /// Login siswa via NIS (endpoint publik /auth/student-login).
+  /// Mengembalikan data user siswa dan menyimpan token sesi siswa.
+  Future<Map<String, dynamic>> studentLogin(String nis, String password) async {
+    try {
+      final response = await _dio.post(
+        '/auth/student-login',
+        data: {'nis': nis, 'password': password},
+      );
+      if (response.statusCode == 200) {
+        _token = response.data['token'];
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('jwt_token', _token!);
+        return response.data;
+      }
+      throw Exception('Login gagal');
     } on DioException catch (e) {
       throw Exception(_serverError(e, fallback: 'Login gagal'));
     }
@@ -238,20 +258,16 @@ class ApiService {
     Map<String, dynamic>? params,
   }) async {
     try {
-      debugPrint('[API] callRpc: $rpcName');
-      debugPrint('[API] params: $params');
-      debugPrint('[API] URL: $baseUrl/api/rpc/$rpcName');
+      // Log detail hanya saat debug — jangan cetak params/response (data siswa)
+      // di build rilis.
+      if (kDebugMode) debugPrint('[API] callRpc: $rpcName');
 
       final response = await _dio.post('/api/rpc/$rpcName', data: params);
 
-      debugPrint('[API] Response status: ${response.statusCode}');
-      debugPrint('[API] Response data: ${response.data}');
+      if (kDebugMode) debugPrint('[API] callRpc $rpcName -> ${response.statusCode}');
       return response.data;
     } catch (e) {
-      debugPrint('[API] callRpc error: $e');
-      if (e is DioException) {
-        debugPrint('[API] Response: ${e.response?.data}');
-      }
+      debugPrint('[API] callRpc error ($rpcName): $e');
       rethrow;
     }
   }

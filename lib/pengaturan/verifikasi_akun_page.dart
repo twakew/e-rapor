@@ -194,7 +194,7 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
+                    color: AppColors.textDark,
                   ),
                 ),
               ],

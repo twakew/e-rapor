@@ -87,21 +87,21 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
+                        color: AppColors.textDark,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Text(
+              Text(
                 'Masukkan kata sandi baru Anda di bawah ini.',
-                style: TextStyle(color: Colors.grey, fontSize: 14),
+                style: TextStyle(color: AppColors.textMuted, fontSize: 14),
               ),
               const SizedBox(height: 32),
               _buildPasswordField(
                 controller: _passwordController,
                 label: 'Kata Sandi Baru',
-                hint: 'Minimal 6 karakter',
+                hint: 'Minimal 8 karakter',
               ),
               const SizedBox(height: 20),
               _buildPasswordField(
@@ -116,7 +116,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _updatePassword,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: AppColors.brand,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                     elevation: 0,
@@ -162,7 +162,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
           ),
           validator: (value) {
             if (value == null || value.isEmpty) return 'Bagian ini harus diisi';
-            if (value.length < 6) return 'Kata sandi minimal 6 karakter';
+            if (value.length < 8) return 'Kata sandi minimal 8 karakter';
             if (isConfirm && value != _passwordController.text) return 'Kata sandi tidak cocok';
             return null;
           },

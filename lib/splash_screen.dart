@@ -69,24 +69,32 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     String? studentNis = prefs.getString('student_nis');
     String? studentClass = prefs.getString('student_class');
 
-    // JIKA ADA SESI LOGIN VIA API (GURU/ADMIN)
+    // JIKA ADA SESI LOGIN VIA API (GURU/ADMIN atau SISWA)
     if (apiService.isLoggedIn) {
       try {
         // Ambil ID dari JWT Token
         String token = prefs.getString('jwt_token') ?? '';
         if (token.isNotEmpty) {
            Map<String, dynamic> decodedToken = JwtDecoder.decode(token);
-           String userId = decodedToken['id'];
 
-           final data = await apiService.getRow('profiles', userId);
-           if (data['is_verified'] == true) {
-             // Normalisasi Super Admin -> Admin supaya UI konsisten
-             detectedRole = data['role'].toString() == 'Super Admin'
-                 ? 'Admin'
-                 : data['role'].toString();
+           // Token siswa (login NIS) punya klaim 'nis' & role 'User' —
+           // tidak punya baris profiles, jadi jangan fetch profiles.
+           if (decodedToken['role'] == 'User' || decodedToken['nis'] != null) {
+             detectedRole = 'User';
+             studentNis ??= decodedToken['nis']?.toString();
            } else {
-             // Jika akun belum diverifikasi, paksa sign out agar balik ke login
-             await apiService.logout();
+             String userId = decodedToken['id'];
+
+             final data = await apiService.getRow('profiles', userId);
+             if (data['is_verified'] == true) {
+               // Normalisasi Super Admin -> Admin supaya UI konsisten
+               detectedRole = data['role'].toString() == 'Super Admin'
+                   ? 'Admin'
+                   : data['role'].toString();
+             } else {
+               // Jika akun belum diverifikasi, paksa sign out agar balik ke login
+               await apiService.logout();
+             }
            }
         }
       } catch (e) {
@@ -101,10 +109,12 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
     if (!mounted) return;
 
+    final bool hasSession = apiService.isLoggedIn || studentNis != null;
+
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) => 
-            (apiService.isLoggedIn || studentNis != null)
+            hasSession
               ? DasbhorPage(
                   initialRole: detectedRole,
                   studentName: studentName,

@@ -3,7 +3,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
-import '../utils/notification_helper.dart';
 import '../utils/push_notification_service.dart';
 import '../dasbhor/profil_page.dart';
 import '../login&register/loginpath.dart';
@@ -41,6 +40,12 @@ class _PengaturanPageState extends State<PengaturanPage> {
     try {
       Map<String, dynamic> decodedToken = JwtDecoder.decode(token);
       String userId = decodedToken['id'];
+
+      // Token siswa (role 'User', punya klaim 'nis') — jangan baca tabel profiles.
+      if (decodedToken['role'] == 'User' || decodedToken['nis'] != null) {
+        if (mounted) setState(() => _userRole = 'User');
+        return;
+      }
 
       final data = await apiService.getRow('profiles', userId);
       final role = data['role']?.toString() ?? 'User';
@@ -85,7 +90,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
               children: [
                 if (!widget.isEmbedded) ...[
                   IconButton(
-                    icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.primary, size: 20),
+                    icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.isDark ? AppColors.primaryAdaptive : AppColors.primary, size: 20),
                     onPressed: () => Navigator.pop(context),
                   ),
                   SizedBox(width: 8),
@@ -160,17 +165,15 @@ class _PengaturanPageState extends State<PengaturanPage> {
               title: 'Keamanan',
               subtitle: 'Ganti kata sandi',
               onTap: () {
-                if (_userRole == 'User') {
-                  NotificationHelper.show(context, 'Siswa/Orang Tua masuk menggunakan NIS. Silakan hubungi admin jika ingin mengubah data.', isError: true);
+                // Siswa kini bisa ganti kata sandi sendiri (endpoint backend
+                // memperbarui students.password_hash untuk token role 'User').
+                if (widget.isEmbedded && widget.onNavigate != null) {
+                  widget.onNavigate!(24); // Index baru untuk Keamanan
                 } else {
-                  if (widget.isEmbedded && widget.onNavigate != null) {
-                    widget.onNavigate!(24); // Index baru untuk Keamanan
-                  } else {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const GantiPasswordPage()),
-                    );
-                  }
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const GantiPasswordPage()),
+                  );
                 }
               },
             ),
@@ -292,7 +295,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
     Color? titleColor,
     bool showTrailing = true,
   }) {
-    final Color effectiveColor = iconColor ?? AppColors.primary;
+    final Color effectiveColor = iconColor ?? (AppColors.isDark ? AppColors.brand : AppColors.primary);
     return ListTile(
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),

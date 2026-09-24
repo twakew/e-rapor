@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:google_fonts/google_fonts.dart';
 import 'config/app_colors.dart';
 import 'services/api_service.dart';
@@ -8,6 +9,13 @@ import 'utils/push_notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Di build rilis, bisukan debugPrint secara global supaya tidak ada data
+  // (nama siswa, params API, respons) yang bocor ke log perangkat.
+  // Di mode debug tetap aktif untuk memudahkan pengembangan.
+  if (kReleaseMode) {
+    debugPrint = (String? message, {int? wrapWidth}) {};
+  }
 
   // Inisialisasi localization
   await initializeDateFormatting('id_ID', null);
@@ -131,7 +139,7 @@ class _MyAppState extends State<MyApp> {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.textDark,
+        backgroundColor: AppColors.isDark ? const Color(0xFF2C3038) : AppColors.textDark,
         contentTextStyle: const TextStyle(color: Colors.white),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
@@ -146,13 +154,13 @@ class _MyAppState extends State<MyApp> {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.brandSoft,
-        labelStyle: const TextStyle(color: AppColors.brandDark, fontWeight: FontWeight.w600),
+        labelStyle: TextStyle(color: AppColors.isDark ? const Color(0xFFC7CBF5) : AppColors.brandDark, fontWeight: FontWeight.w600),
         side: BorderSide(color: AppColors.brandSofter),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.brand,
-        linearTrackColor: AppColors.brandSoft,
+        linearTrackColor: AppColors.trackColor,
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: AppColors.brand,

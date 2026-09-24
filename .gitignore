@@ -53,6 +53,15 @@ android/.gradle/
 .env.*
 !.env.example
 
+# Android signing (kunci rilis) — jangan pernah di-commit
+android/key.properties
+*.jks
+*.keystore
+
+# Firebase config (tidak dipakai — proyek pakai OneSignal)
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+
 # Agent/tool local state & generated service state
 supabase/.temp/
 .agents/
