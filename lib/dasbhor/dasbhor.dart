@@ -350,7 +350,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                   height: 32,
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: AppColors.accent,
+                    color: AppColors.accentAdaptive,
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(color: AppColors.borderColor),
                   ),
@@ -402,7 +402,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
         children: [
           CircleAvatar(
             radius: 16,
-            backgroundColor: AppColors.accent,
+            backgroundColor: AppColors.accentAdaptive,
             child: Icon(Icons.person_rounded, size: 20, color: textSecondary),
           ),
           if (!isMobile) ...[
@@ -652,7 +652,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
               child: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.accent,
+                  color: AppColors.accentAdaptive,
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: AppColors.borderColor),
                 ),

@@ -168,7 +168,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
               height: size.width * 0.8,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.secondary.withValues(alpha: 0.15),
+                color: AppColors.secondaryAdaptive.withValues(alpha: 0.15),
               ),
             ),
           ),
@@ -263,7 +263,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                 child: Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: AppColors.accent,
+                                    color: AppColors.accentAdaptive,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Hero(

@@ -82,7 +82,7 @@ class _LoginPageState extends State<LoginPage> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.accent,
+                      color: AppColors.accentAdaptive,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -540,7 +540,7 @@ class _LoginPageState extends State<LoginPage> {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  AppColors.secondary.withValues(alpha: 0.22),
+                  AppColors.secondaryAdaptive.withValues(alpha: 0.22),
                   AppColors.brandSolid.withValues(alpha: 0.05),
                   Colors.transparent,
                 ],
@@ -559,7 +559,7 @@ class _LoginPageState extends State<LoginPage> {
               gradient: RadialGradient(
                 colors: [
                   AppColors.brandSolid.withValues(alpha: 0.18),
-                  AppColors.accent.withValues(alpha: 0.1),
+                  AppColors.accentAdaptive.withValues(alpha: 0.1),
                   Colors.transparent,
                 ],
               ),
@@ -655,7 +655,7 @@ class _LoginPageState extends State<LoginPage> {
             gradient: LinearGradient(
               colors: [
                 AppColors.brandSolid.withValues(alpha: 0.2),
-                AppColors.secondary.withValues(alpha: 0.05),
+                AppColors.secondaryAdaptive.withValues(alpha: 0.05),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -768,7 +768,7 @@ class _LoginPageState extends State<LoginPage> {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  AppColors.accent,
+                  AppColors.accentAdaptive,
                   AppColors.backgroundColor,
                 ],
                 begin: Alignment.topLeft,
@@ -865,7 +865,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.school_rounded, color: AppColors.secondary, size: 18),
+                            Icon(Icons.school_rounded, color: AppColors.secondaryAdaptive, size: 18),
                             SizedBox(width: 8),
                             Expanded(
                               child: Column(
@@ -884,7 +884,7 @@ class _LoginPageState extends State<LoginPage> {
                                     'Gunakan Email',
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: AppColors.secondary,
+                                      color: AppColors.secondaryAdaptive,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -1095,7 +1095,7 @@ class _LoginPageState extends State<LoginPage> {
               margin: const EdgeInsets.only(left: 8, right: 8, top: 6, bottom: 6),
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: AppColors.accent,
+                color: AppColors.accentAdaptive,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(icon, color: AppColors.brandInk, size: 18),

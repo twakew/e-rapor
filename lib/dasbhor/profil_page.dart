@@ -39,7 +39,7 @@ class _ProfilPageState extends State<ProfilPage> {
   // --- Color Palette ---
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
   final Color secondaryTeal = AppColors.secondary;
-  final Color accentGreen = AppColors.accent;
+  final Color accentGreen = AppColors.accentAdaptive;
   final Color backgroundColor = AppColors.backgroundColor;
   final Color textDark = AppColors.textDark;
   final Color textSecondary = AppColors.textSecondary;

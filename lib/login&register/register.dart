@@ -331,7 +331,7 @@ class _RegisterPageState extends State<RegisterPage> {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  AppColors.secondary.withValues(alpha: 0.2),
+                  AppColors.secondaryAdaptive.withValues(alpha: 0.2),
                   AppColors.brandSolid.withValues(alpha: 0.05),
                   Colors.transparent,
                 ],
@@ -350,7 +350,7 @@ class _RegisterPageState extends State<RegisterPage> {
               gradient: RadialGradient(
                 colors: [
                   AppColors.brandSolid.withValues(alpha: 0.15),
-                  AppColors.accent.withValues(alpha: 0.1),
+                  AppColors.accentAdaptive.withValues(alpha: 0.1),
                   Colors.transparent,
                 ],
               ),
@@ -497,7 +497,7 @@ class _RegisterPageState extends State<RegisterPage> {
             child: Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: AppColors.accent,
+                color: AppColors.accentAdaptive,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Hero(
@@ -563,7 +563,7 @@ class _RegisterPageState extends State<RegisterPage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: 0.7),
+              color: AppColors.accentAdaptive.withValues(alpha: 0.7),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.brandSolid.withValues(alpha: 0.2)),
             ),
@@ -757,7 +757,7 @@ class _RegisterPageState extends State<RegisterPage> {
               margin: const EdgeInsets.only(left: 8, right: 8, top: 6, bottom: 6),
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: AppColors.accent,
+                color: AppColors.accentAdaptive,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(icon, color: AppColors.brandInk, size: 18),
