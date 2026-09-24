@@ -70,7 +70,7 @@ class _LoginPageState extends State<LoginPage> {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (_, setDialogState) => Dialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             elevation: 10,
             backgroundColor: AppColors.cardWhite,
             child: Container(
@@ -365,7 +365,7 @@ class _LoginPageState extends State<LoginPage> {
                                       padding: const EdgeInsets.all(10),
                                       decoration: BoxDecoration(
                                         color: Colors.white.withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(14),
+                                        borderRadius: BorderRadius.circular(12),
                                         border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
                                       ),
                                       child: const Hero(
@@ -408,7 +408,7 @@ class _LoginPageState extends State<LoginPage> {
                                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                                       decoration: BoxDecoration(
                                         color: Colors.white.withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(30),
+                                        borderRadius: BorderRadius.circular(20),
                                         border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
                                       ),
                                       child: const Row(
@@ -603,7 +603,7 @@ class _LoginPageState extends State<LoginPage> {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
       ),
       child: Row(
@@ -612,7 +612,7 @@ class _LoginPageState extends State<LoginPage> {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: Colors.white, size: 20),
           ),
@@ -693,7 +693,7 @@ class _LoginPageState extends State<LoginPage> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
             color: AppColors.brandSolid.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: AppColors.brandSolid.withValues(alpha: 0.15),
             ),
@@ -745,7 +745,7 @@ class _LoginPageState extends State<LoginPage> {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
             color: AppColors.brandSolid.withValues(alpha: 0.06),
@@ -774,7 +774,7 @@ class _LoginPageState extends State<LoginPage> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.brandSolid.withValues(alpha: 0.12)),
             ),
             child: Column(
@@ -947,7 +947,7 @@ class _LoginPageState extends State<LoginPage> {
           Container(
             height: 52,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               gradient: LinearGradient(
                 colors: [
                   AppColors.brand,
@@ -1096,7 +1096,7 @@ class _LoginPageState extends State<LoginPage> {
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
                 color: AppColors.accentAdaptive,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: AppColors.brandInk, size: 18),
             ),
@@ -1114,15 +1114,15 @@ class _LoginPageState extends State<LoginPage> {
             fillColor: AppColors.backgroundColor,
             contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(color: AppColors.brandInk, width: 1.8),
             ),
             hintText: hint,
@@ -1185,7 +1185,7 @@ class _CountdownDialogState extends State<_CountdownDialog> {
     return PopScope(
       canPop: false, // Mencegah user keluar menggunakan tombol back
       child: Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         elevation: 12,
         backgroundColor: AppColors.cardWhite,
         child: Container(

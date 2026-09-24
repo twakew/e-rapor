@@ -364,7 +364,7 @@ class _AngkatanPageState extends State<AngkatanPage> {
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: primaryTeal.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(Icons.school_rounded, color: primaryTeal, size: 16),
                     ),
@@ -435,7 +435,7 @@ class _AngkatanPageState extends State<AngkatanPage> {
               children: [
                 Container(
                   padding: const EdgeInsets.all(8), 
-                  decoration: BoxDecoration(color: primaryTeal.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: primaryTeal.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
                   child: Icon(Icons.school_rounded, color: primaryTeal, size: 18), 
                 ),
                 Flexible(
@@ -545,12 +545,12 @@ class _AngkatanDetailSheetState extends State<_AngkatanDetailSheet> {
       height: MediaQuery.of(context).size.height * 0.9,
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
         children: [
           const SizedBox(height: 12),
-          Container(width: 48, height: 6, decoration: BoxDecoration(color: widget.borderColor, borderRadius: BorderRadius.circular(3))),
+          Container(width: 48, height: 6, decoration: BoxDecoration(color: widget.borderColor, borderRadius: BorderRadius.circular(4))),
           Padding(
             padding: const EdgeInsets.all(32),
             child: Column(

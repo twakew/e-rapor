@@ -386,7 +386,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
       margin: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: active ? primaryTeal : borderColor,
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(4),
       ),
     );
   }
@@ -797,7 +797,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                 backgroundColor: primaryTeal,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), // Padding diperkecil
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)), // Radius diperkecil
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), // Radius diperkecil
                 elevation: 0,
               ),
               child: _isLoading 
@@ -835,7 +835,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 14), // Padding diperkecil
         side: BorderSide(color: borderColor),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)), // Radius diperkecil
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), // Radius diperkecil
         backgroundColor: AppColors.cardWhite,
       ),
     );

@@ -358,14 +358,14 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
           return Container(
             decoration: BoxDecoration(
               color: AppColors.cardWhite,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
             ),
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.borderColor, borderRadius: BorderRadius.circular(10)))),
+                Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.borderColor, borderRadius: BorderRadius.circular(12)))),
                 const SizedBox(height: 24),
                 Text('Kirim Rapor ke User', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryTeal)),
                 const SizedBox(height: 8),
@@ -486,14 +486,14 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
           return Container(
             decoration: BoxDecoration(
               color: AppColors.cardWhite,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
             ),
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.borderColor, borderRadius: BorderRadius.circular(10)))),
+                Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.borderColor, borderRadius: BorderRadius.circular(12)))),
                 const SizedBox(height: 24),
                 Text('Pilih Kelompok Download', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryTeal)),
                 const SizedBox(height: 8),

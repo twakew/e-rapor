@@ -163,7 +163,7 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
         style: ElevatedButton.styleFrom(
           backgroundColor: color,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: Text('Konfirmasi sebagai $label', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
@@ -310,7 +310,7 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
                   backgroundColor: Colors.blue.shade800,
                   foregroundColor: Colors.white,
                   elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                 ),
                 child: const Text('Verifikasi', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),

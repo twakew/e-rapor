@@ -262,7 +262,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 ),
                 backgroundColor: AppColors.brand,
                 behavior: SnackBarBehavior.floating,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 duration: const Duration(seconds: 2),
                 margin: const EdgeInsets.fromLTRB(20, 0, 20, 100),
               ),
@@ -328,7 +328,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
       padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.borderColor),
         boxShadow: AppColors.subtleShadow,
       ),
@@ -442,7 +442,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: AppColors.brandSoft,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.brandSofter),
                   ),
                   child: Image.asset('assets/logo_sekolah.png', fit: BoxFit.contain),
@@ -563,7 +563,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
           margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
           child: Material(
             color: isParentActive ? AppColors.brandSoft : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             child: InkWell(
               onTap: () {
                 if (hasDropdown && onExpand != null) {
@@ -576,7 +576,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 }
               },
               hoverColor: AppColors.brandSofter.withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 12, vertical: 12),
                 child: Row(
@@ -653,7 +653,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: AppColors.accentAdaptive,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: AppColors.borderColor),
                 ),
                 child: Icon(
@@ -1188,7 +1188,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                     decoration: BoxDecoration(
                       // Hanya bar "Siswa" yang beraksen brand; sisanya netral.
                       color: e.key == 'Siswa' ? AppColors.brand : AppColors.iconTileBg,
-                      borderRadius: BorderRadius.circular(3),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -1324,7 +1324,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: AppColors.brandSoft,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(Icons.bar_chart_rounded, color: AppColors.brand, size: 16),
               ),
@@ -1410,7 +1410,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
           toY: y,
           color: color,
           width: 24,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
           backDrawRodData: BackgroundBarChartRodData(
             show: true,
             toY: maxVal + (maxVal * 0.2),
@@ -1535,7 +1535,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                           backgroundColor: AppColors.brand,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
                     ),
@@ -1647,7 +1647,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
       padding: EdgeInsets.symmetric(horizontal: isMobile ? 10 : 12, vertical: isMobile ? 8 : 10),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.borderColor),
       ),
       child: Row(
@@ -1658,7 +1658,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
             decoration: BoxDecoration(
               // Ikon netral (bento) — konsisten dengan kartu statistik.
               color: AppColors.iconTileBg,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: AppColors.iconTileFg, size: isMobile ? 14 : 16),
           ),

@@ -517,7 +517,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: primaryTeal.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(Icons.meeting_room_rounded, color: primaryTeal, size: 16),
                     ),
@@ -550,7 +550,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
                 flex: 3,
                 child: InkWell(
                   onTap: hasWali ? () => _openWali(item) : null,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                   child: Text(
                     '${item['wali']}',
                     maxLines: 1,
@@ -691,7 +691,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, size: 12, color: color),
         ),

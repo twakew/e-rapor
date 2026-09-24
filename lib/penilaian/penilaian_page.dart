@@ -233,7 +233,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
                   height: 45,
                   decoration: BoxDecoration(
                     color: AppColors.cardWhite,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.borderColor),
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -325,7 +325,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         side: BorderSide(color: AppColors.borderColor),
         backgroundColor: AppColors.backgroundColor,
       ),
@@ -349,7 +349,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
           color: AppColors.backgroundColor,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.borderColor),
         ),
         child: DropdownButtonHideUnderline(
@@ -494,7 +494,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
                             height: _isMobile ? 48 : 50,
                             decoration: BoxDecoration(
                               color: primaryGreen.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Center(
                               child: Text(
@@ -526,7 +526,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
                                         color: bgLight,
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Text(
                                         '${student['class'] ?? '-'}',
@@ -629,7 +629,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(icon, color: color, size: 24),
         ),
@@ -637,12 +637,12 @@ class _PenilaianPageState extends State<PenilaianPage> {
     }
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(icon, color: color, size: 24),
       ),
@@ -654,7 +654,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: isDone ? colorBSB.withValues(alpha: 0.1) : colorMB.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         isDone ? 'LENGKAP' : 'PROSES',

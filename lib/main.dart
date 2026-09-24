@@ -84,7 +84,7 @@ class _MyAppState extends State<MyApp> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
@@ -94,7 +94,7 @@ class _MyAppState extends State<MyApp> {
           side: BorderSide(color: AppColors.borderColor),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
@@ -104,22 +104,22 @@ class _MyAppState extends State<MyApp> {
         hintStyle: TextStyle(color: AppColors.textMuted),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.brand, width: 1.8),
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.cardWhite,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       cardTheme: CardThemeData(
         color: AppColors.cardWhite,
@@ -141,7 +141,7 @@ class _MyAppState extends State<MyApp> {
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.isDark ? const Color(0xFF2C3038) : AppColors.textDark,
         contentTextStyle: const TextStyle(color: Colors.white),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
@@ -150,13 +150,13 @@ class _MyAppState extends State<MyApp> {
         trackOutlineColor: WidgetStateProperty.all(AppColors.borderColor),
       ),
       checkboxTheme: CheckboxThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.brandSoft,
         labelStyle: TextStyle(color: AppColors.isDark ? const Color(0xFFC7CBF5) : AppColors.brandDark, fontWeight: FontWeight.w600),
         side: BorderSide(color: AppColors.brandSofter),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.brand,
@@ -176,7 +176,7 @@ class _MyAppState extends State<MyApp> {
               : Colors.black.withValues(alpha: 0.25),
         ),
         thickness: WidgetStateProperty.all(6),
-        radius: const Radius.circular(3),
+        radius: const Radius.circular(4),
       ),
       dividerTheme: DividerThemeData(
         color: AppColors.borderColor,

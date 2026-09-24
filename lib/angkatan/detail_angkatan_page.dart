@@ -224,7 +224,7 @@ class _DetailAngkatanPageState extends State<DetailAngkatanPage> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: AppColors.cardShadow,
         border: Border.all(color: borderColor),
       ),
@@ -421,7 +421,7 @@ class _DetailAngkatanPageState extends State<DetailAngkatanPage> {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
         child: Icon(icon, color: color, size: 16),
       ),
     );

@@ -173,7 +173,7 @@ class _PanduanPageState extends State<PanduanPage> {
         children: [
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: item['color'].withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: item['color'].withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
             child: Icon(item['icon'], color: item['color'], size: 28),
           ),
           const SizedBox(height: 20),
@@ -207,13 +207,13 @@ class _PanduanPageState extends State<PanduanPage> {
         height: MediaQuery.of(context).size.height * 0.8,
         decoration: BoxDecoration(
           color: AppColors.cardWhite,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         padding: const EdgeInsets.all(40),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(child: Container(width: 48, height: 6, decoration: BoxDecoration(color: borderColor, borderRadius: BorderRadius.circular(3)))),
+            Center(child: Container(width: 48, height: 6, decoration: BoxDecoration(color: borderColor, borderRadius: BorderRadius.circular(4)))),
             const SizedBox(height: 32),
             Row(
               children: [

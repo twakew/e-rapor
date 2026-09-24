@@ -412,7 +412,7 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
   // Helper untuk tombol aksi di dalam foto
   Widget _buildGalleryActionButton({required IconData icon, required VoidCallback onTap}) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: Material(
         color: Colors.black.withValues(alpha: 0.3),
         child: InkWell(
@@ -461,7 +461,7 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
               backgroundColor: Colors.red.shade600,
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: const Text('Hapus'),
           ),

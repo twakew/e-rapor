@@ -737,13 +737,13 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
         height: MediaQuery.of(context).size.height * 0.85,
         decoration: BoxDecoration(
           color: AppColors.textDark,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Stack(
           children: [
             // 1. Scanner Layer
             ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
               child: MobileScanner(
                 controller: controller,
                 onDetect: (capture) {
@@ -780,7 +780,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                   Container(
                     width: 40,
                     height: 4,
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)),
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(4)),
                   ),
                   const SizedBox(height: 20),
                   const Text(
@@ -886,7 +886,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
           Center(
             child: Material(
               color: primaryTeal.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               child: InkWell(
                 onTap: () async {
                   final picked = await showDatePicker(context: context, initialDate: _selectedDate, firstDate: DateTime(2020), lastDate: DateTime.now());
@@ -895,7 +895,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                     _fetchStudents();
                   }
                 },
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   child: Row(
@@ -1046,7 +1046,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: primaryTeal.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(Icons.calendar_today_rounded, color: primaryTeal, size: 20),
                     ),
@@ -1460,7 +1460,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
         child: Container(
           margin: const EdgeInsets.all(24),
           padding: const EdgeInsets.all(32),
-          decoration: BoxDecoration(color: AppColors.cardWhite, borderRadius: BorderRadius.circular(30), border: Border.all(color: AppColors.borderColor), boxShadow: AppColors.cardShadow),
+          decoration: BoxDecoration(color: AppColors.cardWhite, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.borderColor), boxShadow: AppColors.cardShadow),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1492,7 +1492,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: AppColors.cardWhite,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: StatefulBuilder(
           builder: (context, setModalState) {
@@ -1575,8 +1575,8 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                             labelText: "Pilih Tanggal",
                             labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: AppColors.borderColor)),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: AppColors.borderColor)),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: AppColors.borderColor)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: AppColors.borderColor)),
                           ),
                           child: Row(
                             children: [
@@ -1657,8 +1657,8 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
           labelText: label,
           labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: AppColors.borderColor)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: AppColors.borderColor)),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: AppColors.borderColor)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: AppColors.borderColor)),
         ),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<String>(
@@ -1909,7 +1909,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
 
     final bg = status == "Hadir" ? AppColors.paleGreen : (status == "Alfa" ? AppColors.paleRed : AppColors.paleYellow);
     final fg = status == "Hadir" ? AppColors.paleGreenText : (status == "Alfa" ? AppColors.paleRedText : AppColors.paleYellowText);
-    return Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)), child: Text(status, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.bold)));
+    return Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)), child: Text(status, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.bold)));
   }
 
   Widget _optionBtn(String label, Color color, bool isSelected, VoidCallback onTap) {
@@ -1930,7 +1930,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: AppColors.cardWhite,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
               color: primaryTeal.withValues(alpha: 0.12),
@@ -2008,7 +2008,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
         decoration: BoxDecoration(
           color: AppColors.cardWhite,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.06),
@@ -2030,7 +2030,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                         foregroundColor: primaryTeal,
                         side: BorderSide(color: primaryTeal.withValues(alpha: 0.2), width: 1.5),
                         minimumSize: const Size(double.infinity, 56),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         backgroundColor: primaryTeal.withValues(alpha: 0.02),
                       ))),
               const SizedBox(width: 12),
@@ -2038,7 +2038,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                   flex: 2,
                   child: Container(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
                           color: primaryTeal.withValues(alpha: 0.2),
@@ -2053,7 +2053,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                           backgroundColor: primaryTeal,
                           foregroundColor: Colors.white,
                           minimumSize: const Size(double.infinity, 56),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           elevation: 0,
                         ),
                         child: _isLoading

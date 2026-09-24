@@ -186,8 +186,8 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
           decoration: BoxDecoration(
             color: AppColors.cardWhite,
             borderRadius: _isMobile 
-              ? const BorderRadius.vertical(top: Radius.circular(32))
-              : BorderRadius.circular(28),
+              ? const BorderRadius.vertical(top: Radius.circular(20))
+              : BorderRadius.circular(20),
           ),
           padding: const EdgeInsets.symmetric(vertical: 24),
           child: SafeArea(
@@ -201,7 +201,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                     margin: const EdgeInsets.only(bottom: 24),
                     decoration: BoxDecoration(
                       color: AppColors.borderColor,
-                      borderRadius: BorderRadius.circular(2),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
                 Text('Pilih Sumber Foto', 

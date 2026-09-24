@@ -210,7 +210,7 @@ class _ProfilPageState extends State<ProfilPage> {
       width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
             color: Color(0xFF0F172A).withValues(alpha: 0.06),
@@ -229,7 +229,7 @@ class _ProfilPageState extends State<ProfilPage> {
                 height: 140,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
                   gradient: LinearGradient(
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
@@ -294,7 +294,7 @@ class _ProfilPageState extends State<ProfilPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: AppColors.paleGreen,
-                    borderRadius: BorderRadius.circular(30),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: AppColors.paleGreen),
                   ),
                   child: Row(
@@ -412,7 +412,7 @@ class _ProfilPageState extends State<ProfilPage> {
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
             child: Icon(icon, size: 18, color: color),
           ),
           const SizedBox(height: 8),
@@ -431,7 +431,7 @@ class _ProfilPageState extends State<ProfilPage> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 15, offset: const Offset(0, 5))],
       ),
       child: Column(
@@ -463,7 +463,7 @@ class _ProfilPageState extends State<ProfilPage> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 15, offset: const Offset(0, 5))],
       ),
       child: Column(

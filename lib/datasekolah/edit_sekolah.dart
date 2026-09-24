@@ -170,7 +170,7 @@ class _EditSekolahPageState extends State<EditSekolahPage> {
                                 ? Container(
                                     decoration: BoxDecoration(
                                       color: primaryTeal,
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: IconButton(
                                       onPressed: _saveData,
@@ -186,7 +186,7 @@ class _EditSekolahPageState extends State<EditSekolahPage> {
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: primaryTeal,
                                       foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                     ),
                                   ),
                             ],

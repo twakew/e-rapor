@@ -170,7 +170,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                     Container(
                                       decoration: BoxDecoration(
                                         color: Colors.white.withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(14),
+                                        borderRadius: BorderRadius.circular(12),
                                         border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
                                       ),
                                       child: IconButton(
@@ -199,7 +199,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                                       decoration: BoxDecoration(
                                         color: Colors.white.withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(30),
+                                        borderRadius: BorderRadius.circular(20),
                                         border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
                                       ),
                                       child: const Row(
@@ -369,7 +369,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     Container(
                       decoration: BoxDecoration(
                         color: AppColors.cardWhite,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
                             color: AppColors.brandSolid.withValues(alpha: 0.08),
@@ -435,7 +435,7 @@ class _RegisterPageState extends State<RegisterPage> {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
       ),
       child: Row(
@@ -444,7 +444,7 @@ class _RegisterPageState extends State<RegisterPage> {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: Colors.white, size: 20),
           ),
@@ -542,7 +542,7 @@ class _RegisterPageState extends State<RegisterPage> {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
             color: AppColors.brandSolid.withValues(alpha: 0.06),
@@ -564,7 +564,7 @@ class _RegisterPageState extends State<RegisterPage> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: AppColors.accentAdaptive.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.brandSolid.withValues(alpha: 0.2)),
             ),
             child: Row(
@@ -758,7 +758,7 @@ class _RegisterPageState extends State<RegisterPage> {
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
                 color: AppColors.accentAdaptive,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: AppColors.brandInk, size: 18),
             ),
@@ -776,15 +776,15 @@ class _RegisterPageState extends State<RegisterPage> {
             fillColor: AppColors.backgroundColor,
             contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(color: AppColors.brandInk, width: 1.8),
             ),
             hintText: hint,

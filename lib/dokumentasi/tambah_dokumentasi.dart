@@ -152,7 +152,7 @@ class _TambahDokumentasiPageState extends State<TambahDokumentasiPage> {
                   padding: EdgeInsets.all(_isMobile ? 20 : 40),
                   decoration: BoxDecoration(
                     color: AppColors.cardWhite,
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: borderColor),
                     boxShadow: [
                       BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 20, offset: const Offset(0, 10))

@@ -291,7 +291,7 @@ class _DetailKelasPageState extends State<DetailKelasPage> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: borderColor),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 20, offset: const Offset(0, 4))],
       ),
@@ -647,7 +647,7 @@ class _DetailKelasPageState extends State<DetailKelasPage> {
         height: 32,
         decoration: BoxDecoration(
           color: active ? primaryBlue : AppColors.cardWhite,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: active ? primaryBlue : AppColors.borderColor),
         ),
         child: Center(
@@ -681,7 +681,7 @@ class _DetailKelasPageState extends State<DetailKelasPage> {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
         child: Icon(icon, color: color, size: 16),
       ),
     );

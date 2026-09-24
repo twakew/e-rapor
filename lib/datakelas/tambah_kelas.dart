@@ -323,7 +323,7 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: textDark,
                   side: BorderSide(color: borderColor),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ],

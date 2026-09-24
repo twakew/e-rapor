@@ -276,7 +276,7 @@ class _DataGuruPageState extends State<DataGuruPage> {
                   backgroundColor: primaryTeal,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   elevation: 0,
                 ),
               ),
@@ -293,7 +293,7 @@ class _DataGuruPageState extends State<DataGuruPage> {
       label: Text(label, style: TextStyle(color: textDark, fontWeight: FontWeight.w500)),
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         side: BorderSide(color: AppColors.borderColor),
         backgroundColor: AppColors.cardWhite,
       ),
@@ -365,7 +365,7 @@ class _DataGuruPageState extends State<DataGuruPage> {
                   height: 45,
                   decoration: BoxDecoration(
                     color: AppColors.cardWhite,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.borderColor),
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -457,7 +457,7 @@ class _DataGuruPageState extends State<DataGuruPage> {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
           color: AppColors.backgroundColor,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.borderColor),
         ),
         child: DropdownButtonHideUnderline(
@@ -742,7 +742,7 @@ class _DataGuruPageState extends State<DataGuruPage> {
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         side: BorderSide(color: AppColors.borderColor),
         backgroundColor: AppColors.backgroundColor,
       ),

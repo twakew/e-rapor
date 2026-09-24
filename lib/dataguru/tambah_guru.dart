@@ -503,7 +503,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
       margin: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: active ? primaryTeal : borderColor,
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(4),
       ),
     );
   }
@@ -778,7 +778,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: primaryTeal.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(icon, color: primaryTeal, size: 20),
               ),

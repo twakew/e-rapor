@@ -144,7 +144,7 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
           padding: const EdgeInsets.all(32),
           decoration: BoxDecoration(
             color: surfaceColor,
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
                 color: textHighlight.withValues(alpha: 0.04),
@@ -182,7 +182,7 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 decoration: BoxDecoration(
                   color: scaffoldBg,
-                  borderRadius: BorderRadius.circular(100),
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   'NPSN: ${_schoolData!['npsn'] ?? '-'}',
@@ -274,7 +274,7 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
     return Container(
       decoration: BoxDecoration(
         color: surfaceColor,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: accentBorder.withValues(alpha: 0.5)),
         boxShadow: AppColors.cardShadow,
       ),
@@ -285,7 +285,7 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
   Widget _buildModernRow(IconData icon, String label, String? value, {bool isBadge = false, bool isLast = false, VoidCallback? onTap}) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
