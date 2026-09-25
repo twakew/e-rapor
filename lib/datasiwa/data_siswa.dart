@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/realtime_service.dart';
 import 'dart:async';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'tambah_siswa.dart';
@@ -33,6 +34,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
 
   final apiService = ApiService();
   Timer? _refreshTimer;
+  StreamSubscription<RealtimeEvent>? _rtSub;
   List<dynamic> _all = [];
   List<dynamic> _filtered = [];
   bool _loading = true;
@@ -61,6 +63,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _rtSub?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -88,8 +91,12 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
 
   void _initRealtime() {
     _fetchData();
-    // Poll data periodically instead of stream
-    _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) => _fetchData(isSilent: true));
+    // Realtime (SSE): muat ulang daftar siswa begitu ada perubahan di server.
+    _rtSub = RealtimeService.instance.events.listen((ev) {
+      if (mounted && ev.touches(['students'])) _fetchData(isSilent: true);
+    });
+    // Fallback: polling jarang (60s) kalau SSE sempat terputus.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _fetchData(isSilent: true));
   }
 
   Future<void> _fetchData({bool isSilent = false}) async {

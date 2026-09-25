@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/realtime_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'input_nilai_page.dart';
 
@@ -30,6 +32,8 @@ class _PenilaianPageState extends State<PenilaianPage> {
   String _selectedClass = 'Semua';
   String _selectedRombel = 'Semua';
   bool _showFilters = true;
+  Timer? _refreshTimer;
+  StreamSubscription<RealtimeEvent>? _rtSub;
   final TextEditingController _searchController = TextEditingController();
 
   bool get _isMobile => MediaQuery.of(context).size.width < 900;
@@ -55,10 +59,24 @@ class _PenilaianPageState extends State<PenilaianPage> {
   void initState() {
     super.initState();
     _fetchData();
+    // Realtime (SSE): muat ulang status penilaian begitu ada perubahan data.
+    _rtSub = RealtimeService.instance.events.listen((ev) {
+      if (mounted && ev.touches(['assessments', 'students', 'classes'])) _fetchData(isSilent: true);
+    });
+    // Fallback: polling jarang (60s) kalau SSE sempat terputus.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _fetchData(isSilent: true));
   }
 
-  Future<void> _fetchData() async {
-    setState(() => _isLoading = true);
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    _rtSub?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchData({bool isSilent = false}) async {
+    if (!isSilent) setState(() => _isLoading = true);
     try {
       List<dynamic> response;
       List<dynamic> assessmentsResponse;

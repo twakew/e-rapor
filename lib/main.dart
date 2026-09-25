@@ -7,6 +7,7 @@ import 'services/api_service.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'splash_screen.dart';
 import 'utils/push_notification_service.dart';
+import 'services/realtime_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +24,9 @@ Future<void> main() async {
 
   // Inisialisasi ApiService
   await ApiService().init();
+
+  // Mulai koneksi realtime (SSE) — data ter-update otomatis tanpa refresh.
+  RealtimeService.instance.start();
 
   // Jalankan service notifikasi (OneSignal)
   await PushNotificationService.initialize();

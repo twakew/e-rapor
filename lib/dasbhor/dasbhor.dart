@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
+import 'package:laporsekolaherapor/services/realtime_service.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:laporsekolaherapor/widgets/glass_card.dart';
@@ -94,6 +95,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
   late Timer _timer;
   DateTime _currentTime = DateTime.now();
   Timer? _refreshTimer;
+  StreamSubscription<RealtimeEvent>? _rtSub;
 
   @override
   void initState() {
@@ -106,11 +108,23 @@ class _DasbhorPageState extends State<DasbhorPage> {
     _fetchAnnouncements();
     _setupProfileListener();
     
-    // Poll data every 30 seconds instead of realtime streams
-    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
+    // Realtime (SSE): begitu ada data berubah di server, langsung muat ulang
+    // tanpa menunggu timer / tarik-refresh.
+    _rtSub = RealtimeService.instance.events.listen((ev) {
+      if (!mounted) return;
+      if (ev.touches(['students', 'teachers', 'classes', 'attendance', 'assessments', 'batches', 'documentation'])) {
+        _fetchStats();
+      }
+      if (ev.touches(['school_data'])) _fetchSchoolInfo();
+      if (ev.touches(['announcements'])) _fetchAnnouncements();
+    });
+
+    // Fallback: polling jarang (60s) kalau SSE sempat terputus.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 60), (timer) {
       if (mounted) {
         _fetchStats();
         _fetchSchoolInfo();
+        _fetchAnnouncements();
       }
     });
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -126,6 +140,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
   void dispose() {
     _timer.cancel();
     _refreshTimer?.cancel();
+    _rtSub?.cancel();
     super.dispose();
   }
 

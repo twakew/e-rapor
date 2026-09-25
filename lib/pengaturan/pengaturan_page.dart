@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
+import 'package:laporsekolaherapor/services/realtime_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:laporsekolaherapor/config/theme_controller.dart';
 import '../utils/push_notification_service.dart';
@@ -60,6 +61,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
 
   Future<void> _signOut() async {
     PushNotificationService.logout();
+    RealtimeService.instance.stop();
     // Bersihkan sesi siswa lokal (NIS) agar tak nyangkut balik ke dashboard.
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('student_name');

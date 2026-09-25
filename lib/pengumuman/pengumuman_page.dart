@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../services/api_service.dart';
+import '../services/realtime_service.dart';
 import '../utils/notification_helper.dart';
 import 'form_pengumuman.dart';
 
@@ -28,6 +30,8 @@ class _PengumumanPageState extends State<PengumumanPage> {
   final apiService = ApiService();
   List<Map<String, dynamic>> _items = [];
   bool _isLoading = true;
+  Timer? _refreshTimer;
+  StreamSubscription<RealtimeEvent>? _rtSub;
 
   Color get accent => AppColors.brand;
   Color get textDark => AppColors.textDark;
@@ -40,10 +44,23 @@ class _PengumumanPageState extends State<PengumumanPage> {
   void initState() {
     super.initState();
     _load();
+    // Realtime (SSE): pengumuman baru langsung muncul tanpa reload manual.
+    _rtSub = RealtimeService.instance.events.listen((ev) {
+      if (mounted && ev.touches(['announcements'])) _load(isSilent: true);
+    });
+    // Fallback: polling jarang (60s) kalau SSE sempat terputus.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _load(isSilent: true));
   }
 
-  Future<void> _load() async {
-    setState(() => _isLoading = true);
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    _rtSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool isSilent = false}) async {
+    if (!isSilent) setState(() => _isLoading = true);
     try {
       final rows = await apiService.getTable('announcements');
       final list = List<Map<String, dynamic>>.from(rows);

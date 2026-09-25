@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
+import 'package:laporsekolaherapor/services/realtime_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:laporsekolaherapor/config/theme_controller.dart';
 import 'package:intl/intl.dart';
@@ -405,6 +406,7 @@ class _ProfilPageState extends State<ProfilPage> {
     if (confirm != true) return;
 
     PushNotificationService.logout();
+    RealtimeService.instance.stop();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('student_name');
     await prefs.remove('student_nis');

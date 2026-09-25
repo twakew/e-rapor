@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/realtime_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'tambah_guru.dart';
 import 'detail_guru.dart';
@@ -32,6 +34,8 @@ class _DataGuruPageState extends State<DataGuruPage> {
   List<dynamic> _filtered = [];
   bool _loading = true;
   bool _showFilters = true;
+  Timer? _refreshTimer;
+  StreamSubscription<RealtimeEvent>? _rtSub;
   final TextEditingController _searchController = TextEditingController();
 
   String _selectedGender = 'Semua Jenis Kelamin';
@@ -47,15 +51,24 @@ class _DataGuruPageState extends State<DataGuruPage> {
     super.initState();
     _fetchData();
     _searchController.addListener(_applyFilters);
+    // Realtime (SSE): muat ulang daftar guru begitu ada perubahan di server.
+    _rtSub = RealtimeService.instance.events.listen((ev) {
+      if (mounted && ev.touches(['teachers'])) _fetchData(isSilent: true);
+    });
+    // Fallback: polling jarang (60s) kalau SSE sempat terputus.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _fetchData(isSilent: true));
   }
 
   @override
   void dispose() {
+    _refreshTimer?.cancel();
+    _rtSub?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _fetchData() async {
+  Future<void> _fetchData({bool isSilent = false}) async {
+    if (!isSilent && mounted) setState(() => _loading = true);
     try {
       List<dynamic> d = [];
 

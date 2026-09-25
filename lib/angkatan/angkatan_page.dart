@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/realtime_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../datasiwa/detail_siswa.dart';
 import '../utils/notification_helper.dart';
@@ -25,6 +27,8 @@ class _AngkatanPageState extends State<AngkatanPage> {
   List<Map<String, dynamic>> _filteredAngkatan = [];
   String _searchQuery = '';
   String _userRole = 'User';
+  Timer? _refreshTimer;
+  StreamSubscription<RealtimeEvent>? _rtSub;
 
   // Project Palette
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
@@ -43,6 +47,19 @@ class _AngkatanPageState extends State<AngkatanPage> {
   void initState() {
     super.initState();
     _initData();
+    // Realtime (SSE): data angkatan ter-update begitu ada perubahan.
+    _rtSub = RealtimeService.instance.events.listen((ev) {
+      if (mounted && ev.touches(['students'])) _fetchAngkatanData(isSilent: true);
+    });
+    // Fallback: polling jarang (60s) kalau SSE sempat terputus.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _fetchAngkatanData(isSilent: true));
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    _rtSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _initData() async {
@@ -54,9 +71,9 @@ class _AngkatanPageState extends State<AngkatanPage> {
     if (mounted) setState(() => _userRole = widget.userRole ?? 'User');
   }
 
-  Future<void> _fetchAngkatanData() async {
+  Future<void> _fetchAngkatanData({bool isSilent = false}) async {
     try {
-      if (mounted) setState(() => _isLoading = true);
+      if (mounted && !isSilent) setState(() => _isLoading = true);
 
       List<dynamic> allStudents;
 

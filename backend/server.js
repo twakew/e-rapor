@@ -6,6 +6,7 @@ const path = require('path');
 const authRoutes = require('./routes/auth');
 const storageRoutes = require('./routes/storage');
 const apiRoutes = require('./routes/api');
+const eventsRoutes = require('./routes/events');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -72,6 +73,9 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 // Routes
 app.use('/auth', authRoutes);
 app.use('/storage', storageRoutes);
+// SSE realtime harus didaftarkan SEBELUM /api (yang punya middleware auth
+// global) supaya stream tidak terblokir verifyToken biasa.
+app.use('/api/events', eventsRoutes);
 app.use('/api', apiRoutes);
 
 // Health check

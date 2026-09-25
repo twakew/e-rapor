@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
+import 'package:laporsekolaherapor/services/realtime_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:laporsekolaherapor/widgets/glass_card.dart';
@@ -238,6 +239,8 @@ class _LoginPageState extends State<LoginPage> {
 
         PushNotificationService.login(user['id'].toString());
         PushNotificationService.setTag('role', role.toLowerCase());
+        // Sambungkan realtime dengan token baru.
+        RealtimeService.instance.start();
 
         if (mounted) {
           Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => DasbhorPage(initialRole: role)));
