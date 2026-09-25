@@ -6,6 +6,11 @@ import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'login&register/loginpath.dart';
 import 'dasbhor/dasbhor.dart';
 
+/// Splash screen — tenang & premium (bukan neon/"AI slop").
+///
+/// Desain: latar near-black netral + glow biru sangat halus, logo sekolah
+/// asli di tengah dalam lingkaran kaca tipis, lalu nama + tagline, progress
+/// bar halus, dan footer versi. Animasi hanya fade + scale lembut.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -15,39 +20,39 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
   late AnimationController _mainController;
-  late AnimationController _pulseController;
+  late AnimationController _ringController;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
-  late Animation<double> _pulseAnimation;
+  late Animation<double> _ringAnimation;
 
   @override
   void initState() {
     super.initState();
-    
-    // Controller untuk animasi muncul (Fade & Scale)
+
+    // Animasi masuk (fade + scale) — lembut, tanpa "bounce" berlebihan.
     _mainController = AnimationController(
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1200),
       vsync: this,
     );
 
-    // Controller untuk animasi berdenyut (Pulse) pada logo
-    _pulseController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
+    // Cincin kaca berdenyut sangat halus di belakang logo.
+    _ringController = AnimationController(
+      duration: const Duration(milliseconds: 2600),
       vsync: this,
     )..repeat(reverse: true);
 
     _fadeAnimation = CurvedAnimation(
       parent: _mainController,
-      curve: const Interval(0.0, 0.6, curve: Curves.easeIn),
+      curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
     );
 
     _scaleAnimation = CurvedAnimation(
       parent: _mainController,
-      curve: const Interval(0.0, 0.8, curve: Curves.easeOutBack),
+      curve: const Interval(0.0, 0.9, curve: Curves.easeOutCubic),
     );
 
-    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.06).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    _ringAnimation = Tween<double>(begin: 0.96, end: 1.04).animate(
+      CurvedAnimation(parent: _ringController, curve: Curves.easeInOut),
     );
 
     _mainController.forward();
@@ -56,14 +61,14 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
   Future<void> _startNavigation() async {
     // Jalankan logika navigasi paralel dengan animasi
-    await Future.delayed(const Duration(milliseconds: 2500));
+    await Future.delayed(const Duration(milliseconds: 2400));
     await _navigateToNext();
   }
 
   Future<void> _navigateToNext() async {
     final apiService = ApiService();
     final prefs = await SharedPreferences.getInstance();
-    
+
     String? detectedRole;
     String? studentName = prefs.getString('student_name');
     String? studentNis = prefs.getString('student_nis');
@@ -101,7 +106,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
         debugPrint('Error pre-fetching role: $e');
         await apiService.logout();
       }
-    } 
+    }
     // JIKA TIDAK ADA SESI TAPI ADA DATA SISWA (USER)
     else if (studentNis != null) {
       detectedRole = 'User';
@@ -113,7 +118,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => 
+        pageBuilder: (context, animation, secondaryAnimation) =>
             hasSession
               ? DasbhorPage(
                   initialRole: detectedRole,
@@ -125,7 +130,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },
-        transitionDuration: const Duration(milliseconds: 1000),
+        transitionDuration: const Duration(milliseconds: 800),
       ),
     );
   }
@@ -133,7 +138,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   @override
   void dispose() {
     _mainController.dispose();
-    _pulseController.dispose();
+    _ringController.dispose();
     super.dispose();
   }
 
@@ -142,178 +147,136 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     final size = MediaQuery.of(context).size;
 
     return Scaffold(
-      body: Stack(
-        children: [
-          // Background Gradient Deep Indigo matching AppColors
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF1E1B4B), // Deep Indigo 950
-                  Color(0xFF312E81), // Indigo 900
-                  AppColors.primary, // Charcoal (aksen indigo: AppColors.brand)
-                ],
+      body: DecoratedBox(
+        // Latar near-black netral (sama dengan tema utama) — bukan navy ungu.
+        decoration: BoxDecoration(gradient: AppColors.pageGradient),
+        child: Stack(
+          children: [
+            // Glow biru SANGAT halus dari atas (satu hue, alpha rendah).
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: size.height * 0.45,
+              child: DecoratedBox(
+                decoration: BoxDecoration(gradient: AppColors.headerGlowGradient),
               ),
             ),
-          ),
 
-          // Glowing Ambient Orbs
-          Positioned(
-            top: -size.width * 0.3,
-            right: -size.width * 0.2,
-            child: Container(
-              width: size.width * 0.8,
-              height: size.width * 0.8,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.secondaryAdaptive.withValues(alpha: 0.15),
-              ),
+            // Dua blob cahaya samar — hanya memberi kedalaman, tidak "neon".
+            Positioned(
+              top: -size.width * 0.35,
+              right: -size.width * 0.25,
+              child: _softBlob(size.width * 0.95, AppColors.auroraSky),
             ),
-          ),
-          Positioned(
-            bottom: -size.width * 0.25,
-            left: -size.width * 0.2,
-            child: Container(
-              width: size.width * 0.7,
-              height: size.width * 0.7,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.05),
-              ),
+            Positioned(
+              bottom: -size.width * 0.35,
+              left: -size.width * 0.25,
+              child: _softBlob(size.width * 0.9, AppColors.auroraIndigo),
             ),
-          ),
 
-          // Main Center Content
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
+            // Konten utama
+            SafeArea(
+              child: Center(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
+                  padding: const EdgeInsets.symmetric(horizontal: 32.0),
                   child: FadeTransition(
                     opacity: _fadeAnimation,
                     child: ScaleTransition(
                       scale: _scaleAnimation,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          // App Category Pill Tag
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.school_outlined, color: Colors.amberAccent, size: 16),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Aplikasi e-Rapor Digital',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-
-                          // Logo Container with Pulse Animation & Glassmorphic Glow
+                          // Logo sekolah di dalam lingkaran kaca tipis.
                           ScaleTransition(
-                            scale: _pulseAnimation,
+                            scale: _ringAnimation,
                             child: Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  colors: [
-                                    Colors.white.withValues(alpha: 0.3),
-                                    Colors.white.withValues(alpha: 0.05),
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
+                                color: Colors.white.withValues(alpha: 0.05),
+                                border: Border.all(
+                                  color: AppColors.brand.withValues(alpha: 0.35),
+                                  width: 1.4,
                                 ),
                               ),
                               child: Container(
+                                width: 150,
+                                height: 150,
                                 padding: const EdgeInsets.all(20),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
                                   shape: BoxShape.circle,
+                                  color: AppColors.glassBgStrong,
+                                  border: Border.all(color: AppColors.glassBorder),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.25),
-                                      blurRadius: 30,
-                                      offset: Offset(0, 12),
-                                    ),
-                                    BoxShadow(
-                                      color: AppColors.primary.withValues(alpha: 0.4),
-                                      blurRadius: 20,
+                                      color: AppColors.brand.withValues(alpha: AppColors.isDark ? 0.18 : 0.12),
+                                      blurRadius: 28,
                                       spreadRadius: 2,
                                     ),
                                   ],
                                 ),
-                                child: Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.accentAdaptive,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Hero(
-                                    tag: 'app_logo',
-                                    child: Icon(
-                                      Icons.school_rounded,
-                                      size: 64,
-                                      color: AppColors.primary,
-                                    ),
+                                child: Hero(
+                                  tag: 'app_logo',
+                                  child: Image.asset(
+                                    'assets/logo.png',
+                                    fit: BoxFit.contain,
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 26),
 
-                          // App Title & Subtitle
-                          const Text(
-                            'LAPOR SEKOLAH',
+                          // Nama sekolah
+                          Text(
+                            'TK IT AL-HANIF LEDENG',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              letterSpacing: 3.5,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textDark,
+                              letterSpacing: 0.6,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 9),
                           Text(
-                            'Sistem Informasi Hasil Belajar Digital',
+                            'Lapor Sekolah · E-Rapor Digital',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 13.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.w500,
-                              color: Colors.white.withValues(alpha: 0.8),
-                              letterSpacing: 1.2,
+                              color: AppColors.textSecondary,
+                              letterSpacing: 0.4,
                             ),
                           ),
-                          const SizedBox(height: 36),
+                          const SizedBox(height: 40),
 
-                          // Loading Dots Indicator
-                          const _ThreeDotsLoader(),
-                          const SizedBox(height: 28),
+                          // Progress bar halus (indeterminate) — bukan dots neon.
+                          SizedBox(
+                            width: 150,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                minHeight: 4,
+                                backgroundColor: Colors.white.withValues(alpha: 0.08),
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  AppColors.brand,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 26),
 
-                          // Version Footer
+                          // Footer versi
                           Text(
-                            'v1.0.0 • e-Rapor Mobile System',
+                            'v1.0.0',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
-                              color: Colors.white.withValues(alpha: 0.5),
-                              letterSpacing: 0.5,
+                              color: AppColors.textMuted.withValues(alpha: 0.8),
+                              letterSpacing: 1.0,
                             ),
                           ),
                         ],
@@ -323,82 +286,24 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-}
 
-class _ThreeDotsLoader extends StatefulWidget {
-  const _ThreeDotsLoader();
-
-  @override
-  State<_ThreeDotsLoader> createState() => _ThreeDotsLoaderState();
-}
-
-class _ThreeDotsLoaderState extends State<_ThreeDotsLoader> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(3, (index) {
-            double opacity = 0.3;
-            double scale = 0.8;
-            
-            // Logika untuk membuat animasi berurutan (sequenced)
-            final double progress = (_controller.value - (index * 0.2)).clamp(0.0, 1.0);
-            if (progress > 0 && progress < 0.5) {
-              opacity = 0.3 + (progress * 1.4); // Naik ke 1.0
-              scale = 0.8 + (progress * 0.4); // Naik ke 1.0
-            } else if (progress >= 0.5 && progress < 1.0) {
-              opacity = 1.0 - ((progress - 0.5) * 1.4); // Turun ke 0.3
-              scale = 1.0 - ((progress - 0.5) * 0.4); // Turun ke 0.8
-            }
-
-            return Transform.scale(
-              scale: scale,
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                height: 10,
-                width: 10,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: opacity),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    if (opacity > 0.7)
-                      BoxShadow(
-                        color: Colors.white.withValues(alpha: 0.4),
-                        blurRadius: 8,
-                        spreadRadius: 2,
-                      )
-                  ],
-                ),
-              ),
-            );
-          }),
-        );
-      },
+  Widget _softBlob(double size, Color color) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [color, color.withValues(alpha: 0.0)],
+          ),
+        ),
+      ),
     );
   }
 }

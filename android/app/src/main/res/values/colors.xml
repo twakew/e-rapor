@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Warna latar splash NATIVE (mode terang) — disamakan dengan tema
+         Flutter agar tidak ada kedipan putih saat app dibuka. -->
+    <color name="splash_background">#F6F8FC</color>
+</resources>
