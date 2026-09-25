@@ -1756,19 +1756,20 @@ class _DasbhorPageState extends State<DasbhorPage> {
               ),
             ),
           ),
-          Positioned(
-            bottom: isDesktop ? -48 : (isMobile ? -36 : -42),
-            right: isDesktop ? -30 : (isMobile ? -50 : -40),
-            child: Opacity(
-              opacity: 0.15,
-              child: Image.asset(
-                'assets/tk-it.png',
-                height: isDesktop ? 280 : (isMobile ? 180 : 240),
-                fit: BoxFit.contain,
+          // Dekorasi "vibe coding": dot-grid halus di sisi kanan kartu.
+          // Menggantikan ilustrasi gedung (assets/tk-it.png) yang tadinya
+          // tampak seperti gumpalan pudar/kotor dan menutupi teks judul.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _HeroDotsPainter(
+                  color: AppColors.sky,
+                  isDark: AppColors.isDark,
+                ),
               ),
             ),
           ),
-          
+
           Padding(
             padding: EdgeInsets.symmetric(
               horizontal: isMobile ? 16 : 24, 
@@ -2026,3 +2027,41 @@ class _DasbhorPageState extends State<DasbhorPage> {
 }
 
 // Teks berjalan (running text) dihapus — diganti baris kartu statistik.
+
+/// Painter dekoratif "vibe coding": grid titik halus di sisi kanan kartu hero.
+/// Menggantikan ilustrasi gedung yang tampak seperti watermark pudar/kotor.
+/// Titik dibuat makin samar ke arah kiri & bawah supaya menyatu dengan latar
+/// glass dan tidak mengganggu keterbacaan judul.
+class _HeroDotsPainter extends CustomPainter {
+  _HeroDotsPainter({required this.color, required this.isDark});
+
+  final Color color;
+  final bool isDark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const double gap = 15;
+    const double radius = 1.35;
+    final double maxAlpha = isDark ? 0.38 : 0.22;
+    // Hanya sisi kanan kartu (teks judul ada di kiri) agar tetap bersih.
+    final double startX = size.width * 0.55;
+    final double spanX = (size.width - startX).clamp(1.0, double.infinity);
+
+    final Paint paint = Paint();
+    for (double y = gap; y < size.height; y += gap) {
+      for (double x = startX; x < size.width; x += gap) {
+        // Fade horizontal: makin ke kanan makin terang.
+        final double fx = ((x - startX) / spanX).clamp(0.0, 1.0);
+        // Fade vertikal: lebih terang di atas (dekat glow sudut kanan atas).
+        final double fy = (1 - (y / size.height)).clamp(0.0, 1.0);
+        final double a = maxAlpha * (0.18 + 0.82 * fx) * (0.30 + 0.70 * fy);
+        paint.color = color.withValues(alpha: a);
+        canvas.drawCircle(Offset(x, y), radius, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroDotsPainter old) =>
+      old.color != color || old.isDark != isDark;
+}
