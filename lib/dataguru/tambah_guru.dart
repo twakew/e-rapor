@@ -622,10 +622,10 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
                 _updateAvailableOptions();
               }, prefixIcon: Icons.meeting_room_rounded, hint: 'Pilih Kelas'),
               const SizedBox(height: 20),
-              _dropdownField('Rombel Wali', _selectedRombelWali, _rombelList, (v) {
+              _dropdownField('Nama Kelas Wali', _selectedRombelWali, _rombelList, (v) {
                 _selectedRombelWali = v!;
                 _updateAvailableOptions();
-              }, prefixIcon: Icons.groups_3_rounded, hint: 'Pilih Rombel'),
+              }, prefixIcon: Icons.groups_3_rounded, hint: 'Pilih Nama Kelas'),
               const SizedBox(height: 20),
               _dropdownField('Angkatan Wali', _selectedAngkatanWali, _batchList, (v) {
                 _selectedAngkatanWali = v!;
@@ -643,10 +643,10 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
                   ),
                   const SizedBox(width: 20),
                   Expanded(
-                    child: _dropdownField('Rombel Wali', _selectedRombelWali, _rombelList, (v) {
+                    child: _dropdownField('Nama Kelas Wali', _selectedRombelWali, _rombelList, (v) {
                       _selectedRombelWali = v!;
                       _updateAvailableOptions();
-                    }, prefixIcon: Icons.groups_3_rounded, hint: 'Pilih Rombel'),
+                    }, prefixIcon: Icons.groups_3_rounded, hint: 'Pilih Nama Kelas'),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
@@ -734,7 +734,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
             _confirmDataRow('Golongan', _rankCtrl.text),
             _confirmDataRow('Mulai Mengajar', _startDateCtrl.text),
             _confirmDataRow('Wali Kelas', _selectedWaliKelas),
-            _confirmDataRow('Rombel Wali', _selectedRombelWali),
+            _confirmDataRow('Nama Kelas Wali', _selectedRombelWali),
             _confirmDataRow('Angkatan Wali', _selectedAngkatanWali),
 
             const Divider(height: 32),

@@ -12,7 +12,7 @@ class ExcelHelper {
     'Jenis Kelamin (L/P)',
     'Angkatan (Contoh: 2024/2025)',
     'Kelas (TK A / TK B)',
-    'Rombel (1/2/3/4)',
+    'Nama Kelas (A/B)',
     'Status (Aktif/Lulus/Pindah/Keluar)',
     'Tempat Lahir',
     'Tanggal Lahir (YYYY-MM-DD)',
@@ -51,7 +51,7 @@ class ExcelHelper {
     'Email',
     'Alamat',
     'Wali Kelas (Nama Kelas)',
-    'Rombel Wali (1/2/3/dst)',
+    'Nama Kelas Wali (A/B/dst)',
     'Angkatan Wali (Contoh: 2024/2025)',
     'Status'
   ];

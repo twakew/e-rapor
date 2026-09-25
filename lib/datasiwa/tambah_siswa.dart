@@ -485,13 +485,13 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
             if (isMobile) ...[
               _dropdownField('Kelas', _selectedClass, ['TK A', 'TK B'], (v) => setState(() => _selectedClass = v), required: true, prefixIcon: Icons.menu_book_outlined),
               const SizedBox(height: 24),
-              _dropdownField('Rombel', _selectedRombel, ['1', '2', '3', '4'], (v) => setState(() => _selectedRombel = v), required: true, prefixIcon: Icons.category_outlined),
+              _dropdownField('Nama Kelas', _selectedRombel, ['A', 'B'], (v) => setState(() => _selectedRombel = v), required: true, prefixIcon: Icons.category_outlined),
             ] else 
               Row(
                 children: [
                   Expanded(child: _dropdownField('Kelas', _selectedClass, ['TK A', 'TK B'], (v) => setState(() => _selectedClass = v), required: true, prefixIcon: Icons.menu_book_outlined)),
                   const SizedBox(width: 24),
-                  Expanded(child: _dropdownField('Rombel', _selectedRombel, ['1', '2', '3', '4'], (v) => setState(() => _selectedRombel = v), required: true, prefixIcon: Icons.category_outlined)),
+                  Expanded(child: _dropdownField('Nama Kelas', _selectedRombel, ['A', 'B'], (v) => setState(() => _selectedRombel = v), required: true, prefixIcon: Icons.category_outlined)),
                 ],
               ),
             const SizedBox(height: 24),
@@ -570,7 +570,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
             const Divider(height: 32),
             _confirmDataHeader('Informasi Akademik'),
             _confirmDataRow('Kelas', _selectedClass ?? '-'),
-            _confirmDataRow('Rombel', _selectedRombel ?? '-'),
+            _confirmDataRow('Nama Kelas', _selectedRombel ?? '-'),
             _confirmDataRow('Angkatan', _batchController.text),
             _confirmDataRow('Kurikulum', _curriculumController.text),
             _confirmDataRow('Asal Sekolah', _schoolOfOriginController.text),

@@ -382,7 +382,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
                 _dlDropdown(classes, _pbClass, (v) => setSheetState(() => _pbClass = v!)),
                 
                 const SizedBox(height: 16),
-                _dlLabel('Rombel'),
+                _dlLabel('Nama Kelas'),
                 _dlDropdown(rombels, _pbRombel, (v) => setSheetState(() => _pbRombel = v!)),
 
                 const SizedBox(height: 16),
@@ -510,7 +510,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
                 _dlDropdown(classes, _dlClass, (v) => setSheetState(() => _dlClass = v!)),
                 
                 const SizedBox(height: 16),
-                _dlLabel('Rombel'),
+                _dlLabel('Nama Kelas'),
                 _dlDropdown(rombels, _dlRombel, (v) => setSheetState(() => _dlRombel = v!)),
                 
                 const SizedBox(height: 32),

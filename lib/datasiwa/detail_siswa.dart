@@ -385,7 +385,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
                   runSpacing: 12,
                   children: [
                     _headerInfoItem(Icons.book_outlined, 'Kelas', _student['class'] ?? '-'),
-                    _headerInfoItem(Icons.category_outlined, 'Rombel', _student['rombel'] ?? '-'),
+                    _headerInfoItem(Icons.category_outlined, 'Nama Kelas', _student['rombel'] ?? '-'),
                     _headerInfoItem(Icons.calendar_today_outlined, 'Angkatan', _student['batch'] ?? '-'),
                     _headerInfoItem(Icons.location_on_outlined, 'Tempat, Tgl Lahir', '${_student['birth_place'] ?? '-'}, ${_student['birth_date'] ?? '-'}'),
                     _headerInfoItem(Icons.access_time, 'Usia', _calculateAge(_student['birth_date'])),
@@ -822,7 +822,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
           _buildInfoSection('Informasi Kelas', [
             _dataRow('Angkatan', _student['batch']),
             _dataRow('Kelas', _student['class']),
-            _dataRow('Rombel', _student['rombel']),
+            _dataRow('Nama Kelas', _student['rombel']),
             _dataRow('Wali Kelas', 'Ibu Siti Nur Aisyah, S.Pd.', isTeacher: true),
           ]),
           const SizedBox(height: 24),
@@ -860,7 +860,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
               _buildInfoSection('Informasi Kelas', [
                 _dataRow('Angkatan', _student['batch']),
                 _dataRow('Kelas', _student['class']),
-                _dataRow('Rombel', _student['rombel']),
+                _dataRow('Nama Kelas', _student['rombel']),
                 _dataRow('Wali Kelas', 'Ibu Siti Nur Aisyah, S.Pd.', isTeacher: true),
               ]),
               const SizedBox(height: 24), 

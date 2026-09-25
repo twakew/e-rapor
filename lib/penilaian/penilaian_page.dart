@@ -289,7 +289,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      _dropdownFilter(rombelList, _selectedRombel, 'Rombel', (v) {
+                      _dropdownFilter(rombelList, _selectedRombel, 'Nama Kelas', (v) {
                         setState(() => _selectedRombel = v!);
                         _applyFilters();
                       }),
@@ -311,7 +311,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
                     _applyFilters();
                   }),
                   const SizedBox(width: 12),
-                  _dropdownFilter(rombelList, _selectedRombel, 'Rombel', (v) {
+                  _dropdownFilter(rombelList, _selectedRombel, 'Nama Kelas', (v) {
                     setState(() => _selectedRombel = v!);
                     _applyFilters();
                   }),
@@ -364,7 +364,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
             items: items.map((String value) {
               return DropdownMenuItem<String>(
                 value: value,
-                child: Text(value == 'Semua' ? 'Semua $type' : (type == 'Angkatan' ? 'Angkatan $value' : (type == 'Rombel' ? 'Rombel $value' : 'Kelas $value'))),
+                child: Text(value == 'Semua' ? 'Semua $type' : (type == 'Angkatan' ? 'Angkatan $value' : (type == 'Rombel' ? 'Nama Kelas $value' : 'Kelas $value'))),
               );
             }).toList(),
             onChanged: onChanged,

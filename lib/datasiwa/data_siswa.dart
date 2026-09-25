@@ -42,7 +42,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   final TextEditingController _searchController = TextEditingController();
   String _selectedBatch = 'Angkatan';
   String _selectedClass = 'Kelas';
-  String _selectedRombel = 'Rombel';
+  String _selectedRombel = 'Nama Kelas';
   String _selectedStatus = 'Semua Status';
 
   final List<String> _statuses = ['Semua Status', 'Aktif', 'Lulus', 'Keluar'];
@@ -122,7 +122,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
         final matchesSearch = name.contains(query) || nis.contains(query) || parent.contains(query);
         final matchesBatch = _selectedBatch == 'Angkatan' || s['batch'] == _selectedBatch;
         final matchesClass = _selectedClass == 'Kelas' || s['class'] == _selectedClass;
-        final matchesRombel = _selectedRombel == 'Rombel' || s['rombel'] == _selectedRombel;
+        final matchesRombel = _selectedRombel == 'Nama Kelas' || s['rombel'] == _selectedRombel;
         final matchesStatus = _selectedStatus == 'Semua Status' || s['status'] == _selectedStatus;
 
         return matchesSearch && matchesBatch && matchesClass && matchesRombel && matchesStatus;
@@ -392,11 +392,11 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     final tempForRombel = tempForClass.where((s) {
       return _selectedClass == 'Kelas' || s['class'] == _selectedClass;
     }).toList();
-    final rombelList = ['Rombel', ...tempForRombel.map((s) => s['rombel']?.toString()).whereType<String>().toSet().toList()..sort()];
+    final rombelList = ['Nama Kelas', ...tempForRombel.map((s) => s['rombel']?.toString()).whereType<String>().toSet().toList()..sort()];
 
     // Validasi: Jika rombel terpilih tidak ada di list baru, reset
     if (!rombelList.contains(_selectedRombel)) {
-      _selectedRombel = 'Rombel';
+      _selectedRombel = 'Nama Kelas';
     }
 
     return Container(
@@ -626,7 +626,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
           _tableCell('NAMA & NIS', 4, bold: true, color: textMuted),
           _tableCell('KELAS', 2, bold: true, color: textMuted),
           _tableCell('ANGKATAN', 2, bold: true, color: textMuted),
-          _tableCell('ROMBEL', 2, bold: true, color: textMuted),
+          _tableCell('NAMA KELAS', 2, bold: true, color: textMuted),
           _tableCell('STATUS', 2, bold: true, color: textMuted),
           Expanded(
             flex: 2,

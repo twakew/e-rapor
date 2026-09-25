@@ -483,7 +483,7 @@ class _DetailGuruPageState extends State<DetailGuruPage> with SingleTickerProvid
             _dataFieldRow('Status Utama', _teacher['employment_status']),
             _dataFieldRow('Golongan', _teacher['rank_grade']),
             _dataFieldRow('Wali Kelas', _teacher['wali_kelas'] ?? 'Bukan Wali Kelas'),
-            _dataFieldRow('Rombel Wali', _teacher['rombel_wali'] ?? '-'),
+            _dataFieldRow('Nama Kelas Wali', _teacher['rombel_wali'] ?? '-'),
             _dataFieldRow('Angkatan Wali', _teacher['angkatan_wali'] ?? '-'),
           ],
         ),

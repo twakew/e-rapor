@@ -39,7 +39,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
   final TextEditingController _searchController = TextEditingController();
   String _selectedBatch = 'Angkatan';
   String _selectedClass = 'Kelas';
-  String _selectedRombel = 'Rombel';
+  String _selectedRombel = 'Nama Kelas';
   String _selectedStatus = 'Semua Status';
 
   List<Map<String, dynamic>> _allData = [];
@@ -47,7 +47,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
 
   List<String> _batches = ['Angkatan'];
   List<String> _classesList = ['Kelas'];
-  List<String> _rombelList = ['Rombel'];
+  List<String> _rombelList = ['Nama Kelas'];
   final List<String> _statusList = ['Semua Status', 'Aktif', 'Tidak Aktif'];
 
   @override
@@ -189,7 +189,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
         _allData = processedData;
         _batches = ['Angkatan', ...processedData.map((e) => e['angkatan'].toString()).toSet().toList()..sort()];
         _classesList = ['Kelas', ...processedData.map((e) => e['kelas'].toString()).toSet().toList()..sort()];
-        _rombelList = ['Rombel', ...processedData.map((e) => e['rombel'].toString()).toSet().toList()..sort()];
+        _rombelList = ['Nama Kelas', ...processedData.map((e) => e['rombel'].toString()).toSet().toList()..sort()];
         _applyFilters();
         _loading = false;
       });
@@ -217,7 +217,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
                              item['wali'].toLowerCase().contains(_searchController.text.toLowerCase());
         final matchesBatch = _selectedBatch == 'Angkatan' || item['angkatan'] == _selectedBatch;
         final matchesClass = _selectedClass == 'Kelas' || item['kelas'] == _selectedClass;
-        final matchesRombel = _selectedRombel == 'Rombel' || item['rombel'] == _selectedRombel;
+        final matchesRombel = _selectedRombel == 'Nama Kelas' || item['rombel'] == _selectedRombel;
         final matchesStatus = _selectedStatus == 'Semua Status' || item['status'] == _selectedStatus;
 
         return matchesSearch && matchesBatch && matchesClass && matchesRombel && matchesStatus;
@@ -230,7 +230,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
       _searchController.clear();
       _selectedBatch = 'Angkatan';
       _selectedClass = 'Kelas';
-      _selectedRombel = 'Rombel';
+      _selectedRombel = 'Nama Kelas';
       _selectedStatus = 'Semua Status';
       _applyFilters();
     });
@@ -313,7 +313,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
                 child: TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: 'Cari kelas, rombel, angkatan atau wali...',
+                    hintText: 'Cari kelas, nama kelas, angkatan atau wali...',
                     hintStyle: TextStyle(fontSize: 13, color: textMuted),
                     prefixIcon: Icon(Icons.search_rounded, color: textMuted, size: 20),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.borderColor)),
@@ -481,7 +481,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
       child: Row(
         children: [
           _tableCell('KELAS', 4, bold: true, color: textMuted),
-          _tableCell('ROMBEL', 2, bold: true, color: textMuted),
+          _tableCell('NAMA KELAS', 2, bold: true, color: textMuted),
           _tableCell('ANGKATAN', 2, bold: true, color: textMuted),
           _tableCell('WALI KELAS', 3, bold: true, color: textMuted),
           _tableCell('SISWA', 2, bold: true, color: textMuted),
@@ -660,7 +660,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
             ),
             const SizedBox(height: 8), // Reduced spacing
             // Detail Info with Icons
-            _cardInfoRow(Icons.groups_3_rounded, 'Rombel', item['rombel'], const Color(0xFF0EA5E9)),
+            _cardInfoRow(Icons.groups_3_rounded, 'Nama Kelas', item['rombel'], const Color(0xFF0EA5E9)),
             const SizedBox(height: 6),
             _cardInfoRow(Icons.calendar_today_rounded, 'Angkatan', item['angkatan'], const Color(0xFFF59E0B)),
             const SizedBox(height: 6),

@@ -261,7 +261,7 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
                   children: [
                     _field('Nama Kelas', _nameCtrl, 'Contoh: TK A', required: true, icon: Icons.meeting_room_rounded),
                     const SizedBox(height: 20),
-                    _field('Rombel', _rombelCtrl, 'Contoh: 1', required: true, icon: Icons.groups_3_rounded),
+                    _field('Nama Kelas', _rombelCtrl, 'Contoh: A', required: true, icon: Icons.groups_3_rounded),
                     const SizedBox(height: 20),
                     _field('Angkatan / Tahun Ajaran', _batchCtrl, 'Contoh: 2024/2025', required: true, icon: Icons.calendar_today_rounded),
                     const SizedBox(height: 20),

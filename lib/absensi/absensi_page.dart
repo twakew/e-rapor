@@ -48,7 +48,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
   final TextEditingController _searchController = TextEditingController();
   String _selectedBatch = 'Angkatan';
   String _selectedClass = 'Kelas';
-  String _selectedRombel = 'Rombel';
+  String _selectedRombel = 'Nama Kelas';
   
   List<Map<String, dynamic>> _allStudents = [];
   List<Map<String, dynamic>> _filteredStudents = [];
@@ -127,7 +127,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
           // Reset filters to "Semua" on initial load as requested
           _selectedBatch = 'Angkatan';
           _selectedClass = 'Kelas';
-          _selectedRombel = 'Rombel';
+          _selectedRombel = 'Nama Kelas';
         });
         await _refreshAllData(showLoading: false);
       }
@@ -166,7 +166,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
         final queryParams = <String, dynamic>{};
         if (_selectedBatch != 'Angkatan') queryParams['batch'] = _selectedBatch;
         if (_selectedClass != 'Kelas') queryParams['class'] = _selectedClass;
-        if (_selectedRombel != 'Rombel') queryParams['rombel'] = _selectedRombel;
+        if (_selectedRombel != 'Nama Kelas') queryParams['rombel'] = _selectedRombel;
         studentData = await apiService.getTable('students', queryParameters: queryParams);
         studentData = studentData..sort((a, b) => (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
 
@@ -412,7 +412,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
         final queryParams = <String, dynamic>{};
         if (_selectedBatch != 'Angkatan') queryParams['batch'] = _selectedBatch;
         if (_selectedClass != 'Kelas') queryParams['class'] = _selectedClass;
-        if (_selectedRombel != 'Rombel') queryParams['rombel'] = _selectedRombel;
+        if (_selectedRombel != 'Nama Kelas') queryParams['rombel'] = _selectedRombel;
         final studentRes = await apiService.getTable('students', queryParameters: queryParams);
         students = List<Map<String, dynamic>>.from(studentRes)
             .where((s) => s['status']?.toString().toLowerCase() != 'lulus')
@@ -532,7 +532,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                         pw.Text('$titleSuffix  |  ', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
                         pw.Text('ANGKATAN: $_selectedBatch  |  ', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blue700)),
                         pw.Text('KELAS: $_selectedClass  |  ', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.teal700)),
-                        pw.Text('ROMBEL: $_selectedRombel', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.purple700)),
+                        pw.Text('NAMA KELAS: $_selectedRombel', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.purple700)),
                       ]),
                     ],
                   ),
@@ -1471,7 +1471,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
               const SizedBox(height: 24),
               const Text("Export Rekap Absensi", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
               const SizedBox(height: 12),
-              Text("Unduh laporan bulanan untuk ${_selectedClass == 'Semua Kelas' ? 'Semua Kelas' : 'Kelas $_selectedClass'} ${_selectedRombel == 'Semua Rombel' ? '' : _selectedRombel} periode $_monitoringMonth/$_monitoringYear.", textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
+              Text("Unduh laporan bulanan untuk ${_selectedClass == 'Semua Kelas' ? 'Semua Kelas' : 'Kelas $_selectedClass'} ${_selectedRombel == 'Semua Nama Kelas' ? '' : _selectedRombel} periode $_monitoringMonth/$_monitoringYear.", textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
               const SizedBox(height: 32),
               ElevatedButton.icon(
                 onPressed: _showExportOptions, 
@@ -1506,7 +1506,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
             final classesList = ['Kelas', ...tempForClass.map((e) => e['class']?.toString()).whereType<String>().toSet().toList()..sort()];
 
             final tempForRombel = tempForClass.where((e) => _selectedClass == 'Kelas' || e['class']?.toString() == _selectedClass).toList();
-            final rombelsList = ['Rombel', ...tempForRombel.map((e) => e['rombel']?.toString()).whereType<String>().toSet().toList()..sort()];
+            final rombelsList = ['Nama Kelas', ...tempForRombel.map((e) => e['rombel']?.toString()).whereType<String>().toSet().toList()..sort()];
 
             return SingleChildScrollView(
               child: Column(
@@ -1527,9 +1527,9 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                       if (!currentClasses.contains(_selectedClass)) {
                         _selectedClass = 'Kelas';
                       }
-                      final currentRombels = ['Rombel', ..._rawFilterData.where((e) => (_selectedBatch == 'Angkatan' || e['batch']?.toString() == _selectedBatch) && (_selectedClass == 'Kelas' || e['class']?.toString() == _selectedClass)).map((e) => e['rombel']?.toString()).whereType<String>().toSet()];
+                      final currentRombels = ['Nama Kelas', ..._rawFilterData.where((e) => (_selectedBatch == 'Angkatan' || e['batch']?.toString() == _selectedBatch) && (_selectedClass == 'Kelas' || e['class']?.toString() == _selectedClass)).map((e) => e['rombel']?.toString()).whereType<String>().toSet()];
                       if (!currentRombels.contains(_selectedRombel)) {
-                        _selectedRombel = 'Rombel';
+                        _selectedRombel = 'Nama Kelas';
                       }
                     });
                     _fetchMonitoring(onComplete: () => setModalState(() {}));
@@ -1540,16 +1540,16 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                     setModalState(() {
                       _selectedClass = v!;
                       // Cascading reset logic inside modal
-                      final currentRombels = ['Rombel', ..._rawFilterData.where((e) => (_selectedBatch == 'Angkatan' || e['batch']?.toString() == _selectedBatch) && (_selectedClass == 'Kelas' || e['class']?.toString() == _selectedClass)).map((e) => e['rombel']?.toString()).whereType<String>().toSet()];
+                      final currentRombels = ['Nama Kelas', ..._rawFilterData.where((e) => (_selectedBatch == 'Angkatan' || e['batch']?.toString() == _selectedBatch) && (_selectedClass == 'Kelas' || e['class']?.toString() == _selectedClass)).map((e) => e['rombel']?.toString()).whereType<String>().toSet()];
                       if (!currentRombels.contains(_selectedRombel)) {
-                        _selectedRombel = 'Rombel';
+                        _selectedRombel = 'Nama Kelas';
                       }
                     });
                     _fetchMonitoring(onComplete: () => setModalState(() {}));
                   }),
                   
-                  _dlLabel("Pilih Rombel"),
-                  _modalDropdown("Rombel", rombelsList, _selectedRombel, (v) {
+                  _dlLabel("Pilih Nama Kelas"),
+                  _modalDropdown("Nama Kelas", rombelsList, _selectedRombel, (v) {
                     setModalState(() {
                       _selectedRombel = v!;
                     });
@@ -1764,7 +1764,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
 
     // 3. Filter for Rombel choices based on Angkatan & Kelas
     final tempForRombel = tempForClass.where((e) => _selectedClass == 'Kelas' || e['class'] == _selectedClass).toList();
-    final rombelsList = ['Rombel', ...tempForRombel.map((e) => e['rombel']?.toString()).whereType<String>().toSet().toList()..sort()];
+    final rombelsList = ['Nama Kelas', ...tempForRombel.map((e) => e['rombel']?.toString()).whereType<String>().toSet().toList()..sort()];
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -1784,9 +1784,9 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
               if (!validClasses.contains(_selectedClass)) {
                 _selectedClass = 'Kelas';
               }
-              final validRombels = ['Rombel', ..._rawFilterData.where((e) => (_selectedBatch == 'Angkatan' || e['batch'] == _selectedBatch) && (_selectedClass == 'Kelas' || e['class'] == _selectedClass)).map((e) => e['rombel']?.toString()).whereType<String>().toSet()];
+              final validRombels = ['Nama Kelas', ..._rawFilterData.where((e) => (_selectedBatch == 'Angkatan' || e['batch'] == _selectedBatch) && (_selectedClass == 'Kelas' || e['class'] == _selectedClass)).map((e) => e['rombel']?.toString()).whereType<String>().toSet()];
               if (!validRombels.contains(_selectedRombel)) {
-                _selectedRombel = 'Rombel';
+                _selectedRombel = 'Nama Kelas';
               }
             });
             _refreshAllData();
@@ -1795,15 +1795,15 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
           _dropdownFilter("Kelas", classesList, _selectedClass, (v) {
             setState(() {
               _selectedClass = v!;
-              final validRombels = ['Rombel', ..._rawFilterData.where((e) => (_selectedBatch == 'Angkatan' || e['batch'] == _selectedBatch) && (_selectedClass == 'Kelas' || e['class'] == _selectedClass)).map((e) => e['rombel']?.toString()).whereType<String>().toSet()];
+              final validRombels = ['Nama Kelas', ..._rawFilterData.where((e) => (_selectedBatch == 'Angkatan' || e['batch'] == _selectedBatch) && (_selectedClass == 'Kelas' || e['class'] == _selectedClass)).map((e) => e['rombel']?.toString()).whereType<String>().toSet()];
               if (!validRombels.contains(_selectedRombel)) {
-                _selectedRombel = 'Rombel';
+                _selectedRombel = 'Nama Kelas';
               }
             });
             _refreshAllData();
           }),
           const SizedBox(width: 8),
-          _dropdownFilter("Rombel", rombelsList, _selectedRombel, (v) {
+          _dropdownFilter("Nama Kelas", rombelsList, _selectedRombel, (v) {
             setState(() => _selectedRombel = v!);
             _refreshAllData();
           }),
