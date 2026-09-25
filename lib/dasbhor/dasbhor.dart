@@ -18,6 +18,7 @@ import '../angkatan/angkatan_page.dart';
 import '../dataguru/data_guru.dart';
 import '../dokumentasi/dokumentasi_page.dart';
 import '../absensi/absensi_page.dart';
+import '../absensi/qr_absensi_page.dart';
 import '../penilaian/penilaian_page.dart';
 import '../penilaian/input_nilai_page.dart';
 import '../erapor/download_pdf_page.dart';
@@ -748,6 +749,8 @@ class _DasbhorPageState extends State<DasbhorPage> {
         );
       case 5:
         return AbsensiPage(userRole: _userRole, studentNis: widget.studentNis, studentClass: widget.studentClass, isEmbedded: true);
+      case 29:
+        return const QrAbsensiPage(isEmbedded: true);
       case 6:
         return AngkatanPage(
           studentNis: widget.studentNis,
@@ -1068,7 +1071,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
         'icon': Icons.qr_code_scanner_rounded,
         'label': 'Absensi',
         'sub': 'Scan QR Code',
-        'index': 5,
+        'index': 29,
         'color': AppColors.brand,
       },
     ];

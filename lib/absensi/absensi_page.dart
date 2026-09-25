@@ -718,7 +718,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
         'student_id': studentId,
         'date': dateStr,
         'status': 'Hadir',
-      }], conflictColumn: 'student_id_date'); // Note: 'student_id_date' is a placeholder, upsert on attendance in api is usually batch
+      }], conflictColumn: 'student_id,date');
 
       if (mounted) {
         NotificationHelper.show(context, 'BERHASIL: $studentName ($scannedNis) hadir');
