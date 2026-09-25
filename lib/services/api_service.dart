@@ -25,11 +25,11 @@ class ApiService {
     }
     // Android/iOS (HP fisik)
     // PENTING: alamat IP komputer HARUS sama dengan IP LAN saat ini.
-    // Cek di PC dengan: ipconfig  → lihat "IPv4 Address" (mis. 192.168.1.69).
+    // Cek di PC dengan: ipconfig  → lihat "IPv4 Address" (mis. 192.168.1.17).
     // Kalau IP PC berubah (ganti WiFi/router restart), ganti nilai di bawah
     // ATAU build ulang dengan: --dart-define=API_BASE_URL=http://<IP>:3000
     // Emulator Android tetap pakai 10.0.2.2.
-    return 'http://192.168.1.69:3000';
+    return 'http://192.168.1.17:3000';
   }
 
   static String get baseUrl => _getBaseUrl();
