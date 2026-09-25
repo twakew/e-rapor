@@ -1361,8 +1361,9 @@ class _DasbhorPageState extends State<DasbhorPage> {
   Widget _buildStatisticsSection(bool isDesktop) {
     bool isMobile = MediaQuery.of(context).size.width < 600;
 
-    final anchor = _bentoAnchorCard(isMobile);
-    final smallCards = <Widget>[
+    // Kartu "Total Siswa Aktif" DIHAPUS (permintaan user): angkanya sudah
+    // terwakili di kartu "Ringkasan Data", jadi tidak perlu kartu besar terpisah.
+    final cards = <Widget>[
       _buildStatCard(Icons.badge_outlined, 'Total Guru', _totalGuru,
           onTap: () => _handleRestrictedAccess('Data Guru', 28)),
       _buildStatCard(Icons.meeting_room_outlined, 'Total Kelas', _totalKelas,
@@ -1371,22 +1372,20 @@ class _DasbhorPageState extends State<DasbhorPage> {
           onTap: () => _handleRestrictedAccess('Dokumentasi', 4)),
     ];
 
-    // Mobile: satu kolom, anchor paling atas (sesuai aturan bento responsive).
+    // Mobile: satu kolom.
     if (isMobile) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          anchor,
-          const SizedBox(height: AppColors.bentoGap),
-          for (int i = 0; i < smallCards.length; i++) ...[
-            smallCards[i],
-            if (i != smallCards.length - 1) const SizedBox(height: AppColors.bentoGap),
+          for (int i = 0; i < cards.length; i++) ...[
+            cards[i],
+            if (i != cards.length - 1) const SizedBox(height: AppColors.bentoGap),
           ],
         ],
       );
     }
 
-    // Desktop/tablet: anchor (2x area) di kiri, tiga kartu kecil bertumpuk kanan.
+    // Desktop/tablet: tiga kartu KPI sejajar (tinggi sama).
     // IntrinsicHeight WAJIB di sini: Row berada di dalam SingleChildScrollView
     // (tinggi tak terbatas), jadi CrossAxisAlignment.stretch butuh tinggi
     // terbatas dulu — kalau tidak, layout gagal dan area konten jadi kosong.
@@ -1394,121 +1393,12 @@ class _DasbhorPageState extends State<DasbhorPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(flex: 3, child: anchor),
-          const SizedBox(width: AppColors.bentoGap),
-          Expanded(
-            flex: 2,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: smallCards,
-            ),
-          ),
+          for (int i = 0; i < cards.length; i++) ...[
+            Expanded(child: cards[i]),
+            if (i != cards.length - 1) const SizedBox(width: AppColors.bentoGap),
+          ],
         ],
       ),
-    );
-  }
-
-  // Kartu anchor bento: angka utama + sparkline mini berisi data nyata.
-  Widget _bentoAnchorCard(bool isMobile) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: InkWell(
-        onTap: () => _handleRestrictedAccess('Data Siswa', 1),
-        borderRadius: BorderRadius.circular(AppColors.bentoRadius),
-        child: GlassCard(
-          padding: EdgeInsets.all(isMobile ? 20 : 24),
-          borderRadius: AppColors.bentoRadius,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.brandSoft,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(Icons.groups_2_outlined, color: AppColors.brand, size: 22),
-                  ),
-                  Icon(Icons.arrow_outward_rounded, color: textMuted, size: 18),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Text(
-                '$_totalSiswa',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: isMobile ? 40 : 48,
-                  fontWeight: FontWeight.w700,
-                  color: textDark,
-                  letterSpacing: -1.5,
-                  height: 1.0,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Total Siswa Aktif',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: textSecondary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 20),
-              _bentoSparkline(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Sparkline mini: bar sebanding untuk 4 metrik (data nyata, bukan hiasan).
-  Widget _bentoSparkline() {
-    final items = <MapEntry<String, int>>[
-      MapEntry('Siswa', _totalSiswa),
-      MapEntry('Guru', _totalGuru),
-      MapEntry('Kelas', _totalKelas),
-      MapEntry('Dok', _totalDokumentasi),
-    ];
-    final maxVal = items.map((e) => e.value).fold<int>(1, (a, b) => b > a ? b : a);
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        for (final e in items)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    height: 6 + (34 * (e.value / maxVal)),
-                    decoration: BoxDecoration(
-                      // Hanya bar "Siswa" yang beraksen brand; sisanya netral.
-                      color: e.key == 'Siswa' ? AppColors.brand : AppColors.iconTileBg,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    e.key,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: textSecondary, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
     );
   }
 
