@@ -173,7 +173,8 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      // Transparan saat embedded di dashboard agar aurora tembus.
+      backgroundColor: widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor,
       body: Column(
         children: [
           // Header Judul Custom (Bukan AppBar) biar sidebar tetep ada

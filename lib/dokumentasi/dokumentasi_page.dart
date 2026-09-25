@@ -32,7 +32,9 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
   final Color darkNavy = AppColors.textDark;
   final Color textSecondary = AppColors.textSecondary;
   final Color textMuted = AppColors.textMuted;
-  final Color bgLight = AppColors.backgroundColor;
+  // Halaman ini selalu dirender di dalam AuroraBackground dashboard —
+  // transparan di dark mode agar aurora tembus.
+  final Color bgLight = AppColors.pageSurface;
   final Color borderColor = AppColors.borderColor;
 
   @override

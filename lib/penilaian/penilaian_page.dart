@@ -41,7 +41,10 @@ class _PenilaianPageState extends State<PenilaianPage> {
   final Color darkNavy = AppColors.textDark;
   final Color textSecondary = AppColors.textSecondary;
   final Color textMuted = AppColors.textMuted;
-  final Color bgLight = AppColors.backgroundColor;
+  // Transparan HANYA saat embedded di dashboard (agar aurora tembus).
+  // Saat dibuka standalone (mis. dari notifikasi), tetap opaque.
+  Color get bgLight =>
+      widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;
   
   // Warna skor: dicerahkan di mode gelap agar terbaca di atas card gelap.
   final Color colorBSB = AppColors.isDark ? const Color(0xFF34D399) : const Color(0xFF10B981); // Emerald

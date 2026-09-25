@@ -19,7 +19,10 @@ class DataGuruPage extends StatefulWidget {
 class _DataGuruPageState extends State<DataGuruPage> {
   // --- Color Palette ---
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary; 
-  final Color backgroundColor = AppColors.backgroundColor;
+  // Transparan HANYA saat embedded di dashboard (agar aurora tembus).
+  // Saat dibuka standalone (mis. dari notifikasi), tetap opaque.
+  Color get backgroundColor =>
+      widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;
   final Color textDark = AppColors.textDark;
   final Color textSecondary = AppColors.textSecondary;
   final Color textMuted = AppColors.textMuted;
@@ -237,9 +240,15 @@ class _DataGuruPageState extends State<DataGuruPage> {
           ],
         ),
         const SizedBox(height: 16),
+        // Wrap (bukan Row) supaya tombol turun baris kalau layar sempit —
+        // sebelumnya Row bikin tombol "Download Template" terpotong di tepi.
         if (widget.userRole == 'Admin' || widget.userRole == 'Super Admin')
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          Align(
+          alignment: Alignment.centerRight,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 12,
+            runSpacing: 8,
             children: [
               _headerButton(Icons.download_outlined, 'Download Template', onTap: () async {
                 try {
@@ -249,7 +258,6 @@ class _DataGuruPageState extends State<DataGuruPage> {
                   if (mounted) NotificationHelper.show(context, 'Gagal download template: $e', isError: true);
                 }
               }),
-              const SizedBox(width: 12),
               _headerButton(Icons.upload_outlined, 'Import Excel', onTap: () async {
                 try {
                   int count = await ExcelHelper.importTeachersFromExcel();
@@ -261,7 +269,6 @@ class _DataGuruPageState extends State<DataGuruPage> {
                   if (mounted) NotificationHelper.show(context, 'Gagal impor data: $e', isError: true);
                 }
               }),
-              const SizedBox(width: 12),
               ElevatedButton.icon(
                 onPressed: () {
                   if (widget.onNavigate != null) {
@@ -282,6 +289,7 @@ class _DataGuruPageState extends State<DataGuruPage> {
               ),
             ],
           ),
+        ),
       ],
     );
   }

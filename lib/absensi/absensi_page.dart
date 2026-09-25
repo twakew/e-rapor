@@ -13,7 +13,8 @@ class AbsensiPage extends StatefulWidget {
   final String? studentNis;
   final String? studentClass;
   final String? userRole;
-  const AbsensiPage({super.key, this.studentNis, this.studentClass, this.userRole});
+  final bool isEmbedded;
+  const AbsensiPage({super.key, this.studentNis, this.studentClass, this.userRole, this.isEmbedded = false});
 
   @override
   State<AbsensiPage> createState() => _AbsensiPageState();
@@ -26,7 +27,9 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
 
   // Modern Color Palette
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
-  final Color bgColor = AppColors.backgroundColor;
+  // Transparan HANYA saat embedded di dashboard (agar aurora tembus).
+  Color get bgColor =>
+      widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;
   // Warna status: dicerahkan di mode gelap agar tetap terbaca di atas card gelap.
   final Color colorHadir = AppColors.isDark ? const Color(0xFF34D399) : const Color(0xFF10B981);
   final Color colorIzin = AppColors.isDark ? const Color(0xFFFBBF24) : const Color(0xFFF59E0B);

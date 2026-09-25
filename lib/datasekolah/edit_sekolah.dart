@@ -32,7 +32,9 @@ class _EditSekolahPageState extends State<EditSekolahPage> {
   // --- Theme Colors ---
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
   final Color textDark = AppColors.textDark;
-  final Color bgLight = AppColors.backgroundColor;
+  // Transparan saat embedded di dashboard (agar aurora tembus).
+  Color get bgLight =>
+      widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;
   final Color borderColor = AppColors.borderColor;
 
   @override

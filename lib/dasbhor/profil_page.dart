@@ -40,7 +40,10 @@ class _ProfilPageState extends State<ProfilPage> {
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
   final Color secondaryTeal = AppColors.secondary;
   final Color accentGreen = AppColors.accentAdaptive;
-  final Color backgroundColor = AppColors.backgroundColor;
+  // Transparan HANYA saat embedded di dashboard (agar aurora tembus).
+  // Saat dibuka standalone (mis. dari notifikasi), tetap opaque.
+  Color get backgroundColor =>
+      widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;
   final Color textDark = AppColors.textDark;
   final Color textSecondary = AppColors.textSecondary;
   final Color textMuted = AppColors.textMuted;

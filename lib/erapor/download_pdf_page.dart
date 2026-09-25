@@ -40,7 +40,9 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
 
   // Modern Color Palette
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
-  final Color bgColor = AppColors.backgroundColor;
+  // Halaman ini selalu dirender di dalam AuroraBackground dashboard —
+  // transparan di dark mode agar aurora tembus.
+  final Color bgColor = AppColors.pageSurface;
 
   @override
   void initState() {
@@ -554,7 +556,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: AppColors.backgroundColor,
+        color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.borderColor),
       ),
@@ -596,7 +598,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
       child: Container(
         height: 48,
         decoration: BoxDecoration(
-          color: isSelected ? primaryTeal : bgColor,
+          color: isSelected ? primaryTeal : AppColors.cardWhite,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Center(

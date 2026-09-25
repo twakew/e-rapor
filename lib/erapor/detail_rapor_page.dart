@@ -39,7 +39,9 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
   final Color darkNavy = AppColors.textDark;
   final Color textSecondary = AppColors.textSecondary;
   Color get textMuted => AppColors.textMuted;
-  final Color bgLight = AppColors.backgroundColor;
+  // Halaman ini selalu dirender di dalam AuroraBackground dashboard —
+  // transparan di dark mode agar aurora tembus.
+  final Color bgLight = AppColors.pageSurface;
   
   // Warna skor: dicerahkan di mode gelap agar terbaca di atas card gelap.
   final Color colorBSB = AppColors.isDark ? const Color(0xFF34D399) : const Color(0xFF10B981); // Emerald

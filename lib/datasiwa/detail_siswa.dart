@@ -35,7 +35,10 @@ class DetailSiswaPage extends StatefulWidget {
 class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProviderStateMixin {
   // --- Color Palette ---
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary; 
-  final Color backgroundColor = AppColors.backgroundColor;
+  // Transparan HANYA saat embedded di dashboard (agar aurora tembus).
+  // Saat dibuka standalone (mis. dari notifikasi), tetap opaque.
+  Color get backgroundColor =>
+      widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;
   final Color textDark = AppColors.textDark;
   final Color textSecondary = AppColors.textSecondary;
   final Color textMuted = AppColors.textMuted;

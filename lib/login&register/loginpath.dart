@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
+import 'package:laporsekolaherapor/widgets/glass_card.dart';
 import 'dart:async';
 import '../utils/notification_helper.dart';
 import '../utils/push_notification_service.dart';
@@ -283,14 +284,17 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth >= 900) {
-            return _buildDesktopLayout(context);
-          } else {
-            return _buildMobileLayout(context);
-          }
-        },
+      body: AuroraBackground(
+        compact: MediaQuery.of(context).size.width < 900,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth >= 900) {
+              return _buildDesktopLayout(context);
+            } else {
+              return _buildMobileLayout(context);
+            }
+          },
+        ),
       ),
     );
   }
@@ -306,9 +310,9 @@ class _LoginPageState extends State<LoginPage> {
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  Color(0xFF312E81), // Deep Indigo 900
-                  AppColors.brand,
-                  AppColors.brandDark,
+                  Color(0xFF0B1020), // Deep navy — vibe coding
+                  Color(0xFF1E3A8A), // Indigo 900
+                  AppColors.brand,   // Indigo 500
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -529,7 +533,7 @@ class _LoginPageState extends State<LoginPage> {
 
     return Stack(
       children: [
-        // Background Ambient Decor
+        // Background Ambient Decor — aurora sky/indigo ala vibe coding.
         Positioned(
           top: -size.width * 0.35,
           right: -size.width * 0.25,
@@ -540,8 +544,8 @@ class _LoginPageState extends State<LoginPage> {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  AppColors.secondaryAdaptive.withValues(alpha: 0.22),
-                  AppColors.brandSolid.withValues(alpha: 0.05),
+                  AppColors.sky.withValues(alpha: 0.28),
+                  AppColors.sky.withValues(alpha: 0.06),
                   Colors.transparent,
                 ],
               ),
@@ -558,8 +562,8 @@ class _LoginPageState extends State<LoginPage> {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  AppColors.brandSolid.withValues(alpha: 0.18),
-                  AppColors.accentAdaptive.withValues(alpha: 0.1),
+                  AppColors.brand.withValues(alpha: 0.24),
+                  AppColors.brand.withValues(alpha: 0.08),
                   Colors.transparent,
                 ],
               ),
@@ -664,12 +668,12 @@ class _LoginPageState extends State<LoginPage> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.glassBg,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.brandSolid.withValues(alpha: 0.18),
-                  blurRadius: 20,
+                  color: AppColors.sky.withValues(alpha: 0.35),
+                  blurRadius: 24,
                   offset: const Offset(0, 8),
                 ),
               ],
@@ -677,8 +681,9 @@ class _LoginPageState extends State<LoginPage> {
             child: Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: AppColors.brand,
-                borderRadius: BorderRadius.circular(16),
+                gradient: AppColors.brandGradient,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: AppColors.brandGlow,
               ),
               child: const Icon(
                 Icons.school_rounded,
@@ -744,18 +749,18 @@ class _LoginPageState extends State<LoginPage> {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: AppColors.glassBg,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.brandSolid.withValues(alpha: 0.06),
+            color: AppColors.brand.withValues(alpha: 0.12),
             blurRadius: 30,
             offset: Offset(0, 10),
             spreadRadius: 2,
           ),
         ],
         border: Border.all(
-          color: AppColors.brandSolid.withValues(alpha: 0.08),
+          color: AppColors.glassBorder,
           width: 1.5,
         ),
       ),
@@ -944,14 +949,17 @@ class _LoginPageState extends State<LoginPage> {
           const SizedBox(height: 16),
 
           // Login Button
+          // PENTING: jangan pakai ElevatedButton di dalam Container bergradien.
+          // ElevatedButton punya Material sendiri yang menutupi gradient di
+          // Android sehingga teks jadi tak terlihat. Pakai InkWell + Text.
           Container(
             height: 52,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               gradient: LinearGradient(
                 colors: [
+                  AppColors.sky,
                   AppColors.brand,
-                  AppColors.brandDark,
                 ],
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
@@ -964,40 +972,39 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ],
             ),
-            child: ElevatedButton(
-              onPressed: _isLoading ? null : _login,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: _isLoading ? null : _login,
+                child: Center(
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2.5,
+                          ),
+                        )
+                      : const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'MASUK KE SISTEM',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            SizedBox(width: 8),
+                            Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                          ],
+                        ),
                 ),
               ),
-              child: _isLoading
-                  ? const SizedBox(
-                      height: 22,
-                      width: 22,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2.5,
-                      ),
-                    )
-                  : const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'MASUK KE SISTEM',
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward_rounded, size: 18),
-                      ],
-                    ),
             ),
           ),
         ],
@@ -1117,18 +1124,18 @@ class _LoginPageState extends State<LoginPage> {
                   )
                 : null,
             filled: true,
-            fillColor: AppColors.backgroundColor,
+            fillColor: AppColors.glassBg,
             contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: AppColors.glassBorder),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: AppColors.glassBorder),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide(color: AppColors.brandInk, width: 1.8),
             ),
             hintText: hint,

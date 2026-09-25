@@ -23,7 +23,10 @@ class DataSiswaPage extends StatefulWidget {
 class _DataSiswaPageState extends State<DataSiswaPage> {
   // --- Color Palette ---
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
-  final Color backgroundColor = AppColors.backgroundColor;
+  // Transparan HANYA saat embedded di dashboard (agar aurora tembus).
+  // Saat dibuka standalone (mis. dari notifikasi), tetap opaque.
+  Color get backgroundColor =>
+      widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;
   final Color textDark = AppColors.textDark;
   final Color textSecondary = AppColors.textSecondary;
   final Color textMuted = AppColors.textMuted;
@@ -257,52 +260,55 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
           ],
         ),
         const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            if (widget.userRole != 'User')
-              _headerButton(Icons.download_outlined, 'Download Template', onTap: () async {
-                try {
-                  await ExcelHelper.downloadStudentTemplate();
-                  if (mounted) NotificationHelper.show(context, 'Template berhasil didownload');
-                } catch (e) {
-                  if (mounted) NotificationHelper.show(context, 'Gagal download template: $e', isError: true);
-                }
-              }),
-            if (widget.userRole != 'User') const SizedBox(width: 12),
-            if (widget.userRole != 'User')
-              _headerButton(Icons.upload_outlined, 'Import Excel', onTap: () async {
-                try {
-                  int count = await ExcelHelper.importStudentsFromExcel();
-                  if (count > 0) {
-                    if (mounted) NotificationHelper.show(context, 'Berhasil mengimpor $count data siswa');
+        // Wrap (bukan Row) supaya tombol turun baris kalau layar sempit —
+        // sebelumnya Row bikin tombol "Download Template" terpotong di tepi.
+        if (widget.userRole != 'User')
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                _headerButton(Icons.download_outlined, 'Download Template', onTap: () async {
+                  try {
+                    await ExcelHelper.downloadStudentTemplate();
+                    if (mounted) NotificationHelper.show(context, 'Template berhasil didownload');
+                  } catch (e) {
+                    if (mounted) NotificationHelper.show(context, 'Gagal download template: $e', isError: true);
                   }
-                } catch (e) {
-                  if (mounted) NotificationHelper.show(context, 'Gagal impor data: $e', isError: true);
-                }
-              }),
-            if (widget.userRole != 'User') const SizedBox(width: 12),
-            if (widget.userRole != 'User')
-              ElevatedButton.icon(
-                onPressed: () {
-                  if (widget.onNavigate != null) {
-                    widget.onNavigate!(10); // Index for TambahSiswaPage
-                  } else {
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => const TambahSiswaPage()));
+                }),
+                _headerButton(Icons.upload_outlined, 'Import Excel', onTap: () async {
+                  try {
+                    int count = await ExcelHelper.importStudentsFromExcel();
+                    if (count > 0) {
+                      if (mounted) NotificationHelper.show(context, 'Berhasil mengimpor $count data siswa');
+                    }
+                  } catch (e) {
+                    if (mounted) NotificationHelper.show(context, 'Gagal impor data: $e', isError: true);
                   }
-                },
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Tambah Siswa', style: TextStyle(fontWeight: FontWeight.bold)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryTeal,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  elevation: 0,
+                }),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    if (widget.onNavigate != null) {
+                      widget.onNavigate!(10); // Index for TambahSiswaPage
+                    } else {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const TambahSiswaPage()));
+                    }
+                  },
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Tambah Siswa', style: TextStyle(fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryTeal,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    elevation: 0,
+                  ),
                 ),
-              ),
-          ],
-        ),
+              ],
+            ),
+          ),
       ],
     );
   }

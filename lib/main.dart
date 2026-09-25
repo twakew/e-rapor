@@ -38,6 +38,10 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
 
+  // Menandai perubahan brightness OS → memicu rebuild MaterialApp agar warna
+  // adaptif AppColors ikut ter-refresh (lihat didChangeDependencies).
+  final ValueNotifier<bool> _themeNotifier = ValueNotifier<bool>(false);
+
   @override
   void initState() {
     super.initState();
@@ -49,10 +53,16 @@ class _MyAppState extends State<MyApp> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Sinkronkan token adaptif AppColors dengan brightness OS —
-    // dipanggil sebelum build awal dan saat tema OS berubah.
+    // Sinkronkan token adaptif AppColors dengan brightness OS.
+    // PENTING: ubah lewat notifier (bukan langsung ke AppColors.isDark) supaya
+    // MaterialApp di-rebuild saat tema OS berubah. Kalau tidak, warna statis
+    // (mis. textDark/textSecondary) tetap memakai nilai lama → teks jadi pudar
+    // di mode terang. Ini bug nyata yang terlihat di HP.
     final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-    if (AppColors.isDark != dark) AppColors.isDark = dark;
+    if (_themeNotifier.value != dark) {
+      AppColors.isDark = dark;
+      _themeNotifier.value = dark;
+    }
   }
 
   // Komponen tema bersama. Semua warna dari token adaptif AppColors,
@@ -169,6 +179,30 @@ class _MyAppState extends State<MyApp> {
           borderRadius: BorderRadius.all(Radius.circular(16)),
         ),
       ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.cardWhite,
+        indicatorColor: AppColors.brandSoft,
+        surfaceTintColor: Colors.transparent,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 11.5,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w600,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.brandText
+                : AppColors.textSecondary,
+          ),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            size: 22,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.brandText
+                : AppColors.textSecondary,
+          ),
+        ),
+      ),
       scrollbarTheme: ScrollbarThemeData(
         thumbColor: WidgetStateProperty.all(
           AppColors.isDark
@@ -187,19 +221,25 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: _navigatorKey,
-      title: 'Lapor Sekola e-Rapor',
+    // ValueListenableBuilder: rebuild MaterialApp + seluruh pohon widget saat
+    // brightness OS berubah, sehingga token AppColors yang adaptif diterapkan
+    // ulang. Tanpa ini, teks bisa tertinggal memakai warna mode sebelumnya.
+    return ValueListenableBuilder<bool>(
+      valueListenable: _themeNotifier,
+      builder: (context, isDarkNow, _) {
+        return MaterialApp(
+          navigatorKey: _navigatorKey,
+          title: 'Lapor Sekola e-Rapor',
       theme: _buildTheme(
         const ColorScheme.light(
           primary: AppColors.brand,
           onPrimary: Colors.white,
           primaryContainer: Color(0xFFE0E7FF),
           onPrimaryContainer: AppColors.brandDark,
-          secondary: AppColors.secondary,
+          secondary: AppColors.sky,
           onSecondary: Colors.white,
-          secondaryContainer: Color(0xFFEEF2FF),
-          onSecondaryContainer: AppColors.brandDark,
+          secondaryContainer: Color(0xFFE0F2FE),
+          onSecondaryContainer: Color(0xFF0369A1),
           surface: Color(0xFFFFFFFF),
           onSurface: Color(0xFF111111),
           error: Color(0xFF9F2F2D),
@@ -212,24 +252,26 @@ class _MyAppState extends State<MyApp> {
         const ColorScheme.dark(
           primary: AppColors.brand,
           onPrimary: Colors.white,
-          primaryContainer: Color(0xFF312E81),
+          primaryContainer: Color(0xFF2A3160),
           onPrimaryContainer: Color(0xFFE0E7FF),
-          secondary: AppColors.brand,
-          onSecondary: Colors.white,
-          secondaryContainer: Color(0xFF34306E),
-          onSecondaryContainer: Color(0xFFEEF2FF),
-          surface: Color(0xFF1A1D24),
-          onSurface: Color(0xFFF4F4F6),
+          secondary: AppColors.sky,
+          onSecondary: Color(0xFF0B1020),
+          secondaryContainer: Color(0xFF14293B),
+          onSecondaryContainer: Color(0xFF7DD3FC),
+          surface: Color(0xFF151B2E),
+          onSurface: Color(0xFFF1F5F9),
           error: Color(0xFFE1716E),
-          onError: Color(0xFF1A1D24),
-          outline: Color(0xFF2C3038),
-          outlineVariant: Color(0xFF2C3038),
+          onError: Color(0xFF151B2E),
+          outline: Color(0xFF232B42),
+          outlineVariant: Color(0xFF232B42),
         ),
       ),
-      // Ikuti tema OS; switch in-app = upgrade path di Pengaturan.
-      themeMode: ThemeMode.system,
-      home: const SplashScreen(),
-      debugShowCheckedModeBanner: false,
+        // Ikuti tema OS; switch in-app = upgrade path di Pengaturan.
+        themeMode: ThemeMode.system,
+        home: const SplashScreen(),
+        debugShowCheckedModeBanner: false,
+        );
+      },
     );
   }
 }

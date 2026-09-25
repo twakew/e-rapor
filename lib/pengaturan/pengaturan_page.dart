@@ -79,7 +79,8 @@ class _PengaturanPageState extends State<PengaturanPage> {
   Widget build(BuildContext context) {
     bool isMobile = MediaQuery.of(context).size.width < 600;
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor, // Background abu-abu muda khas dashboard
+      // Transparan saat embedded di dashboard agar aurora tembus.
+      backgroundColor: widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor,
       body: ListView(
         padding: EdgeInsets.symmetric(horizontal: 16, vertical: isMobile ? 12 : 8),
         children: [

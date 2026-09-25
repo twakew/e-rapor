@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
+import 'package:laporsekolaherapor/widgets/glass_card.dart';
 import 'package:laporsekolaherapor/datasiwa/data_siswa.dart';
 import 'package:laporsekolaherapor/datasiwa/tambah_siswa.dart';
 import 'package:laporsekolaherapor/datasiwa/detail_siswa.dart';
@@ -53,7 +54,8 @@ class _DasbhorPageState extends State<DasbhorPage> {
   final Color secondaryGray = AppColors.secondary;
   final Color accentWarm = AppColors.accent;
   final Color backgroundColor = AppColors.backgroundColor;
-  final Color sidebarBg = AppColors.cardWhite;
+  // Glass agar aurora di belakangnya tembus (getter supaya reaktif saat tema OS berubah).
+  Color get sidebarBg => AppColors.glassBg;
   final Color textDark = AppColors.textDark;
   final Color textSecondary = AppColors.textSecondary;
   final Color textMuted = AppColors.textMuted;
@@ -277,21 +279,24 @@ class _DasbhorPageState extends State<DasbhorPage> {
         backgroundColor: isGalleryMode ? Colors.black : backgroundColor,
         drawer: (isDesktop || isGalleryMode) ? null : null, // Disable drawer for mobile
         bottomNavigationBar: (!isDesktop && !isGalleryMode) ? _buildBottomNav() : null,
-        body: Row(
-          children: [
-            if (isDesktop && !isGalleryMode) _buildSidebar(_userDisplayName),
-            Expanded(
-              child: Column(
-                children: [
-                  if (!isGalleryMode)
-                    _buildTopBar(_userDisplayName, isDesktop),
-                  Expanded(
-                    child: _buildCurrentPage(screenWidth, isDesktop, _userDisplayName),
-                  ),
-                ],
+        body: AuroraBackground(
+          compact: !isDesktop,
+          child: Row(
+            children: [
+              if (isDesktop && !isGalleryMode) _buildSidebar(_userDisplayName),
+              Expanded(
+                child: Column(
+                  children: [
+                    if (!isGalleryMode)
+                      _buildTopBar(_userDisplayName, isDesktop),
+                    Expanded(
+                      child: _buildCurrentPage(screenWidth, isDesktop, _userDisplayName),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -327,9 +332,9 @@ class _DasbhorPageState extends State<DasbhorPage> {
       height: isMobile ? 60 : 70,
       padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderColor),
+        color: AppColors.glassBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.glassBorder),
         boxShadow: AppColors.subtleShadow,
       ),
       child: Row(
@@ -742,7 +747,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
           onBack: () => setState(() => _selectedIndex = 4),
         );
       case 5:
-        return AbsensiPage(userRole: _userRole, studentNis: widget.studentNis, studentClass: widget.studentClass);
+        return AbsensiPage(userRole: _userRole, studentNis: widget.studentNis, studentClass: widget.studentClass, isEmbedded: true);
       case 6:
         return AngkatanPage(
           studentNis: widget.studentNis,
@@ -1105,14 +1110,9 @@ class _DasbhorPageState extends State<DasbhorPage> {
       child: InkWell(
         onTap: () => _handleRestrictedAccess('Data Siswa', 1),
         borderRadius: BorderRadius.circular(AppColors.bentoRadius),
-        child: Container(
+        child: GlassCard(
           padding: EdgeInsets.all(isMobile ? 20 : 24),
-          decoration: BoxDecoration(
-            color: AppColors.cardWhite,
-            borderRadius: BorderRadius.circular(AppColors.bentoRadius),
-            border: Border.all(color: AppColors.borderColor),
-            boxShadow: AppColors.cardShadow,
-          ),
+          borderRadius: AppColors.bentoRadius,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1213,14 +1213,9 @@ class _DasbhorPageState extends State<DasbhorPage> {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppColors.bentoRadius),
-        child: Container(
+        child: GlassCard(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          decoration: BoxDecoration(
-            color: AppColors.cardWhite,
-            borderRadius: BorderRadius.circular(AppColors.bentoRadius),
-            border: Border.all(color: AppColors.borderColor),
-            boxShadow: AppColors.cardShadow,
-          ),
+          borderRadius: AppColors.bentoRadius,
           child: Row(
             children: [
               Container(
@@ -1282,15 +1277,9 @@ class _DasbhorPageState extends State<DasbhorPage> {
     
     if (maxVal < 10) maxVal = 10;
 
-    return Container(
-      width: double.infinity,
+    return GlassCard(
       padding: EdgeInsets.all(isMobile ? 24 : 32),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(AppColors.bentoRadius),
-        border: Border.all(color: AppColors.borderColor),
-        boxShadow: AppColors.cardShadow,
-      ),
+      borderRadius: AppColors.bentoRadius,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1408,7 +1397,11 @@ class _DasbhorPageState extends State<DasbhorPage> {
       barRods: [
         BarChartRodData(
           toY: y,
-          color: color,
+          gradient: const LinearGradient(
+            begin: Alignment.bottomCenter,
+            end: Alignment.topCenter,
+            colors: [AppColors.brand, AppColors.sky],
+          ),
           width: 24,
           borderRadius: BorderRadius.circular(8),
           backDrawRodData: BackgroundBarChartRodData(
@@ -1430,13 +1423,33 @@ class _DasbhorPageState extends State<DasbhorPage> {
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.heroBackground,
+        color: AppColors.glassBg,
         borderRadius: BorderRadius.circular(AppColors.bentoRadius),
-        border: Border.all(color: AppColors.borderColor),
+        border: Border.all(color: AppColors.glassBorder),
         boxShadow: AppColors.cardShadow,
       ),
       child: Stack(
         children: [
+          // Glow kuat ala "vibe coding" di sudut kanan atas.
+          Positioned(
+            top: -70,
+            right: -50,
+            child: IgnorePointer(
+              child: Container(
+                width: 260,
+                height: 260,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.sky.withValues(alpha: AppColors.isDark ? 0.45 : 0.20),
+                      AppColors.sky.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           Positioned(
             bottom: isDesktop ? -48 : (isMobile ? -36 : -42),
             right: isDesktop ? -30 : (isMobile ? -50 : -40),
@@ -1552,8 +1565,8 @@ class _DasbhorPageState extends State<DasbhorPage> {
     return Container(
       height: 80,
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        border: Border(top: BorderSide(color: AppColors.borderColor)),
+        color: AppColors.glassBgStrong,
+        border: Border(top: BorderSide(color: AppColors.glassBorder)),
       ),
       child: Stack(
         clipBehavior: Clip.none,
@@ -1590,16 +1603,30 @@ class _DasbhorPageState extends State<DasbhorPage> {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: active ? AppColors.brand : AppColors.cardWhite,
-              borderRadius: BorderRadius.circular(8),
+              // Sesuai mockup: tombol tengah SELALU gradient + glow,
+              // bukan hanya saat aktif — ini anchor visual utama bottom nav.
+              gradient: AppColors.brandGradient,
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: active ? AppColors.brand : AppColors.borderColor,
-                width: 2,
+                color: Colors.white.withValues(alpha: 0.22),
+                width: 1.5,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.sky.withValues(alpha: 0.45),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: AppColors.brand.withValues(alpha: 0.35),
+                  blurRadius: 30,
+                  offset: const Offset(0, 12),
+                ),
+              ],
             ),
             child: Icon(
               icon,
-              color: active ? Colors.white : textSecondary,
+              color: Colors.white,
               size: 24,
             ),
           ),

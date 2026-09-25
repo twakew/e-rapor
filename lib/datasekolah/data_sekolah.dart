@@ -26,7 +26,9 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
   // --- Color Palette ---
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
   Color get surfaceColor => AppColors.cardWhite;
-  final Color scaffoldBg = AppColors.backgroundColor;
+  // Transparan saat embedded di dashboard (agar aurora tembus).
+  Color get scaffoldBg =>
+      widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;
   final Color textHighlight = AppColors.textDark;
   final Color textDim = AppColors.textSecondary;
   final Color accentBorder = AppColors.borderColor;

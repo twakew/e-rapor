@@ -61,7 +61,8 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundColor,
+      // Transparan saat embedded di dashboard agar aurora tembus.
+      backgroundColor: widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor,
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
         child: Form(

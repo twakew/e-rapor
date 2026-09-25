@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
+import '../widgets/glass_card.dart';
 import '../utils/notification_helper.dart';
 import '../utils/push_notification_service.dart';
 
@@ -95,14 +96,17 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth >= 900) {
-            return _buildDesktopLayout(context);
-          } else {
-            return _buildMobileLayout(context);
-          }
-        },
+      body: AuroraBackground(
+        compact: MediaQuery.of(context).size.width < 900,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth >= 900) {
+              return _buildDesktopLayout(context);
+            } else {
+              return _buildMobileLayout(context);
+            }
+          },
+        ),
       ),
     );
   }
@@ -293,7 +297,7 @@ class _RegisterPageState extends State<RegisterPage> {
         Expanded(
           flex: 4,
           child: Container(
-            color: AppColors.backgroundColor,
+            color: AppColors.pageSurface,
             child: Center(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
