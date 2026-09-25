@@ -35,12 +35,12 @@ class _PenilaianPageState extends State<PenilaianPage> {
   bool get _isMobile => MediaQuery.of(context).size.width < 900;
 
   // --- Clean Palette based on Image ---
-  final Color primaryGreen = AppColors.isDark ? AppColors.brand : AppColors.primary;
+  Color get primaryGreen => AppColors.isDark ? AppColors.brand : AppColors.primary;
   // Warna brand untuk teks/ikon di atas latar terang/gelap (foreground)
   Color get primaryInk => AppColors.brandInk;
-  final Color darkNavy = AppColors.textDark;
-  final Color textSecondary = AppColors.textSecondary;
-  final Color textMuted = AppColors.textMuted;
+  Color get darkNavy => AppColors.textDark;
+  Color get textSecondary => AppColors.textSecondary;
+  Color get textMuted => AppColors.textMuted;
   // Transparan HANYA saat embedded di dashboard (agar aurora tembus).
   // Saat dibuka standalone (mis. dari notifikasi), tetap opaque.
   Color get bgLight =>

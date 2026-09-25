@@ -29,15 +29,15 @@ class _AngkatanPageState extends State<AngkatanPage> {
   // Project Palette
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
   Color get primaryBlue => AppColors.isDark ? AppColors.brand : AppColors.secondary;
-  final Color darkNavy = AppColors.textDark;
+  Color get darkNavy => AppColors.textDark;
   // Transparan di dark mode agar aurora dashboard tembus (halaman ini
   // dirender di dalam AuroraBackground).
-  final Color backgroundColor = AppColors.pageSurface;
-  final Color bgLight = AppColors.backgroundColor;
-  final Color textDark = AppColors.textDark;
-  final Color textSecondary = AppColors.textSecondary;
-  final Color textMuted = AppColors.textMuted;
-  final Color borderColor = AppColors.borderColor;
+  Color get backgroundColor => AppColors.pageSurface;
+  Color get bgLight => AppColors.backgroundColor;
+  Color get textDark => AppColors.textDark;
+  Color get textSecondary => AppColors.textSecondary;
+  Color get textMuted => AppColors.textMuted;
+  Color get borderColor => AppColors.borderColor;
 
   @override
   void initState() {

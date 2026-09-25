@@ -27,15 +27,15 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
   bool get _isMobile => MediaQuery.of(context).size.width < 900;
 
   // Clean Palette (Consistent with AngkatanPage & Dashboard)
-  final Color primaryGreen = AppColors.isDark ? AppColors.brand : AppColors.primary;
-  final Color primaryBlue = AppColors.infoBlue;
-  final Color darkNavy = AppColors.textDark;
-  final Color textSecondary = AppColors.textSecondary;
-  final Color textMuted = AppColors.textMuted;
+  Color get primaryGreen => AppColors.isDark ? AppColors.brand : AppColors.primary;
+  Color get primaryBlue => AppColors.infoBlue;
+  Color get darkNavy => AppColors.textDark;
+  Color get textSecondary => AppColors.textSecondary;
+  Color get textMuted => AppColors.textMuted;
   // Halaman ini selalu dirender di dalam AuroraBackground dashboard —
   // transparan di dark mode agar aurora tembus.
-  final Color bgLight = AppColors.pageSurface;
-  final Color borderColor = AppColors.borderColor;
+  Color get bgLight => AppColors.pageSurface;
+  Color get borderColor => AppColors.borderColor;
 
   @override
   void initState() {

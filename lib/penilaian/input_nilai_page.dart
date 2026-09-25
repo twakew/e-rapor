@@ -39,9 +39,9 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
   Color get primaryGreen => AppColors.isDark ? AppColors.brand : AppColors.primary;
   // Warna brand untuk teks/ikon di atas latar terang/gelap (foreground)
   Color get primaryInk => AppColors.brandInk;
-  final Color darkNavy = AppColors.textDark;
-  final Color textSecondary = AppColors.textSecondary;
-  final Color textMuted = AppColors.textMuted;
+  Color get darkNavy => AppColors.textDark;
+  Color get textSecondary => AppColors.textSecondary;
+  Color get textMuted => AppColors.textMuted;
   // Transparan saat embedded di dashboard (agar aurora tembus).
   Color get bgLight =>
       widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;

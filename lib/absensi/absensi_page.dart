@@ -31,14 +31,14 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
   Color get bgColor =>
       widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;
   // Warna status: dicerahkan di mode gelap agar tetap terbaca di atas card gelap.
-  final Color colorHadir = AppColors.isDark ? const Color(0xFF34D399) : const Color(0xFF10B981);
-  final Color colorIzin = AppColors.isDark ? const Color(0xFFFBBF24) : const Color(0xFFF59E0B);
-  final Color colorSakit = AppColors.isDark ? const Color(0xFF60A5FA) : const Color(0xFF3B82F6);
-  final Color colorAlfa = AppColors.isDark ? const Color(0xFFF87171) : const Color(0xFFEF4444);
+  Color get colorHadir => AppColors.isDark ? const Color(0xFF34D399) : const Color(0xFF10B981);
+  Color get colorIzin => AppColors.isDark ? const Color(0xFFFBBF24) : const Color(0xFFF59E0B);
+  Color get colorSakit => AppColors.isDark ? const Color(0xFF60A5FA) : const Color(0xFF3B82F6);
+  Color get colorAlfa => AppColors.isDark ? const Color(0xFFF87171) : const Color(0xFFEF4444);
 
-  final Color textDark = AppColors.textDark;
-  final Color textSecondary = AppColors.textSecondary;
-  final Color textMuted = AppColors.textMuted;
+  Color get textDark => AppColors.textDark;
+  Color get textSecondary => AppColors.textSecondary;
+  Color get textMuted => AppColors.textMuted;
 
   // State
   bool _isLoading = false;

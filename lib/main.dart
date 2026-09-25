@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:google_fonts/google_fonts.dart';
 import 'config/app_colors.dart';
+import 'config/theme_controller.dart';
 import 'services/api_service.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'splash_screen.dart';
@@ -46,6 +47,9 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
 
+    // Muat preferensi tema (mode gelap/terang/ikut sistem) yang tersimpan.
+    ThemeController.instance.load();
+
     // Inisialisasi pendengar notifikasi dengan navigator key
     PushNotificationService.listenNotifications(_navigatorKey);
   }
@@ -53,15 +57,19 @@ class _MyAppState extends State<MyApp> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Sinkronkan token adaptif AppColors dengan brightness OS.
+    // Sinkronkan token adaptif AppColors dengan brightness OS — TAPI hanya
+    // saat mode = system. Kalau user memilih mode gelap/terang manual,
+    // ThemeController yang menentukan (jangan ditimpa brightness OS).
     // PENTING: ubah lewat notifier (bukan langsung ke AppColors.isDark) supaya
-    // MaterialApp di-rebuild saat tema OS berubah. Kalau tidak, warna statis
+    // MaterialApp di-rebuild saat tema berubah. Kalau tidak, warna statis
     // (mis. textDark/textSecondary) tetap memakai nilai lama → teks jadi pudar
     // di mode terang. Ini bug nyata yang terlihat di HP.
     final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-    if (_themeNotifier.value != dark) {
-      AppColors.isDark = dark;
-      _themeNotifier.value = dark;
+    if (ThemeController.instance.mode == ThemeMode.system) {
+      if (_themeNotifier.value != dark) {
+        AppColors.isDark = dark;
+        _themeNotifier.value = dark;
+      }
     }
   }
 
@@ -224,52 +232,58 @@ class _MyAppState extends State<MyApp> {
     // ValueListenableBuilder: rebuild MaterialApp + seluruh pohon widget saat
     // brightness OS berubah, sehingga token AppColors yang adaptif diterapkan
     // ulang. Tanpa ini, teks bisa tertinggal memakai warna mode sebelumnya.
-    return ValueListenableBuilder<bool>(
-      valueListenable: _themeNotifier,
-      builder: (context, isDarkNow, _) {
-        return MaterialApp(
-          navigatorKey: _navigatorKey,
-          title: 'Lapor Sekola e-Rapor',
-      theme: _buildTheme(
-        const ColorScheme.light(
-          primary: AppColors.brand,
-          onPrimary: Colors.white,
-          primaryContainer: Color(0xFFE0E7FF),
-          onPrimaryContainer: AppColors.brandDark,
-          secondary: AppColors.sky,
-          onSecondary: Colors.white,
-          secondaryContainer: Color(0xFFE0F2FE),
-          onSecondaryContainer: Color(0xFF0369A1),
-          surface: Color(0xFFFFFFFF),
-          onSurface: Color(0xFF111111),
-          error: Color(0xFF9F2F2D),
-          onError: Colors.white,
-          outline: Color(0xFFEAEAEA),
-          outlineVariant: Color(0xFFEAEAEA),
-        ),
-      ),
-      darkTheme: _buildTheme(
-        const ColorScheme.dark(
-          primary: AppColors.brand,
-          onPrimary: Colors.white,
-          primaryContainer: Color(0xFF2A3160),
-          onPrimaryContainer: Color(0xFFE0E7FF),
-          secondary: AppColors.sky,
-          onSecondary: Color(0xFF0B1020),
-          secondaryContainer: Color(0xFF14293B),
-          onSecondaryContainer: Color(0xFF7DD3FC),
-          surface: Color(0xFF151B2E),
-          onSurface: Color(0xFFF1F5F9),
-          error: Color(0xFFE1716E),
-          onError: Color(0xFF151B2E),
-          outline: Color(0xFF232B42),
-          outlineVariant: Color(0xFF232B42),
-        ),
-      ),
-        // Ikuti tema OS; switch in-app = upgrade path di Pengaturan.
-        themeMode: ThemeMode.system,
-        home: const SplashScreen(),
-        debugShowCheckedModeBanner: false,
+    // AnimatedBuilder di luar menangkap perubahan ThemeController (toggle
+    // mode gelap manual dari Pengaturan/Profil).
+    return AnimatedBuilder(
+      animation: ThemeController.instance,
+      builder: (context, _) {
+        return ValueListenableBuilder<bool>(
+          valueListenable: _themeNotifier,
+          builder: (context, isDarkNow, _) {
+            return MaterialApp(
+              navigatorKey: _navigatorKey,
+              title: 'Lapor Sekola e-Rapor',
+              theme: _buildTheme(
+                const ColorScheme.light(
+                  primary: AppColors.brand,
+                  onPrimary: Colors.white,
+                  primaryContainer: Color(0xFFE0E7FF),
+                  onPrimaryContainer: AppColors.brandDark,
+                  secondary: AppColors.sky,
+                  onSecondary: Colors.white,
+                  secondaryContainer: Color(0xFFE0F2FE),
+                  onSecondaryContainer: Color(0xFF0369A1),
+                  surface: Color(0xFFFFFFFF),
+                  onSurface: Color(0xFF111111),
+                  error: Color(0xFF9F2F2D),
+                  onError: Colors.white,
+                  outline: Color(0xFFEAEAEA),
+                  outlineVariant: Color(0xFFEAEAEA),
+                ),
+              ),
+              darkTheme: _buildTheme(
+                const ColorScheme.dark(
+                  primary: AppColors.brand,
+                  onPrimary: Colors.white,
+                  primaryContainer: Color(0xFF2A3160),
+                  onPrimaryContainer: Color(0xFFE0E7FF),
+                  secondary: AppColors.sky,
+                  onSecondary: Color(0xFF0B1020),
+                  secondaryContainer: Color(0xFF14293B),
+                  onSecondaryContainer: Color(0xFF7DD3FC),
+                  surface: Color(0xFF151B2E),
+                  onSurface: Color(0xFFF1F5F9),
+                  error: Color(0xFFE1716E),
+                  onError: Color(0xFF151B2E),
+                  outline: Color(0xFF232B42),
+                  outlineVariant: Color(0xFF232B42),
+                ),
+              ),
+              themeMode: ThemeController.instance.mode,
+              home: const SplashScreen(),
+              debugShowCheckedModeBanner: false,
+            );
+          },
         );
       },
     );

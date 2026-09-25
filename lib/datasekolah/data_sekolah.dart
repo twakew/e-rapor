@@ -29,9 +29,9 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
   // Transparan saat embedded di dashboard (agar aurora tembus).
   Color get scaffoldBg =>
       widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;
-  final Color textHighlight = AppColors.textDark;
-  final Color textDim = AppColors.textSecondary;
-  final Color accentBorder = AppColors.borderColor;
+  Color get textHighlight => AppColors.textDark;
+  Color get textDim => AppColors.textSecondary;
+  Color get accentBorder => AppColors.borderColor;
 
   bool get _isMobile => MediaQuery.of(context).size.width < 600;
 

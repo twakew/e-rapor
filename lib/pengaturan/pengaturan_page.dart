@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
+import 'package:laporsekolaherapor/config/theme_controller.dart';
 import '../utils/push_notification_service.dart';
 import '../dasbhor/profil_page.dart';
 import '../login&register/loginpath.dart';
@@ -183,6 +184,42 @@ class _PengaturanPageState extends State<PengaturanPage> {
           _buildSectionTitle('Aplikasi'),
           const SizedBox(height: 12),
           _buildSettingsCard([
+            // Toggle Mode Gelap — fungsional, tersimpan di SharedPreferences.
+            ListenableBuilder(
+              listenable: ThemeController.instance,
+              builder: (context, _) {
+                final dark = ThemeController.instance.isDark ||
+                    (ThemeController.instance.mode == ThemeMode.system && AppColors.isDark);
+                return SwitchListTile(
+                  value: dark,
+                  onChanged: (v) => ThemeController.instance.setDark(v),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: AppColors.brand,
+                  secondary: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: (AppColors.isDark ? AppColors.brand : AppColors.primary).withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.dark_mode_outlined,
+                      color: AppColors.isDark ? AppColors.brand : AppColors.primary,
+                      size: 24,
+                    ),
+                  ),
+                  title: Text(
+                    'Mode Gelap',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textDark),
+                  ),
+                  subtitle: Text(
+                    'Tampilan gelap ala vibe coding',
+                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
+                );
+              },
+            ),
+            _buildDivider(),
             _buildSettingsTile(
               icon: Icons.notifications_none_rounded,
               title: 'Notifikasi',

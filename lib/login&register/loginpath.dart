@@ -722,7 +722,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: 10),
         Text(
-          'Selamat Datang',
+          'Selamat Datang 👋',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 26,
@@ -733,7 +733,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Silakan masuk ke akun e-Rapor Anda',
+          'Masuk ke sistem informasi TK IT AL-HANIF LEDENG',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13,
@@ -767,146 +767,6 @@ class _LoginPageState extends State<LoginPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Ultra-modern Dual Role Quick-Guide Banner
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.accentAdaptive,
-                  AppColors.backgroundColor,
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.brandSolid.withValues(alpha: 0.12)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.tips_and_updates_rounded, color: AppColors.brandInk, size: 15),
-                    SizedBox(width: 6),
-                    Text(
-                      'PANDUAN MASUK AKUN',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.brandInk,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    // Siswa / Ortu Badge Card
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: AppColors.cardWhite,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.brandSolid.withValues(alpha: 0.05),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                          border: Border.all(color: AppColors.brandSolid.withValues(alpha: 0.1)),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.face_rounded, color: AppColors.brandInk, size: 18),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Siswa / Ortu',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.textDark,
-                                    ),
-                                  ),
-                                  SizedBox(height: 1),
-                                  Text(
-                                    'Gunakan NIS',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: AppColors.brandInk,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Guru / Admin Badge Card
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: AppColors.cardWhite,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.brandSolid.withValues(alpha: 0.05),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                          border: Border.all(color: AppColors.brandSolid.withValues(alpha: 0.1)),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.school_rounded, color: AppColors.secondaryAdaptive, size: 18),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Guru / Admin',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.textDark,
-                                    ),
-                                  ),
-                                  SizedBox(height: 1),
-                                  Text(
-                                    'Gunakan Email',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: AppColors.secondaryAdaptive,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
           // Input Fields
           _buildTextField(
             controller: _emailController,
@@ -991,7 +851,7 @@ class _LoginPageState extends State<LoginPage> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              'MASUK KE SISTEM',
+                              'Masuk Sekarang',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 14.5,
@@ -1034,7 +894,7 @@ class _LoginPageState extends State<LoginPage> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'Guru belum punya akun?',
+                'Belum punya akun?',
                 style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12.5,
@@ -1048,7 +908,7 @@ class _LoginPageState extends State<LoginPage> {
                   visualDensity: VisualDensity.compact,
                 ),
                 child: const Text(
-                  'Daftar Di Sini',
+                  'Hubungi Admin',
                   style: TextStyle(
                     color: AppColors.brand,
                     fontWeight: FontWeight.w900,

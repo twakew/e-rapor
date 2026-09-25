@@ -33,15 +33,15 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
   final apiService = ApiService();
 
   // --- Theme Palette (Teal & Navy) ---
-  final Color primaryGreen = AppColors.isDark ? AppColors.brand : AppColors.primary;
+  Color get primaryGreen => AppColors.isDark ? AppColors.brand : AppColors.primary;
   // Warna brand untuk teks/ikon di atas latar terang/gelap (foreground)
   Color get primaryInk => AppColors.brandInk;
-  final Color darkNavy = AppColors.textDark;
-  final Color textSecondary = AppColors.textSecondary;
+  Color get darkNavy => AppColors.textDark;
+  Color get textSecondary => AppColors.textSecondary;
   Color get textMuted => AppColors.textMuted;
   // Halaman ini selalu dirender di dalam AuroraBackground dashboard —
   // transparan di dark mode agar aurora tembus.
-  final Color bgLight = AppColors.pageSurface;
+  Color get bgLight => AppColors.pageSurface;
   
   // Warna skor: dicerahkan di mode gelap agar terbaca di atas card gelap.
   final Color colorBSB = AppColors.isDark ? const Color(0xFF34D399) : const Color(0xFF10B981); // Emerald

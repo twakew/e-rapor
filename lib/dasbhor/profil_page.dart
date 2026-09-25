@@ -3,7 +3,12 @@ import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
+import 'package:laporsekolaherapor/config/theme_controller.dart';
 import 'package:intl/intl.dart';
+import '../pengaturan/pengaturan_page.dart';
+import '../pengaturan/ganti_password_page.dart';
+import '../login&register/loginpath.dart';
+import '../utils/push_notification_service.dart';
 
 class ProfilPage extends StatefulWidget {
   final String? userRole;
@@ -38,15 +43,15 @@ class _ProfilPageState extends State<ProfilPage> {
 
   // --- Color Palette ---
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
-  final Color secondaryTeal = AppColors.secondary;
-  final Color accentGreen = AppColors.accentAdaptive;
+  Color get secondaryTeal => AppColors.secondary;
+  Color get accentGreen => AppColors.accentAdaptive;
   // Transparan HANYA saat embedded di dashboard (agar aurora tembus).
   // Saat dibuka standalone (mis. dari notifikasi), tetap opaque.
   Color get backgroundColor =>
       widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;
-  final Color textDark = AppColors.textDark;
-  final Color textSecondary = AppColors.textSecondary;
-  final Color textMuted = AppColors.textMuted;
+  Color get textDark => AppColors.textDark;
+  Color get textSecondary => AppColors.textSecondary;
+  Color get textMuted => AppColors.textMuted;
 
   String get _initials {
     final name = _userData?['name']?.toString() ?? '';
@@ -199,12 +204,218 @@ class _ProfilPageState extends State<ProfilPage> {
             const SizedBox(height: 20),
             _buildStatsRow(),
             const SizedBox(height: 24),
+            _buildActionMenu(),
+            const SizedBox(height: 24),
             _buildInfoCard(),
             _buildSchoolInfoCard(),
+            const SizedBox(height: 24),
+            _buildLogoutButton(),
             const SizedBox(height: 40),
           ],
         ),
       ),
+    );
+  }
+
+  // Menu aksi cepat sesuai mockup: Edit Profil, Ganti Password, Notifikasi.
+  Widget _buildActionMenu() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 4))],
+      ),
+      child: Column(
+        children: [
+          _actionTile(
+            Icons.edit_outlined,
+            'Edit Profil',
+            'Perbarui data akun Anda',
+            () {
+              if (widget.isEmbedded && widget.onNavigate != null) {
+                widget.onNavigate!(8); // Pengaturan
+              } else {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const PengaturanPage()));
+              }
+            },
+          ),
+          Divider(height: 1, color: AppColors.borderColor),
+          _actionTile(
+            Icons.lock_outline_rounded,
+            'Ganti Password',
+            'Ubah kata sandi akun',
+            () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const GantiPasswordPage()));
+            },
+          ),
+          Divider(height: 1, color: AppColors.borderColor),
+          // Toggle Mode Gelap — fungsional, tersimpan di SharedPreferences.
+          ListenableBuilder(
+            listenable: ThemeController.instance,
+            builder: (context, _) {
+              final dark = ThemeController.instance.isDark ||
+                  (ThemeController.instance.mode == ThemeMode.system && AppColors.isDark);
+              return _switchTile(
+                Icons.dark_mode_outlined,
+                'Mode Gelap',
+                'Tampilan gelap ala vibe coding',
+                dark,
+                (v) => ThemeController.instance.setDark(v),
+              );
+            },
+          ),
+          Divider(height: 1, color: AppColors.borderColor),
+          _actionTile(
+            Icons.notifications_none_rounded,
+            'Notifikasi',
+            'Atur pemberitahuan aplikasi',
+            () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Notifikasi aktif otomatis mengikuti sistem.')),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _switchTile(IconData icon, String title, String subtitle, bool value, ValueChanged<bool> onChanged) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: primaryTeal.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: primaryTeal),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: TextStyle(fontSize: 11.5, color: textMuted, fontWeight: FontWeight.w500)),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeThumbColor: Colors.white,
+            activeTrackColor: AppColors.brand,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _actionTile(IconData icon, String title, String subtitle, VoidCallback onTap) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: primaryTeal.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 20, color: primaryTeal),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: TextStyle(fontSize: 11.5, color: textMuted, fontWeight: FontWeight.w500)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: textMuted, size: 22),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Tombol Keluar Akun — sesuai mockup (merah, di bawah).
+  Widget _buildLogoutButton() {
+    return SizedBox(
+      width: double.infinity,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: _confirmLogout,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEF4444).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.3)),
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 20),
+                SizedBox(width: 10),
+                Text(
+                  'Keluar Akun',
+                  style: TextStyle(color: Color(0xFFEF4444), fontSize: 14.5, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmLogout() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Keluar Akun'),
+        content: const Text('Apakah Anda yakin ingin keluar dari akun ini?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Keluar', style: TextStyle(color: Color(0xFFEF4444))),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
+    PushNotificationService.logout();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('student_name');
+    await prefs.remove('student_nis');
+    await prefs.remove('student_class');
+    await prefs.remove('user_role');
+    await apiService.logout();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+      (route) => false,
     );
   }
 

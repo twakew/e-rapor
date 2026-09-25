@@ -32,10 +32,10 @@ class _DetailGuruPageState extends State<DetailGuruPage> with SingleTickerProvid
   // Saat dibuka standalone (mis. dari notifikasi), tetap opaque.
   Color get backgroundColor =>
       widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;
-  final Color textDark = AppColors.textDark;
-  final Color textSecondary = AppColors.textSecondary;
-  final Color textMuted = AppColors.textMuted;
-  final Color borderColor = AppColors.borderColor;
+  Color get textDark => AppColors.textDark;
+  Color get textSecondary => AppColors.textSecondary;
+  Color get textMuted => AppColors.textMuted;
+  Color get borderColor => AppColors.borderColor;
 
   @override
   void initState() {

@@ -33,16 +33,16 @@ class _DetailKelasPageState extends State<DetailKelasPage> {
   // Realtime Data from Student DB
   double _rataKehadiran = 0;
 
-  final Color primaryBlue = AppColors.infoBlue;
-  final Color darkNavy = AppColors.textDark;
+  Color get primaryBlue => AppColors.infoBlue;
+  Color get darkNavy => AppColors.textDark;
   // Transparan HANYA saat embedded di dashboard (agar aurora tembus).
   // Saat dibuka standalone (mis. dari notifikasi), tetap opaque.
   Color get backgroundColor =>
       widget.isEmbedded ? AppColors.pageSurface : AppColors.backgroundColor;
-  final Color textDark = AppColors.textDark;
-  final Color textSecondary = AppColors.textSecondary;
-  final Color textMuted = AppColors.textMuted;
-  final Color borderColor = AppColors.borderColor;
+  Color get textDark => AppColors.textDark;
+  Color get textSecondary => AppColors.textSecondary;
+  Color get textMuted => AppColors.textMuted;
+  Color get borderColor => AppColors.borderColor;
 
   @override
   void initState() {

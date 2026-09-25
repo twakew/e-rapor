@@ -50,15 +50,15 @@ class _DasbhorPageState extends State<DasbhorPage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   
   // --- Color Palette (Warm Monochrome) ---
-  final Color primaryDark = AppColors.isDark ? AppColors.brand : AppColors.primary;
-  final Color secondaryGray = AppColors.secondary;
-  final Color accentWarm = AppColors.accent;
-  final Color backgroundColor = AppColors.backgroundColor;
+  Color get primaryDark => AppColors.isDark ? AppColors.brand : AppColors.primary;
+  Color get secondaryGray => AppColors.secondary;
+  Color get accentWarm => AppColors.accent;
+  Color get backgroundColor => AppColors.backgroundColor;
   // Glass agar aurora di belakangnya tembus (getter supaya reaktif saat tema OS berubah).
   Color get sidebarBg => AppColors.glassBg;
-  final Color textDark = AppColors.textDark;
-  final Color textSecondary = AppColors.textSecondary;
-  final Color textMuted = AppColors.textMuted;
+  Color get textDark => AppColors.textDark;
+  Color get textSecondary => AppColors.textSecondary;
+  Color get textMuted => AppColors.textMuted;
   
   final apiService = ApiService();
   
@@ -1046,8 +1046,118 @@ class _DasbhorPageState extends State<DasbhorPage> {
           _buildStatisticsSection(isDesktop),
           const SizedBox(height: 24),
           _buildChartSection(isMobile),
+          const SizedBox(height: 24),
+          _buildMenuCepat(isMobile),
           const SizedBox(height: 40),
         ],
+      ),
+    );
+  }
+
+  // "Menu Cepat" — sesuai mockup: dua kartu aksi utama (E-Rapor & Absensi).
+  Widget _buildMenuCepat(bool isMobile) {
+    final items = <Map<String, dynamic>>[
+      {
+        'icon': Icons.description_rounded,
+        'label': 'E-Rapor',
+        'sub': 'Input & cetak nilai',
+        'index': _userRole == 'User' ? 13 : 3,
+        'color': AppColors.sky,
+      },
+      {
+        'icon': Icons.qr_code_scanner_rounded,
+        'label': 'Absensi',
+        'sub': 'Scan QR Code',
+        'index': 5,
+        'color': AppColors.brand,
+      },
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 14),
+          child: Text(
+            'Menu Cepat',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: textDark,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            for (int i = 0; i < items.length; i++) ...[
+              Expanded(child: _buildQuickTile(items[i], isMobile)),
+              if (i != items.length - 1) const SizedBox(width: 14),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQuickTile(Map<String, dynamic> item, bool isMobile) {
+    final Color accent = item['color'] as Color;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: InkWell(
+        onTap: () => _handleRestrictedAccess(item['label'] as String, item['index'] as int),
+        borderRadius: BorderRadius.circular(AppColors.bentoRadius),
+        child: GlassCard(
+          padding: EdgeInsets.all(isMobile ? 16 : 20),
+          borderRadius: AppColors.bentoRadius,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [accent, accent.withValues(alpha: 0.7)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: accent.withValues(alpha: 0.35),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Icon(item['icon'] as IconData, color: Colors.white, size: 20),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                item['label'] as String,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: textDark,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                item['sub'] as String,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1575,12 +1685,12 @@ class _DasbhorPageState extends State<DasbhorPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _bottomNavItem(Icons.home_rounded, 'Home', 0),
+              _bottomNavItem(Icons.home_rounded, 'Beranda', 0),
               _bottomNavItem(Icons.people_rounded, 'Siswa', 1),
               const SizedBox(width: 60), // Space for the standout Menu button
               if (_userRole == 'User') _bottomNavItem(Icons.fact_check_rounded, 'Absen', 5),
-              if (_userRole != 'User') _bottomNavItem(Icons.edit_note_rounded, 'Nilai', 3),
-              _bottomNavItem(Icons.camera_alt_rounded, 'Dok', 4),
+              if (_userRole != 'User') _bottomNavItem(Icons.edit_note_rounded, 'Rapot', 3),
+              _bottomNavItem(Icons.person_rounded, 'Profil', 9),
             ],
           ),
           Positioned(

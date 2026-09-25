@@ -42,7 +42,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
   // Halaman ini selalu dirender di dalam AuroraBackground dashboard —
   // transparan di dark mode agar aurora tembus.
-  final Color bgColor = AppColors.pageSurface;
+  Color get bgColor => AppColors.pageSurface;
 
   @override
   void initState() {
