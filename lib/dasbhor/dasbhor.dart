@@ -1418,17 +1418,43 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 barTouchData: BarTouchData(
                   enabled: true,
                   touchTooltipData: BarTouchTooltipData(
-                    getTooltipColor: (_) => AppColors.textDark,
-                    tooltipRoundedRadius: 8,
-                    tooltipPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    // Latar tooltip HARUS gelap solid di KEDUA mode: sebelumnya
+                    // memakai AppColors.textDark (=putih terang di mode gelap)
+                    // sehingga angka putih di atas putih -> tak terlihat.
+                    getTooltipColor: (_) => const Color(0xFF0B1220),
+                    tooltipRoundedRadius: 12,
+                    tooltipPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                    tooltipMargin: 10,
+                    tooltipBorder: BorderSide(color: AppColors.brand.withValues(alpha: 0.55), width: 1.2),
+                    fitInsideHorizontally: true,
+                    fitInsideVertically: true,
                     getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                      const labels = ['Siswa', 'Guru', 'Kelas', 'Dok'];
+                      final idx = group.x.toInt();
+                      final label = (idx >= 0 && idx < labels.length) ? labels[idx] : '';
                       return BarTooltipItem(
-                        rod.toY.round().toString(),
-                        const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12,
-                        ),
+                        '',
+                        const TextStyle(),
+                        children: [
+                          TextSpan(
+                            text: '$label\n',
+                            style: TextStyle(
+                              color: AppColors.sky,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 11,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                          TextSpan(
+                            text: rod.toY.round().toString(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 20,
+                              height: 1.1,
+                            ),
+                          ),
+                        ],
                       );
                     },
                   ),
