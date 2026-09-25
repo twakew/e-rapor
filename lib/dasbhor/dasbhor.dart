@@ -19,6 +19,7 @@ import '../dataguru/data_guru.dart';
 import '../dokumentasi/dokumentasi_page.dart';
 import '../absensi/absensi_page.dart';
 import '../absensi/qr_absensi_page.dart';
+import '../pengumuman/pengumuman_page.dart';
 import '../penilaian/penilaian_page.dart';
 import '../penilaian/input_nilai_page.dart';
 import '../erapor/download_pdf_page.dart';
@@ -84,6 +85,9 @@ class _DasbhorPageState extends State<DasbhorPage> {
   List<dynamic>? _activeAssessments;
   int? _activeSemester;
   bool _isSidebarCollapsed = false;
+  List<Map<String, dynamic>> _announcements = [];
+  bool _loadingAnnouncements = true;
+  int _announcementBaru = 0;
   
   DateTime? _lastQuitTime;
   String _userDisplayName = '';
@@ -99,6 +103,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
     _userRole = widget.initialRole ?? 'User';
     _fetchStats();
     _fetchSchoolInfo(); 
+    _fetchAnnouncements();
     _setupProfileListener();
     
     // Poll data every 30 seconds instead of realtime streams
@@ -181,6 +186,37 @@ class _DasbhorPageState extends State<DasbhorPage> {
       } catch (e) {
         debugPrint('Student error: $e');
       }
+    }
+  }
+
+  Future<void> _fetchAnnouncements() async {
+    try {
+      final rows = await apiService.getTable('announcements');
+      final list = List<Map<String, dynamic>>.from(rows);
+      list.sort((a, b) {
+        final pa = (a['is_pinned'] == true) ? 1 : 0;
+        final pb = (b['is_pinned'] == true) ? 1 : 0;
+        if (pa != pb) return pb - pa;
+        final da = DateTime.tryParse(a['created_at']?.toString() ?? '') ?? DateTime(2000);
+        final db = DateTime.tryParse(b['created_at']?.toString() ?? '') ?? DateTime(2000);
+        return db.compareTo(da);
+      });
+      final now = DateTime.now();
+      final baru = list.where((e) {
+        final dt = DateTime.tryParse(e['created_at']?.toString() ?? '');
+        if (dt == null) return false;
+        return now.difference(dt.toLocal()).inDays < 3;
+      }).length;
+      if (mounted) {
+        setState(() {
+          _announcements = list;
+          _announcementBaru = baru;
+          _loadingAnnouncements = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Announcements error: $e');
+      if (mounted) setState(() => _loadingAnnouncements = false);
     }
   }
 
@@ -391,7 +427,37 @@ class _DasbhorPageState extends State<DasbhorPage> {
 
   Widget _topBarNotificationIcon() {
     bool isMobile = MediaQuery.of(context).size.width < 600;
-    return Icon(Icons.notifications_none_rounded, color: textSecondary, size: isMobile ? 22 : 24);
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: () => _handleRestrictedAccess('Pengumuman', 30),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Icon(Icons.notifications_none_rounded, color: textSecondary, size: isMobile ? 22 : 24),
+            if (_announcementBaru > 0)
+              Positioned(
+                top: -3,
+                right: -3,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  constraints: const BoxConstraints(minWidth: 15, minHeight: 15),
+                  decoration: BoxDecoration(
+                    gradient: AppColors.brandGradient,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.glassBg, width: 1.2),
+                  ),
+                  child: Text(
+                    '$_announcementBaru',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w900, height: 1.0),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildUserSection(String name) {
@@ -751,6 +817,15 @@ class _DasbhorPageState extends State<DasbhorPage> {
         return AbsensiPage(userRole: _userRole, studentNis: widget.studentNis, studentClass: widget.studentClass, isEmbedded: true);
       case 29:
         return const QrAbsensiPage(isEmbedded: true);
+      case 30:
+        return PengumumanPage(
+          userRole: _userRole,
+          isEmbedded: true,
+          onNavigate: (index) => setState(() {
+            _selectedIndex = index;
+            if (index == 0) _fetchAnnouncements();
+          }),
+        );
       case 6:
         return AngkatanPage(
           studentNis: widget.studentNis,
@@ -943,6 +1018,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
       {'icon': Icons.school_rounded, 'label': 'Data Angkatan', 'index': 6, 'color': AppColors.paleYellow},
       {'icon': Icons.collections_rounded, 'label': 'Dokumentasi', 'index': 4, 'color': AppColors.paleRed},
       {'icon': Icons.account_balance_rounded, 'label': 'Profil Sekolah', 'index': 7, 'color': AppColors.accent},
+      {'icon': Icons.campaign_rounded, 'label': 'Pengumuman', 'index': 30, 'color': AppColors.paleBlue},
       {'icon': Icons.settings_rounded, 'label': 'Pengaturan', 'index': 8, 'color': AppColors.accent},
     ];
 
@@ -1051,8 +1127,125 @@ class _DasbhorPageState extends State<DasbhorPage> {
           _buildChartSection(isMobile),
           const SizedBox(height: 24),
           _buildMenuCepat(isMobile),
+          const SizedBox(height: 24),
+          _buildPengumumanSection(isMobile),
           const SizedBox(height: 40),
         ],
+      ),
+    );
+  }
+
+  // Section Pengumuman di beranda — 3 terbaru + tombol "Lihat Semua".
+  Widget _buildPengumumanSection(bool isMobile) {
+    final items = _announcements.take(3).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Pengumuman',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textDark, letterSpacing: -0.3),
+            ),
+            if (_announcementBaru > 0) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  gradient: AppColors.brandGradient,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text('$_announcementBaru BARU',
+                    style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: 0.3)),
+              ),
+            ],
+            const Spacer(),
+            TextButton(
+              onPressed: () => _handleRestrictedAccess('Pengumuman', 30),
+              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), visualDensity: VisualDensity.compact),
+              child: Text('Lihat Semua',
+                  style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w800, fontSize: 12.5)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (_loadingAnnouncements)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: AppColors.brand, strokeWidth: 2))),
+          )
+        else if (items.isEmpty)
+          GlassCard(
+            padding: const EdgeInsets.all(20),
+            borderRadius: AppColors.bentoRadius,
+            child: Row(
+              children: [
+                Icon(Icons.campaign_outlined, color: textMuted, size: 22),
+                const SizedBox(width: 12),
+                Expanded(child: Text('Belum ada pengumuman.', style: TextStyle(color: textSecondary, fontSize: 13))),
+              ],
+            ),
+          )
+        else
+          ...items.map(_buildAnnouncementTile),
+      ],
+    );
+  }
+
+  Widget _buildAnnouncementTile(Map<String, dynamic> item) {
+    final cat = item['category']?.toString() ?? 'Info';
+    final Color catColor = cat == 'Penting'
+        ? const Color(0xFFEF4444)
+        : (cat == 'Akademik'
+            ? AppColors.sky
+            : (cat == 'Kegiatan' ? const Color(0xFFF472B6) : (cat == 'Info' ? const Color(0xFFFBBF24) : AppColors.brand)));
+    final IconData catIcon = cat == 'Penting'
+        ? Icons.priority_high_rounded
+        : (cat == 'Akademik'
+            ? Icons.school_rounded
+            : (cat == 'Kegiatan' ? Icons.celebration_rounded : (cat == 'Info' ? Icons.info_outline_rounded : Icons.campaign_rounded)));
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: InkWell(
+        onTap: () => _handleRestrictedAccess('Pengumuman', 30),
+        borderRadius: BorderRadius.circular(AppColors.bentoRadius),
+        child: GlassCard(
+          padding: const EdgeInsets.all(14),
+          borderRadius: AppColors.bentoRadius,
+          margin: const EdgeInsets.only(bottom: AppColors.bentoGap),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(color: catColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(11)),
+                child: Icon(catIcon, color: catColor, size: 18),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(item['title']?.toString() ?? '-',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: textDark, letterSpacing: -0.2)),
+                    const SizedBox(height: 4),
+                    Text(
+                      item['body']?.toString() ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, height: 1.4, color: textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              if (item['is_pinned'] == true)
+                Padding(padding: const EdgeInsets.only(left: 6), child: Icon(Icons.push_pin_rounded, size: 15, color: AppColors.brand)),
+            ],
+          ),
+        ),
       ),
     );
   }

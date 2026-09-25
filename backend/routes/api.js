@@ -5,7 +5,7 @@ const { verifyToken } = require('../middleware/auth');
 const lockout = require('../lockout');
 
 // Tabel yang boleh diakses lewat API generik (satu sumber kebenaran).
-const ALLOWED_TABLES = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'batches'];
+const ALLOWED_TABLES = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'batches', 'announcements'];
 
 // Apply JWT authentication middleware to all API routes
 router.use(verifyToken);
@@ -79,7 +79,7 @@ router.use((req, res, next) => {
   // (school_data, teachers, documentation). Dilarang menulis apa pun dan
   // dilarang menyentuh students/assessments/attendance/profiles.
   if (req.tokenRole === 'User') {
-    const studentReadable = ['school_data', 'teachers', 'documentation'];
+    const studentReadable = ['school_data', 'teachers', 'documentation', 'announcements'];
     if (!isRpc && (isWrite || !studentReadable.includes(tableSeg))) {
       return res.status(403).json({ error: 'Akses ditolak untuk akun siswa' });
     }
