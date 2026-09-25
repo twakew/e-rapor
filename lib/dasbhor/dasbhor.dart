@@ -1122,8 +1122,6 @@ class _DasbhorPageState extends State<DasbhorPage> {
         children: [
           _buildHeroSection(name, isDesktop),
           const SizedBox(height: 24),
-          _buildStatisticsSection(isDesktop),
-          const SizedBox(height: 24),
           _buildChartSection(isMobile),
           const SizedBox(height: 24),
           _buildMenuCepat(isMobile),
@@ -1358,111 +1356,6 @@ class _DasbhorPageState extends State<DasbhorPage> {
     );
   }
 
-  Widget _buildStatisticsSection(bool isDesktop) {
-    bool isMobile = MediaQuery.of(context).size.width < 600;
-
-    // Kartu "Total Siswa Aktif" DIHAPUS (permintaan user): angkanya sudah
-    // terwakili di kartu "Ringkasan Data", jadi tidak perlu kartu besar terpisah.
-    final cards = <Widget>[
-      _buildStatCard(Icons.badge_outlined, 'Total Guru', _totalGuru,
-          onTap: () => _handleRestrictedAccess('Data Guru', 28)),
-      _buildStatCard(Icons.meeting_room_outlined, 'Total Kelas', _totalKelas,
-          onTap: () => _handleRestrictedAccess('Data Kelas', 12)),
-      _buildStatCard(Icons.collections_outlined, 'Dokumentasi', _totalDokumentasi,
-          onTap: () => _handleRestrictedAccess('Dokumentasi', 4)),
-    ];
-
-    // Mobile: satu kolom.
-    if (isMobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (int i = 0; i < cards.length; i++) ...[
-            cards[i],
-            if (i != cards.length - 1) const SizedBox(height: AppColors.bentoGap),
-          ],
-        ],
-      );
-    }
-
-    // Desktop/tablet: tiga kartu KPI sejajar (tinggi sama).
-    // IntrinsicHeight WAJIB di sini: Row berada di dalam SingleChildScrollView
-    // (tinggi tak terbatas), jadi CrossAxisAlignment.stretch butuh tinggi
-    // terbatas dulu — kalau tidak, layout gagal dan area konten jadi kosong.
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (int i = 0; i < cards.length; i++) ...[
-            Expanded(child: cards[i]),
-            if (i != cards.length - 1) const SizedBox(width: AppColors.bentoGap),
-          ],
-        ],
-      ),
-    );
-  }
-
-  // Kartu KPI kecil: ikon NETRAL (warna hanya untuk status), angka + label.
-  Widget _buildStatCard(IconData icon, String label, int value, {required VoidCallback onTap}) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppColors.bentoRadius),
-        child: GlassCard(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          borderRadius: AppColors.bentoRadius,
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.iconTileBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: AppColors.iconTileFg, size: 20),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '$value',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: isSmallScreen ? 20 : 22,
-                        fontWeight: FontWeight.w700,
-                        color: textDark,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: textSecondary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  bool get isSmallScreen => MediaQuery.of(context).size.width < 600;
-
-
   Widget _buildChartSection(bool isMobile) {
     double maxVal = [
       _totalSiswa.toDouble(), 
@@ -1643,18 +1536,6 @@ class _DasbhorPageState extends State<DasbhorPage> {
                     ],
                   ),
                 ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: isDesktop ? -48 : (isMobile ? -36 : -42),
-            right: isDesktop ? -30 : (isMobile ? -50 : -40),
-            child: Opacity(
-              opacity: 0.15,
-              child: Image.asset(
-                'assets/tk-it.png',
-                height: isDesktop ? 280 : (isMobile ? 180 : 240),
-                fit: BoxFit.contain,
               ),
             ),
           ),
