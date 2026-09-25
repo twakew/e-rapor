@@ -1310,21 +1310,10 @@ class _DasbhorPageState extends State<DasbhorPage> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [accent, accent.withValues(alpha: 0.7)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: accent.withValues(alpha: AppColors.isDark ? 0.16 : 0.12),
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: accent.withValues(alpha: 0.35),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
-                child: Icon(item['icon'] as IconData, color: Colors.white, size: 20),
+                child: Icon(item['icon'] as IconData, color: accent, size: 20),
               ),
               const SizedBox(height: 14),
               Text(
@@ -1512,13 +1501,10 @@ class _DasbhorPageState extends State<DasbhorPage> {
       barRods: [
         BarChartRodData(
           toY: y,
-          gradient: const LinearGradient(
-            begin: Alignment.bottomCenter,
-            end: Alignment.topCenter,
-            colors: [AppColors.brand, AppColors.sky],
-          ),
+          // Satu hue saja (brand) — gradasi dua-warna biru→ungu terlalu "neon".
+          color: AppColors.brand,
           width: 24,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(6),
           backDrawRodData: BackgroundBarChartRodData(
             show: true,
             toY: maxVal + (maxVal * 0.2),
@@ -1706,24 +1692,18 @@ class _DasbhorPageState extends State<DasbhorPage> {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              // Sesuai mockup: tombol tengah SELALU gradient + glow,
-              // bukan hanya saat aktif — ini anchor visual utama bottom nav.
+              // Tombol tengah: gradient aksen, TANPA glow neon tebal.
               gradient: AppColors.brandGradient,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.22),
-                width: 1.5,
+                color: Colors.white.withValues(alpha: 0.16),
+                width: 1.2,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.sky.withValues(alpha: 0.45),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-                BoxShadow(
-                  color: AppColors.brand.withValues(alpha: 0.35),
-                  blurRadius: 30,
-                  offset: const Offset(0, 12),
+                  color: AppColors.brand.withValues(alpha: AppColors.isDark ? 0.16 : 0.22),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),

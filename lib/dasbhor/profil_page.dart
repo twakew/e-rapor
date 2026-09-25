@@ -444,11 +444,9 @@ class _ProfilPageState extends State<ProfilPage> {
                 width: double.infinity,
                 decoration: BoxDecoration(
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [AppColors.brand, AppColors.brandDark, AppColors.brand.withValues(alpha: 0.8)],
-                  ),
+                  // Solid netral + sedikit aksen brand: tenang, bukan gradasi
+                  // tiga-warna yang terlihat "murahan".
+                  color: AppColors.isDark ? AppColors.brandSoft : AppColors.brand,
                 ),
                 child: Stack(
                   children: [

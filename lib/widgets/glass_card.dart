@@ -150,37 +150,29 @@ class AuroraBackground extends StatelessWidget {
             child: IgnorePointer(
               child: Stack(
                 children: [
-                  // Glow pekat di atas layar (meniru mockup: cahaya biru dari header).
+                  // Glow HALUS di atas layar — satu hue biru, alpha rendah.
                   Positioned(
                     top: 0,
                     left: 0,
                     right: 0,
-                    height: compact ? 320 : 420,
+                    height: compact ? 260 : 340,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: AppColors.headerGlowGradient,
                       ),
                     ),
                   ),
+                  // Hanya DUA blob cahaya samar (bukan empat) — cukup untuk
+                  // memberi kedalaman tanpa membuat layar jadi biru-ungu.
                   Positioned(
-                    top: compact ? -80 : -120,
-                    right: -70,
-                    child: _blob(compact ? 300 : 420, AppColors.auroraSky),
+                    top: compact ? -140 : -180,
+                    right: -110,
+                    child: _blob(compact ? 320 : 440, AppColors.auroraSky),
                   ),
                   Positioned(
-                    top: compact ? 180 : 260,
-                    left: -100,
-                    child: _blob(compact ? 280 : 400, AppColors.auroraIndigo),
-                  ),
-                  Positioned(
-                    top: compact ? 460 : 620,
-                    right: -90,
-                    child: _blob(compact ? 260 : 380, AppColors.auroraSky),
-                  ),
-                  Positioned(
-                    bottom: compact ? -100 : -160,
-                    left: -80,
-                    child: _blob(compact ? 280 : 400, AppColors.auroraIndigo),
+                    bottom: compact ? -160 : -220,
+                    left: -130,
+                    child: _blob(compact ? 320 : 440, AppColors.auroraIndigo),
                   ),
                 ],
               ),
