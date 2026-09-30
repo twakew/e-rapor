@@ -63,6 +63,13 @@ class _PanduanPageState extends State<PanduanPage> {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final bool isMobile = screenWidth < 600;
+    // Ruang bawah ekstra supaya kartu terakhir tidak tertutup bottom nav
+    // (nav bar + tombol Menu tengah yang menonjol). Nilai cukup besar karena
+    // halaman ini dirender DI DALAM dashboard yang punya nav bar melayang.
+    final double bottomPad = isMobile ? 220 : 80;
+
     return Scaffold(
       backgroundColor: bgLight,
       body: Column(
@@ -70,7 +77,7 @@ class _PanduanPageState extends State<PanduanPage> {
           _buildHeaderBar(),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+              padding: EdgeInsets.fromLTRB(isMobile ? 16 : 40, 24, isMobile ? 16 : 40, bottomPad),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -88,8 +95,9 @@ class _PanduanPageState extends State<PanduanPage> {
   }
 
   Widget _buildHeaderBar() {
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
     return Container(
-      padding: const EdgeInsets.fromLTRB(40, 48, 40, 24),
+      padding: EdgeInsets.fromLTRB(isMobile ? 16 : 40, isMobile ? 20 : 48, isMobile ? 16 : 40, 24),
       color: AppColors.cardWhite,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,7 +105,7 @@ class _PanduanPageState extends State<PanduanPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Pusat Panduan', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: darkNavy)),
+              Flexible(child: Text('Pusat Panduan', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: darkNavy))),
               Icon(Icons.help_outline_rounded, color: primaryBlue),
             ],
           ),
@@ -161,7 +169,7 @@ class _PanduanPageState extends State<PanduanPage> {
 
   Widget _buildPanduanCard(Map<String, dynamic> item) {
     return Container(
-      padding: const EdgeInsets.all(28),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(20),
@@ -201,6 +209,7 @@ class _PanduanPageState extends State<PanduanPage> {
   }
 
   void _showDetailPanduan(Map<String, dynamic> item) {
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -211,7 +220,7 @@ class _PanduanPageState extends State<PanduanPage> {
           color: AppColors.cardWhite,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
-        padding: const EdgeInsets.all(40),
+        padding: EdgeInsets.all(isMobile ? 20 : 40),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
