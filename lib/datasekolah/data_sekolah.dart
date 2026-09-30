@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/realtime_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'edit_sekolah.dart';
@@ -42,9 +43,12 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
     _fetchData(); // Gabungan Initial & Setup Realtime
   }
 
+  StreamSubscription<RealtimeEvent>? _rtSub;
+
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _rtSub?.cancel();
     super.dispose();
   }
 
@@ -81,7 +85,13 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
 
   void _setupRealtime() {
     _refreshTimer?.cancel();
-    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) => _fetchData());
+    // Realtime (SSE): muat ulang profil sekolah begitu ada perubahan.
+    _rtSub?.cancel();
+    _rtSub = RealtimeService.instance.events.listen((ev) {
+      if (mounted && ev.touches(['school_data'])) _fetchData();
+    });
+    // Fallback: polling jarang (60s) kalau SSE sempat terputus.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _fetchData());
   }
 
   Future<void> _launchUrl(String? urlString) async {

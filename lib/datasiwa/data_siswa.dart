@@ -251,7 +251,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
       children: [
         Row(
           children: [
-            Text('Data Siswa', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: textDark)),
+            Flexible(child: Text('Data Siswa', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: textDark))),
             const SizedBox(width: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

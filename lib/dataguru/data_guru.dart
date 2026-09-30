@@ -237,7 +237,7 @@ class _DataGuruPageState extends State<DataGuruPage> {
       children: [
         Row(
           children: [
-            Text('Data Guru', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: textDark)),
+            Flexible(child: Text('Data Guru', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: textDark))),
             const SizedBox(width: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

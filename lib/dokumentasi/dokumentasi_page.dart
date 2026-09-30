@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/realtime_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
 import '../utils/media_helper.dart';
@@ -47,14 +48,22 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _rtSub?.cancel();
     super.dispose();
   }
+
+  StreamSubscription<RealtimeEvent>? _rtSub;
 
   void _setupRealtime() {
     setState(() => _isLoading = true);
     _fetchDokumentasi();
+    // Realtime (SSE): muat ulang dokumentasi begitu ada perubahan di server.
+    _rtSub = RealtimeService.instance.events.listen((ev) {
+      if (mounted && ev.touches(['documentation'])) _fetchDokumentasi();
+    });
+    // Fallback: polling jarang (60s) kalau SSE sempat terputus.
     _refreshTimer?.cancel();
-    _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) => _fetchDokumentasi());
+    _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _fetchDokumentasi());
   }
 
   Future<void> _fetchUserRole() async {

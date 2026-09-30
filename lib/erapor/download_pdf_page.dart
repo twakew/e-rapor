@@ -295,20 +295,25 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           _isSelectionMode
-              ? Text('${_selectedIds.length} Terpilih', style: TextStyle(color: primaryTeal, fontWeight: FontWeight.bold, fontSize: 24))
-              : Row(
-                  children: [
-                    Text('Download Nilai', style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.bold, fontSize: 24)),
-                    const SizedBox(width: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: AppColors.paleBlue,
-                        borderRadius: BorderRadius.circular(999),
+              ? Flexible(child: Text('${_selectedIds.length} Terpilih', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: primaryTeal, fontWeight: FontWeight.bold, fontSize: 20)))
+              : Flexible(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text('Download Nilai', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.bold, fontSize: 20)),
                       ),
-                      child: Text('${studentIds.length} siswa', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.paleBlueText)),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.paleBlue,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text('${studentIds.length} siswa', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.paleBlueText)),
+                      ),
+                    ],
+                  ),
                 ),
           if (_isSelectionMode)
             IconButton(

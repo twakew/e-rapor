@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import '../services/api_service.dart';
+import '../services/realtime_service.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:pdf/pdf.dart';
@@ -85,15 +86,24 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _rtSub?.cancel();
     _tabController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
+  StreamSubscription<RealtimeEvent>? _rtSub;
+
   void _setupRealtime() {
     if (widget.userRole == 'User') return;
-    // Polling every 15 seconds instead of Supabase realtime
-    _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+    // Realtime (SSE): muat ulang absensi begitu ada perubahan data.
+    _rtSub = RealtimeService.instance.events.listen((ev) {
+      if (mounted && ev.touches(['attendance', 'students'])) {
+        _refreshAllData(showLoading: false);
+      }
+    });
+    // Fallback: polling jarang (60s) kalau SSE sempat terputus.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) {
       _refreshAllData(showLoading: false);
     });
   }
