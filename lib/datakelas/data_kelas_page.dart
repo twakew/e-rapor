@@ -153,20 +153,25 @@ class _DataKelasPageState extends State<DataKelasPage> {
         String scClass = superClean(className);
         String scBatch = superClean(batchName);
 
-        // Cari Wali Kelas (Logika Paling Akurat: Match Kelas & Angkatan Saja)
-        List<dynamic> matchingTeachers = [];
-        final List allT = teachersData;
-        
-        matchingTeachers = allT.where((t) {
+        // Cari Wali Kelas.
+        // Prioritas 1: match Kelas + Nama Kelas (rombel) + Angkatan (paling akurat).
+        // Prioritas 2 (fallback): Kelas + Angkatan saja — kalau guru belum
+        //   diisi rombel-nya, supaya wali tetap ketemu.
+        String scRombel = superClean(rombelName);
+        List<dynamic> matchingTeachers = teachersData.where((t) {
           if (t['wali_kelas'] == null) return false;
-          
-          String tw = superClean(t['wali_kelas']);
-          String tb = superClean(t['angkatan_wali']);
-
-          // Syarat Mutlak: Cukup Kelas & Angkatan yang sama
-          // Kita abaikan Rombel di sini supaya semua Wali/Pendamping di kelas tsb muncul
-          return (tw == scClass && tb == scBatch);
+          return superClean(t['wali_kelas']) == scClass &&
+                 superClean(t['angkatan_wali']) == scBatch &&
+                 scRombel.isNotEmpty &&
+                 superClean(t['rombel_wali']) == scRombel;
         }).toList();
+        if (matchingTeachers.isEmpty) {
+          matchingTeachers = teachersData.where((t) {
+            if (t['wali_kelas'] == null) return false;
+            return superClean(t['wali_kelas']) == scClass &&
+                   superClean(t['angkatan_wali']) == scBatch;
+          }).toList();
+        }
 
         // Hilangkan duplikat ID jika ada
         final uniqueIds = <dynamic>{};

@@ -10,6 +10,7 @@ import '../pengaturan/pengaturan_page.dart';
 import '../pengaturan/ganti_password_page.dart';
 import '../login&register/loginpath.dart';
 import '../utils/push_notification_service.dart';
+import '../dokumentasi/panduan_page.dart';
 
 class ProfilPage extends StatefulWidget {
   final String? userRole;
@@ -249,6 +250,19 @@ class _ProfilPageState extends State<ProfilPage> {
             'Ubah kata sandi akun',
             () {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const GantiPasswordPage()));
+            },
+          ),
+          Divider(height: 1, color: AppColors.borderColor),
+          _actionTile(
+            Icons.menu_book_rounded,
+            'Pusat Panduan',
+            'Bantuan penggunaan aplikasi',
+            () {
+              if (widget.isEmbedded && widget.onNavigate != null) {
+                widget.onNavigate!(31);
+              } else {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const PanduanPage()));
+              }
             },
           ),
           Divider(height: 1, color: AppColors.borderColor),

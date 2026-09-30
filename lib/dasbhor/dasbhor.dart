@@ -21,6 +21,7 @@ import '../dokumentasi/dokumentasi_page.dart';
 import '../absensi/absensi_page.dart';
 import '../absensi/qr_absensi_page.dart';
 import '../pengumuman/pengumuman_page.dart';
+import '../dokumentasi/panduan_page.dart';
 import '../penilaian/penilaian_page.dart';
 import '../penilaian/input_nilai_page.dart';
 import '../erapor/download_pdf_page.dart';
@@ -832,6 +833,10 @@ class _DasbhorPageState extends State<DasbhorPage> {
         return AbsensiPage(userRole: _userRole, studentNis: widget.studentNis, studentClass: widget.studentClass, isEmbedded: true);
       case 29:
         return const QrAbsensiPage(isEmbedded: true);
+      case 31:
+        return PanduanPage(
+          onNavigate: (index) => setState(() => _selectedIndex = index),
+        );
       case 30:
         return PengumumanPage(
           userRole: _userRole,
@@ -1034,6 +1039,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
       {'icon': Icons.collections_rounded, 'label': 'Dokumentasi', 'index': 4, 'color': AppColors.paleRed},
       {'icon': Icons.account_balance_rounded, 'label': 'Profil Sekolah', 'index': 7, 'color': AppColors.accent},
       {'icon': Icons.campaign_rounded, 'label': 'Pengumuman', 'index': 30, 'color': AppColors.paleBlue},
+      {'icon': Icons.menu_book_rounded, 'label': 'Pusat Panduan', 'index': 31, 'color': AppColors.paleYellow},
       {'icon': Icons.settings_rounded, 'label': 'Pengaturan', 'index': 8, 'color': AppColors.accent},
     ];
 
