@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/realtime_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'detail_kelas_page.dart';
+import 'tambah_kelas.dart';
 import '../dataguru/detail_guru.dart';
+import '../utils/notification_helper.dart';
 
 class DataKelasPage extends StatefulWidget {
   final String? studentNis;
@@ -31,6 +34,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
 
   final apiService = ApiService();
   Timer? _refreshTimer;
+  StreamSubscription<RealtimeEvent>? _rtSub;
   bool _loading = true;
 
   bool get _isMobile => MediaQuery.of(context).size.width < 900;
@@ -60,13 +64,19 @@ class _DataKelasPageState extends State<DataKelasPage> {
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _rtSub?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   void _initRealtime() {
     _fetchData();
-    _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) => _fetchData());
+    // Realtime (SSE): muat ulang data kelas begitu ada perubahan di server.
+    _rtSub = RealtimeService.instance.events.listen((ev) {
+      if (mounted && ev.touches(['classes', 'students', 'teachers'])) _fetchData();
+    });
+    // Fallback: polling jarang (60s) kalau SSE sempat terputus.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _fetchData());
   }
 
   Future<void> _fetchData() async {
@@ -94,6 +104,14 @@ class _DataKelasPageState extends State<DataKelasPage> {
         debugPrint('Fetched ${teachersData.length} teachers for matching');
       } catch (e) {
         debugPrint('Teachers fetch failed: $e');
+      }
+
+      // 2b. Ambil tabel classes (sumber id kelas) untuk edit/hapus.
+      List<dynamic> classesData = [];
+      try {
+        classesData = await apiService.getTable('classes');
+      } catch (e) {
+        debugPrint('Classes fetch failed: $e');
       }
 
       if (!mounted) return;
@@ -166,7 +184,21 @@ class _DataKelasPageState extends State<DataKelasPage> {
         bool allLulus = students.isNotEmpty && students.every((s) => s['status']?.toString().toLowerCase() == 'lulus');
         String displayStatus = allLulus ? 'Lulus' : 'Aktif';
 
+        // Cari id kelas di tabel `classes` (untuk tombol Edit/Hapus).
+        // Cocokkan nama+rombel+angkatan dengan toleransi (abaikan spasi/kapital).
+        String? classId;
+        for (final c in classesData) {
+          final cn = superClean(c['name'] ?? c['class']);
+          final cr = superClean(c['rombel']);
+          final cb = superClean(c['batch']);
+          if (cn == scClass && cr == superClean(rombelName) && cb == scBatch) {
+            classId = c['id']?.toString();
+            break;
+          }
+        }
+
         processedData.add({
+          'id': classId,
           'no': idx++,
           'tingkat': _deriveTingkat(className),
           'kelas': className,
@@ -184,6 +216,52 @@ class _DataKelasPageState extends State<DataKelasPage> {
 
       // Urutkan biar rapi
       processedData.sort((a, b) => a['kelas'].compareTo(b['kelas']));
+
+      // Tambahkan kelas dari tabel `classes` yang BELUM punya siswa, supaya
+      // kelas yang baru dibuat (via Tambah Kelas) tetap tampil di daftar.
+      final Set<String> existingKeys = processedData
+          .map((e) => "${superClean(e['kelas'])}|${superClean(e['rombel'])}|${superClean(e['angkatan'])}")
+          .toSet();
+      for (final c in classesData) {
+        final cn = (c['name'] ?? c['class'] ?? '').toString().trim();
+        if (cn.isEmpty) continue;
+        final cr = (c['rombel'] ?? '').toString().trim();
+        final cb = (c['batch'] ?? '').toString().trim();
+        final key = "${superClean(cn)}|${superClean(cr)}|${superClean(cb)}";
+        if (existingKeys.contains(key)) continue; // sudah ada dari grouping siswa
+        existingKeys.add(key);
+
+        final scClass2 = superClean(cn);
+        final scBatch2 = superClean(cb);
+        List<dynamic> matchingTeachers2 = teachersData.where((t) {
+          if (t['wali_kelas'] == null) return false;
+          return superClean(t['wali_kelas']) == scClass2 && superClean(t['angkatan_wali']) == scBatch2;
+        }).toList();
+        final uniqueIds2 = <dynamic>{};
+        matchingTeachers2 = matchingTeachers2.where((t) => uniqueIds2.add(t['id'])).toList();
+
+        processedData.add({
+          'id': c['id']?.toString(),
+          'no': idx++,
+          'tingkat': _deriveTingkat(cn),
+          'kelas': cn,
+          'rombel': cr.isEmpty ? '-' : cr,
+          'angkatan': cb.isEmpty ? '-' : cb,
+          'wali': matchingTeachers2.isEmpty ? '-' : matchingTeachers2.map((t) => t['name']).join(' & '),
+          'wali_list': matchingTeachers2,
+          'role': matchingTeachers2.isEmpty ? 'Guru Kelas' : matchingTeachers2.first['role'],
+          'siswa': 0,
+          'laki': 0,
+          'perempuan': 0,
+          'status': 'Aktif',
+        });
+      }
+
+      processedData.sort((a, b) {
+        final c = a['kelas'].toString().compareTo(b['kelas'].toString());
+        if (c != 0) return c;
+        return a['rombel'].toString().compareTo(b['rombel'].toString());
+      });
 
       setState(() {
         _allData = processedData;
@@ -253,6 +331,15 @@ class _DataKelasPageState extends State<DataKelasPage> {
     }
   }
 
+  /// Buka form tambah/edit kelas. Setelah tersimpan, daftar dimuat ulang.
+  Future<void> _openTambahKelas([Map<String, dynamic>? classData]) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => TambahKelasPage(classData: classData)),
+    );
+    if (result == true && mounted) _fetchData();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -285,6 +372,24 @@ class _DataKelasPageState extends State<DataKelasPage> {
                   ),
                 ],
               ),
+              const SizedBox(height: 16),
+              // Tombol Tambah Kelas — hanya untuk staf (bukan siswa).
+              if (widget.userRole != 'User')
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _openTambahKelas(),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Tambah Kelas', style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryTeal,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      elevation: 0,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 24),
               _buildFilterBar(),
               const SizedBox(height: 24),
@@ -449,7 +554,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: _isMobile ? 1 : 3,
-        mainAxisExtent: _isMobile ? 220 : 220,
+        mainAxisExtent: _isMobile ? 236 : 236,
         crossAxisSpacing: 20,
         mainAxisSpacing: 20,
       ),
@@ -572,7 +677,9 @@ class _DataKelasPageState extends State<DataKelasPage> {
                 flex: 1,
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: Icon(Icons.chevron_right_rounded, color: textMuted, size: 20),
+                  child: (widget.userRole != 'User' && item['id'] != null)
+                      ? _classMenuButton(item)
+                      : Icon(Icons.chevron_right_rounded, color: textMuted, size: 20),
                 ),
               ),
             ],
@@ -580,6 +687,92 @@ class _DataKelasPageState extends State<DataKelasPage> {
         ),
       ),
     );
+  }
+
+  /// Menu titik-tiga (Edit / Hapus) untuk satu kelas.
+  Widget _classMenuButton(Map<String, dynamic> item) {
+    return SizedBox(
+      width: 32,
+      height: 32,
+      child: PopupMenuButton<String>(
+        padding: EdgeInsets.zero,
+        iconSize: 18,
+        icon: Icon(Icons.more_vert_rounded, color: textMuted),
+        tooltip: 'Aksi',
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        onSelected: (val) {
+          if (val == 'edit') {
+            _openTambahKelas(item);
+          } else if (val == 'hapus') {
+            _confirmDeleteClass(item);
+          }
+        },
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            value: 'edit',
+            child: Row(children: [
+              Icon(Icons.edit_outlined, size: 18, color: textDark),
+              const SizedBox(width: 10),
+              const Text('Edit Kelas'),
+            ]),
+          ),
+          PopupMenuItem(
+            value: 'hapus',
+            child: Row(children: [
+              Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.errorRed),
+              const SizedBox(width: 10),
+              Text('Hapus Kelas', style: TextStyle(color: AppColors.errorRed)),
+            ]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Konfirmasi lalu hapus kelas (dan lepas wali kelasnya).
+  Future<void> _confirmDeleteClass(Map<String, dynamic> item) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Hapus Kelas', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: Text('Yakin ingin menghapus kelas "${item['kelas']} ${item['rombel']} ${item['angkatan']}"?\n\nData siswa di dalamnya tidak ikut terhapus.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.errorRed),
+            child: const Text('Hapus', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    try {
+      // Lepas wali kelas yang menempel ke kelas ini dulu.
+      final cls = item['kelas'];
+      final rombel = item['rombel'];
+      final batch = item['angkatan'];
+      try {
+        final teachers = await apiService.getTable('teachers');
+        for (final t in teachers) {
+          if (t['wali_kelas'] == cls && t['rombel_wali'] == rombel && t['angkatan_wali'] == batch) {
+            await apiService.update('teachers', t['id'].toString(), {
+              'wali_kelas': null, 'rombel_wali': null, 'angkatan_wali': null
+            });
+          }
+        }
+      } catch (_) {}
+
+      await apiService.delete('classes', item['id'].toString());
+      if (mounted) {
+        NotificationHelper.show(context, 'Kelas berhasil dihapus');
+        _fetchData();
+      }
+    } catch (e) {
+      if (mounted) NotificationHelper.show(context, 'Gagal menghapus kelas: $e', isError: true);
+    }
   }
 
   void _openWali(Map<String, dynamic> item) {
@@ -648,7 +841,15 @@ class _DataKelasPageState extends State<DataKelasPage> {
                   ),
                   child: Icon(Icons.meeting_room_rounded, color: cardAccent, size: 20), // Reduced icon size
                 ),
-                _statusBadge(item['status']),
+                Row(
+                  children: [
+                    _statusBadge(item['status']),
+                    if (widget.userRole != 'User' && item['id'] != null) ...[
+                      const SizedBox(width: 4),
+                      _classMenuButton(item),
+                    ],
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: 12), // Reduced spacing

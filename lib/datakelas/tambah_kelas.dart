@@ -259,7 +259,7 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _field('Nama Kelas', _nameCtrl, 'Contoh: TK A', required: true, icon: Icons.meeting_room_rounded),
+                    _field('Kelas', _nameCtrl, 'Contoh: TKA', required: true, icon: Icons.meeting_room_rounded),
                     const SizedBox(height: 20),
                     _field('Nama Kelas', _rombelCtrl, 'Contoh: A', required: true, icon: Icons.groups_3_rounded),
                     const SizedBox(height: 20),
