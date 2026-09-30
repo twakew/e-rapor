@@ -240,6 +240,32 @@ class ApiService {
     _dio.options.headers['Authorization'] = 'Bearer $token';
   }
 
+  // --- PUSH NOTIFICATION (FCM) ---
+  /// Daftarkan token FCM perangkat ini ke backend supaya server bisa
+  /// mengirim notifikasi ke perangkat yang tepat.
+  Future<void> saveDeviceToken(String token, {String? userId}) async {
+    try {
+      await _dio.post('/api/device-tokens', data: {
+        'token': token,
+        if (userId != null) 'user_id': userId,
+      });
+    } catch (e) {
+      debugPrint('[API] Gagal simpan FCM token: $e');
+    }
+  }
+
+  /// Hapus token FCM (dipanggil saat logout).
+  Future<void> removeDeviceToken(String token, {String? userId}) async {
+    try {
+      await _dio.delete('/api/device-tokens', data: {
+        'token': token,
+        if (userId != null) 'user_id': userId,
+      });
+    } catch (e) {
+      debugPrint('[API] Gagal hapus FCM token: $e');
+    }
+  }
+
   // --- STORAGE ---
   Future<String> uploadFile(String bucket, File file) async {
     String fileName = file.path.split('/').last;

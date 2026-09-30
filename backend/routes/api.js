@@ -81,12 +81,17 @@ router.use((req, res, next) => {
   // dilarang menyentuh students/assessments/attendance/profiles.
   if (req.tokenRole === 'User') {
     const studentReadable = ['school_data', 'teachers', 'documentation', 'announcements'];
-    if (!isRpc && (isWrite || !studentReadable.includes(tableSeg))) {
+    // device-tokens: siswa juga boleh mendaftarkan token notifikasinya sendiri.
+    if (!isRpc && tableSeg !== 'device-tokens' &&
+        (isWrite || !studentReadable.includes(tableSeg))) {
       return res.status(403).json({ error: 'Akses ditolak untuk akun siswa' });
     }
   }
 
   if (isWrite && !isRpc) {
+    // device-tokens: boleh ditulis oleh user mana pun yang sudah login
+    // (staf maupun siswa) — hanya mendaftarkan token perangkatnya sendiri.
+    if (tableSeg === 'device-tokens') return next();
     // role / is_verified on profiles may only be written by admin.
     if (tableSeg === 'profiles' && hasKey(req.body, ['role', 'is_verified'])) {
       return requireAdmin(req, res, next);
@@ -97,6 +102,42 @@ router.use((req, res, next) => {
   next();
 });
 // --- End security guards ---------------------------------------------------
+
+// --- Device tokens (FCM) ---------------------------------------------------
+// HARUS didaftarkan SEBELUM route generik '/:table' di bawah, kalau tidak
+// 'device-tokens' akan dianggap nama tabel dan ditolak (bukan tabel allowed).
+router.post('/device-tokens', async (req, res) => {
+  const { token, user_id } = req.body || {};
+  if (!token || typeof token !== 'string') {
+    return res.status(400).json({ error: 'token wajib diisi' });
+  }
+  try {
+    await db.query(
+      `INSERT INTO device_tokens (token, user_id, platform, updated_at)
+       VALUES ($1, $2, $3, now())
+       ON CONFLICT (token) DO UPDATE
+         SET user_id = EXCLUDED.user_id, updated_at = now()`,
+      [token, user_id != null ? String(user_id) : null, 'android']
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.delete('/device-tokens', async (req, res) => {
+  const { token } = req.body || {};
+  if (!token) return res.status(400).json({ error: 'token wajib diisi' });
+  try {
+    await db.query('DELETE FROM device_tokens WHERE token = $1', [token]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+// --- End device tokens -----------------------------------------------------
 
 // Generic GET for a table with query filters
 router.get('/:table', async (req, res) => {
@@ -345,49 +386,74 @@ router.post('/:table/upsert', async (req, res) => {
     res.status(500).json({ error: 'Internal server error' });
   }
 });
-// RPC endpoint for OneSignal Push Notifications
+// RPC endpoint for Push Notifications (FCM — pengganti OneSignal)
 router.post('/rpc/send-push-notification', requireStaff, async (req, res) => {
   const { user_id, title, message, data } = req.body;
-  const appId = process.env.ONESIGNAL_APP_ID;
-  const apiKey = process.env.ONESIGNAL_REST_API_KEY;
+  const fcm = require('../firebase');
 
-  if (!appId || !apiKey) {
-    console.error('OneSignal is not configured in .env');
-    return res.status(500).json({ error: 'OneSignal configuration missing' });
-  }
-
-  const payload = {
-    app_id: appId,
-    headings: { en: title },
-    contents: { en: message },
-    data: data || {},
-  };
-
-  if (user_id) {
-    payload.include_external_user_ids = [user_id];
-  } else {
-    payload.included_segments = ['Active Users', 'Subscribed Users'];
+  if (!fcm.enabled) {
+    // Push nonaktif (kredensial Firebase belum dipasang) — jangan gagalkan
+    // pemanggil, cukup beri tahu bahwa notifikasi tidak terkirim.
+    console.warn('[FCM] Push dilewati: Firebase Admin belum dikonfigurasi');
+    return res.status(200).json({ skipped: true, reason: 'FCM not configured' });
   }
 
   try {
-    const response = await fetch('https://api.onesignal.com/notifications', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Authorization': `key ${apiKey}`,
-      },
-      body: JSON.stringify(payload),
-    });
-
-    const result = await response.json();
-    if (!response.ok) {
-      console.error('OneSignal Error:', result);
-      return res.status(response.status).json(result);
+    // Tentukan perangkat tujuan:
+    // - user_id diisi  -> token milik user itu saja
+    // - user_id kosong -> semua perangkat terdaftar (broadcast ke staf)
+    let tokens = [];
+    if (user_id) {
+      const r = await db.query(
+        'SELECT token FROM device_tokens WHERE user_id = $1', [String(user_id)]
+      );
+      tokens = r.rows.map((x) => x.token);
+    } else {
+      const r = await db.query('SELECT token FROM device_tokens');
+      tokens = r.rows.map((x) => x.token);
     }
 
-    res.json(result);
+    if (tokens.length === 0) {
+      return res.json({ success: true, sent: 0, message: 'Tidak ada perangkat terdaftar' });
+    }
+
+    // Kirim sebagai "notification + data" supaya tampil otomatis saat app
+    // di background/tertutup, dan tetap bisa diproses di foreground.
+    const payload = {
+      tokens,
+      notification: { title: title || 'Notifikasi', body: message || '' },
+      data: Object.fromEntries(
+        Object.entries(data || {}).map(([k, v]) => [k, String(v)])
+      ),
+      android: {
+        priority: 'high',
+        notification: { channelId: 'lapor_sekolah_channel', sound: 'default' },
+      },
+    };
+
+    const resp = await fcm.admin.messaging().sendEachForMulticast(payload);
+
+    // Bersihkan token yang sudah tidak valid (app di-uninstall dsb).
+    const invalid = [];
+    resp.responses.forEach((r, i) => {
+      const code = r.error && r.error.code;
+      if (code === 'messaging/registration-token-not-registered'
+        || code === 'messaging/invalid-registration-token') {
+        invalid.push(tokens[i]);
+      }
+    });
+    if (invalid.length > 0) {
+      await db.query('DELETE FROM device_tokens WHERE token = ANY($1)', [invalid]);
+    }
+
+    res.json({
+      success: true,
+      sent: resp.successCount,
+      failed: resp.failureCount,
+      cleaned: invalid.length,
+    });
   } catch (err) {
-    console.error('Fetch Error:', err);
+    console.error('[FCM] Kirim notifikasi gagal:', err.message);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

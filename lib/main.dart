@@ -28,7 +28,8 @@ Future<void> main() async {
   // Mulai koneksi realtime (SSE) — data ter-update otomatis tanpa refresh.
   RealtimeService.instance.start();
 
-  // Jalankan service notifikasi (OneSignal)
+  // Jalankan service notifikasi (FCM / Firebase Cloud Messaging).
+  // Kalau google-services.json belum dipasang, ini gagal dengan aman.
   await PushNotificationService.initialize();
   runApp(const MyApp());
 }

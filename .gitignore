@@ -58,9 +58,12 @@ android/key.properties
 *.jks
 *.keystore
 
-# Firebase config (tidak dipakai — proyek pakai OneSignal)
+# Firebase config (FCM push notification).
+# google-services.json & service account berisi kredensial — JANGAN di-commit.
+# Lihat README_FCM.md untuk cara memasangnya.
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
+backend/firebase-service-account.json
 
 # Agent/tool local state & generated service state
 supabase/.temp/

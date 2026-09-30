@@ -8,6 +8,14 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Plugin google-services (Firebase/FCM) di-apply HANYA kalau
+// android/app/google-services.json sudah ada. Tanpa file itu, build tetap
+// sukses dan fitur push notification otomatis nonaktif (lihat README_FCM.md).
+val googleServicesJson = file("google-services.json")
+if (googleServicesJson.exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Kunci rilis dibaca dari android/key.properties (tidak di-commit).
 // Lihat android/key.properties.example untuk formatnya.
 val keystoreProperties = Properties()
