@@ -153,6 +153,16 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
   }
 
   Future<void> _downloadPdfs({List<String>? targetIds}) async {
+    // Siswa (role 'User') tidak boleh mengunduh/mencetak rapor. Backend juga
+    // menolak; ini lapisan UI agar tidak ada aksi sia-sia.
+    if (widget.userRole == 'User') {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Akun siswa tidak memiliki izin mengunduh rapor.')),
+        );
+      }
+      return;
+    }
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -301,7 +311,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(
-                        child: Text('Download Nilai', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.bold, fontSize: 20)),
+                        child: Text(widget.userRole == 'User' ? 'Nilai Rapor Saya' : 'Download Nilai', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.bold, fontSize: 20)),
                       ),
                       const SizedBox(width: 8),
                       Container(
@@ -699,12 +709,14 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
           ),
           const SizedBox(height: 24),
           Text(
-            'Belum ada nilai yang tersimpan', 
+            widget.userRole == 'User' ? 'Belum ada nilai untuk Anda' : 'Belum ada nilai yang tersimpan', 
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.textSecondary)
           ),
           const SizedBox(height: 8),
           Text(
-            'Silakan input nilai siswa terlebih dahulu.',
+            widget.userRole == 'User'
+                ? 'Nilai akan muncul setelah guru mempublikasikan rapor.'
+                : 'Silakan input nilai siswa terlebih dahulu.',
             style: TextStyle(color: AppColors.textMuted, fontSize: 14),
           ),
           const SizedBox(height: 24),

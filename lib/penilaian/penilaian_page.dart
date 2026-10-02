@@ -606,24 +606,26 @@ class _PenilaianPageState extends State<PenilaianPage> {
                         _statusBadge(isDone),
                       ],
                       const SizedBox(width: 12),
-                      // Edit Button
-                      _actionIcon(
-                        icon: Icons.edit_note_rounded,
-                        color: primaryInk,
-                        onTap: () {}, // Handled by PopupMenu wrapper or custom logic
-                        isMenu: true,
-                        student: student,
-                        s1: s1 > 0,
-                        s2: s2 > 0,
-                      ),
-                      const SizedBox(width: 4),
-                      // More Button
-                      IconButton(
-                        onPressed: () => _showActionSheet(student), 
-                        icon: Icon(Icons.more_vert_rounded, color: textMuted, size: 22),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                      ),
+                      // Edit & hapus nilai hanya untuk staf (bukan siswa/User).
+                      if (widget.userRole != 'User') ...[
+                        _actionIcon(
+                          icon: Icons.edit_note_rounded,
+                          color: primaryInk,
+                          onTap: () {}, // Handled by PopupMenu wrapper or custom logic
+                          isMenu: true,
+                          student: student,
+                          s1: s1 > 0,
+                          s2: s2 > 0,
+                        ),
+                        const SizedBox(width: 4),
+                        // More Button
+                        IconButton(
+                          onPressed: () => _showActionSheet(student), 
+                          icon: Icon(Icons.more_vert_rounded, color: textMuted, size: 22),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                      ],
                     ],
                   ),
                 ],
@@ -730,6 +732,8 @@ class _PenilaianPageState extends State<PenilaianPage> {
   }
 
   Future<void> _confirmDelete(dynamic student, int? semester) async {
+    // Siswa tidak boleh menghapus nilai.
+    if (widget.userRole == 'User') return;
     final name = student['name'] ?? 'Siswa';
     final title = semester == null ? 'Hapus Semua Rapor' : 'Hapus Rapor Semester $semester';
     
@@ -788,6 +792,8 @@ class _PenilaianPageState extends State<PenilaianPage> {
   }
 
   Future<void> _handleSemesterSelection(dynamic student, int semester) async {
+    // Siswa tidak boleh membuka form input nilai.
+    if (widget.userRole == 'User') return;
     showDialog(
       context: context,
       barrierDismissible: false,

@@ -314,6 +314,16 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
   }
 
   Future<void> _saveGrades() async {
+    // Siswa (role 'User') TIDAK boleh menyimpan/mengubah nilai. Backend juga
+    // menolak (403), ini lapisan tambahan agar tidak ada aksi sia-sia.
+    if (widget.userRole == 'User') {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Akun siswa tidak memiliki izin mengubah nilai.')),
+        );
+      }
+      return;
+    }
     setState(() => _isLoading = true);
     try {
       final studentId = widget.student['id'];
@@ -411,7 +421,8 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
         foregroundColor: darkNavy,
         elevation: 0,
         actions: [
-          IconButton(onPressed: _saveGrades, icon: Icon(Icons.check_circle_rounded, color: primaryInk))
+          if (widget.userRole != 'User')
+            IconButton(onPressed: _saveGrades, icon: Icon(Icons.check_circle_rounded, color: primaryInk))
         ],
       ) : null,
       body: _isLoading 
@@ -460,7 +471,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
               if (!_isMobile) _buildBottomActionFrame(),
             ],
           ),
-      floatingActionButton: _isMobile ? FloatingActionButton.extended(
+      floatingActionButton: (_isMobile && widget.userRole != 'User') ? FloatingActionButton.extended(
         onPressed: _saveGrades,
         backgroundColor: primaryGreen,
         label: const Text('Simpan', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -1055,18 +1066,19 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
             child: const Text('Batal', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
           const SizedBox(width: 12),
-          ElevatedButton.icon(
-            onPressed: _saveGrades,
-            icon: const Icon(Icons.save_rounded, size: 18),
-            label: const Text('Simpan Penilaian', style: TextStyle(fontWeight: FontWeight.bold)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: primaryGreen, 
-              foregroundColor: Colors.white, 
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20), 
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), 
-              elevation: 0
+          if (widget.userRole != 'User')
+            ElevatedButton.icon(
+              onPressed: _saveGrades,
+              icon: const Icon(Icons.save_rounded, size: 18),
+              label: const Text('Simpan Penilaian', style: TextStyle(fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryGreen, 
+                foregroundColor: Colors.white, 
+                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20), 
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), 
+                elevation: 0
+              ),
             ),
-          ),
         ],
       ),
     );

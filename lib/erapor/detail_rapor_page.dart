@@ -138,6 +138,9 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
   }
 
   Future<void> _generateAndPrintPDF() async {
+    // Siswa (role 'User') tidak boleh mencetak rapor (UI menyembunyikan
+    // tombolnya; ini lapisan kedua).
+    if (widget.userRole == 'User') return;
     setState(() => _isPrinting = true);
     try {
       final pdf = pw.Document(
@@ -201,6 +204,11 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Siswa (role 'User') hanya boleh MELIHAT rapor — tidak boleh mengedit
+    // data nilai maupun mencetak/mengunduh PDF. Semua aksi tulis & cetak
+    // disembunyikan di bawah ini (defense in depth; backend juga menolak).
+    final bool canManage = widget.userRole != 'User';
+
     final Map<String, dynamic> dataByCategory = {};
     for (var a in widget.assessments) {
       final key = a['category']?.toString() ?? '';
@@ -218,38 +226,40 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          PopupMenuButton<String>(
-            icon: Icon(Icons.more_vert_rounded, color: darkNavy),
-            onSelected: (val) {
-              if (val == 'edit') {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => InputNilaiPage(
-                      student: widget.student,
-                      existingAssessments: widget.assessments,
-                      initialSemester: widget.semester,
+          if (canManage)
+            PopupMenuButton<String>(
+              icon: Icon(Icons.more_vert_rounded, color: darkNavy),
+              onSelected: (val) {
+                if (val == 'edit') {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => InputNilaiPage(
+                        student: widget.student,
+                        existingAssessments: widget.assessments,
+                        initialSemester: widget.semester,
+                        userRole: widget.userRole,
+                      ),
                     ),
-                  ),
-                );
-              } else if (val == 'date') {
-                _editReportDate();
-              } else if (val == 'delete') {
-                _deleteRapor();
-              }
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit_outlined, size: 18), SizedBox(width: 12), Text('Edit Data Nilai')])),
-              const PopupMenuItem(value: 'date', child: Row(children: [Icon(Icons.calendar_month_outlined, size: 18), SizedBox(width: 12), Text('Edit Tanggal Rapor')])),
-              const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red), SizedBox(width: 12), Text('Hapus Rapor', style: TextStyle(color: Colors.red))])),
-            ],
-          ),
+                  );
+                } else if (val == 'date') {
+                  _editReportDate();
+                } else if (val == 'delete') {
+                  _deleteRapor();
+                }
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit_outlined, size: 18), SizedBox(width: 12), Text('Edit Data Nilai')])),
+                const PopupMenuItem(value: 'date', child: Row(children: [Icon(Icons.calendar_month_outlined, size: 18), SizedBox(width: 12), Text('Edit Tanggal Rapor')])),
+                const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red), SizedBox(width: 12), Text('Hapus Rapor', style: TextStyle(color: Colors.red))])),
+              ],
+            ),
           if (_isPrinting)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
               child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: AppColors.brand, strokeWidth: 2))),
             )
-          else if (widget.userRole != 'User')
+          else if (canManage)
             IconButton(
               icon: Icon(Icons.print_rounded, color: primaryInk),
               onPressed: _generateAndPrintPDF,

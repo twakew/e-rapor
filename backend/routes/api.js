@@ -562,10 +562,26 @@ router.post('/rpc/get_my_rapor', async (req, res) => {
     return res.status(403).json({ error: 'Akses ditolak' });
   }
   try {
-    const studentRes = await db.query(`SELECT id FROM students WHERE nis = $1 LIMIT 1`, [p_nis]);
+    const studentRes = await db.query(
+      `SELECT id, nis, name, "class", rombel, batch FROM students WHERE nis = $1 LIMIT 1`,
+      [p_nis]
+    );
     if (studentRes.rows.length === 0) return res.json([]);
-    const studentId = studentRes.rows[0].id;
-    const result = await db.query(`SELECT * FROM assessments WHERE student_id = $1 ORDER BY semester`, [studentId]);
+    const s = studentRes.rows[0];
+    // Sertakan identitas siswa di tiap baris supaya klien (kartu rapor siswa)
+    // bisa menampilkan nama/kelas tanpa perlu query tabel students (ditolak RLS).
+    const result = await db.query(
+      `SELECT a.*,
+              $2::text AS student_name,
+              $3::text AS student_nis,
+              $4::text AS student_class,
+              $5::text AS student_rombel,
+              $6::text AS student_batch
+         FROM assessments a
+        WHERE a.student_id = $1
+        ORDER BY a.semester`,
+      [s.id, s.name, s.nis, s.class, s.rombel, s.batch]
+    );
     res.json(result.rows);
   } catch (err) {
     console.error(err);
