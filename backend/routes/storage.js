@@ -4,6 +4,32 @@ const multer = require('multer');
 const path = require('path');
 const { verifyToken } = require('../middleware/auth');
 const fs = require('fs');
+const { spawn } = require('child_process');
+
+// Ambil 1 frame dari video sebagai thumbnail (butuh ffmpeg di PATH).
+// Hasil: file "<video>.<ext>.jpg" di folder uploads — URL-nya cukup dengan
+// menempel ".jpg" ke URL video, jadi tak perlu ubah skema tabel.
+function generateVideoThumbnail(videoAbsPath) {
+  return new Promise((resolve) => {
+    const outPath = `${videoAbsPath}.jpg`;
+    if (fs.existsSync(outPath)) return resolve(outPath);
+    let settled = false;
+    const done = (ok) => { if (!settled) { settled = true; resolve(ok ? outPath : null); } };
+    let ff;
+    try {
+      ff = spawn('ffmpeg', [
+        '-y', '-ss', '1', '-i', videoAbsPath,
+        '-frames:v', '1', '-vf', 'scale=640:-2', '-q:v', '4', outPath,
+      ]);
+    } catch (_) {
+      return done(false);
+    }
+    ff.on('error', () => done(false)); // ffmpeg tak ada -> lewati (kartu tetap jalan)
+    ff.on('close', (code) => done(code === 0 && fs.existsSync(outPath)));
+  });
+}
+
+const VIDEO_EXT = ['.mp4', '.mov', '.webm', '.m4v'];
 
 // Configure Multer for local storage
 const storage = multer.diskStorage({
@@ -33,17 +59,27 @@ const upload = multer({
 });
 
 // Upload File Route
-router.post('/upload', verifyToken, upload.single('file'), (req, res) => {
+router.post('/upload', verifyToken, upload.single('file'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No file uploaded' });
   }
-  
-  // Construct public URL
-  const publicUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
-  
+
+  const base = `${req.protocol}://${req.get('host')}/uploads`;
+  const publicUrl = `${base}/${req.file.filename}`;
+
+  // Video: buat thumbnail (frame pertama) supaya kartu dokumentasi menampilkan
+  // gambar, bukan kotak hitam. Kalau ffmpeg tak tersedia, thumbnailUrl null.
+  let thumbnailUrl = null;
+  const ext = path.extname(req.file.filename).toLowerCase();
+  if (VIDEO_EXT.includes(ext)) {
+    const thumbAbs = await generateVideoThumbnail(req.file.path);
+    if (thumbAbs) thumbnailUrl = `${publicUrl}.jpg`;
+  }
+
   res.json({
     message: 'File uploaded successfully',
     url: publicUrl,
+    thumbnailUrl: thumbnailUrl,
     filename: req.file.filename
   });
 });

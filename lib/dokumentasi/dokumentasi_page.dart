@@ -321,11 +321,25 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
               Hero(
                 tag: 'image_${item['id']}',
                 child: isVideo
-                    ? Container(
-                        color: AppColors.textDark,
-                        child: const Center(
-                          child: Icon(Icons.play_circle_fill_rounded, size: 56, color: Colors.white70),
-                        ),
+                    ? Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          // Thumbnail frame video (dibuat backend via ffmpeg).
+                          // URL = URL video + ".jpg". Kalau belum ada/gagal,
+                          // fallback ke latar gelap + ikon play.
+                          Image.network(
+                            '$firstMedia.jpg',
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                Container(color: AppColors.textDark),
+                          ),
+                          Container(
+                            color: Colors.black.withValues(alpha: 0.25),
+                            child: const Center(
+                              child: Icon(Icons.play_circle_fill_rounded, size: 56, color: Colors.white70),
+                            ),
+                          ),
+                        ],
                       )
                     : imageUrl.isEmpty
                     ? Container(
