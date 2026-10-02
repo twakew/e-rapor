@@ -584,8 +584,8 @@ class _DasbhorPageState extends State<DasbhorPage> {
                   _sidebarItem(Icons.picture_as_pdf_outlined, 'E-Rapor PDF', 13, isCollapsedOverride: effectivelyCollapsed),
 
                   _sidebarGroupLabel('DATA', effectivelyCollapsed),
-                  _sidebarItem(Icons.group_outlined, 'Data Siswa', 1, isOtherActive: (_selectedIndex == 15 && _detailSiswaReturnIndex == 1) || _selectedIndex == 10, isCollapsedOverride: effectivelyCollapsed),
-                  _sidebarItem(Icons.person_outline, 'Data Guru', 28, isOtherActive: _selectedIndex == 16 || _selectedIndex == 11, isCollapsedOverride: effectivelyCollapsed),
+                  if (_userRole != 'User') _sidebarItem(Icons.group_outlined, 'Data Siswa', 1, isOtherActive: (_selectedIndex == 15 && _detailSiswaReturnIndex == 1) || _selectedIndex == 10, isCollapsedOverride: effectivelyCollapsed),
+                  if (_userRole != 'User') _sidebarItem(Icons.person_outline, 'Data Guru', 28, isOtherActive: _selectedIndex == 16 || _selectedIndex == 11, isCollapsedOverride: effectivelyCollapsed),
                   _sidebarItem(Icons.business_outlined, 'Data Kelas', 12, isOtherActive: _selectedIndex == 17 || (_selectedIndex == 15 && _detailSiswaReturnIndex == 17), isCollapsedOverride: effectivelyCollapsed),
                   _sidebarItem(Icons.school_outlined, 'Data Angkatan', 6, isCollapsedOverride: effectivelyCollapsed),
 
@@ -1036,10 +1036,12 @@ class _DasbhorPageState extends State<DasbhorPage> {
       {'icon': Icons.fact_check_rounded, 'label': 'Absensi', 'index': 5, 'color': AppColors.paleBlue},
       if (_userRole != 'User') {'icon': Icons.people_rounded, 'label': 'Data Siswa', 'index': 1, 'color': AppColors.paleGreen},
       if (_userRole != 'User') {'icon': Icons.person_rounded, 'label': 'Data Guru', 'index': 28, 'color': AppColors.paleYellow},
-      if (_userRole != 'User') {'icon': Icons.business_rounded, 'label': 'Data Kelas', 'index': 12, 'color': AppColors.paleRed},
+      // Data Kelas & Data Angkatan tetap tersedia untuk siswa (read-only:
+      // hanya kelas & angkatan miliknya sendiri).
+      {'icon': Icons.business_rounded, 'label': 'Data Kelas', 'index': 12, 'color': AppColors.paleRed},
       if (_userRole != 'User') {'icon': Icons.edit_note_rounded, 'label': 'Penilaian', 'index': 3, 'color': AppColors.paleBlue},
       {'icon': Icons.picture_as_pdf_rounded, 'label': 'E-Rapor PDF', 'index': 13, 'color': AppColors.paleGreen},
-      if (_userRole != 'User') {'icon': Icons.school_rounded, 'label': 'Data Angkatan', 'index': 6, 'color': AppColors.paleYellow},
+      {'icon': Icons.school_rounded, 'label': 'Data Angkatan', 'index': 6, 'color': AppColors.paleYellow},
       {'icon': Icons.collections_rounded, 'label': 'Dokumentasi', 'index': 4, 'color': AppColors.paleRed},
       {'icon': Icons.account_balance_rounded, 'label': 'Profil Sekolah', 'index': 7, 'color': AppColors.accent},
       {'icon': Icons.campaign_rounded, 'label': 'Pengumuman', 'index': 30, 'color': AppColors.paleBlue},
