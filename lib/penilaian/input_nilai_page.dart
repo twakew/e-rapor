@@ -145,7 +145,14 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
           }
           
           if (_grades[catKey] == '') _grades[catKey] = score;
-          if (_assessmentIds[catKey] == null) _assessmentIds[catKey] = a['id'];
+          // id dari backend Postgres bigint dikirim sebagai String di JSON.
+          // Map-nya bertipe int?, jadi harus dikonversi — kalau tidak,
+          // form langsung crash "type 'String' is not a subtype of type 'int?'".
+          if (_assessmentIds[catKey] == null && a['id'] != null) {
+            final rawId = a['id'];
+            _assessmentIds[catKey] =
+                rawId is int ? rawId : int.tryParse(rawId.toString());
+          }
           
           // Untuk numeric cats
           final numericCats = ['Berat Badan', 'Tinggi Badan', 'Lingkar Kepala', 'Hadir', 'Sakit', 'Izin', 'Tanpa Keterangan'];
@@ -326,7 +333,10 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
               'semester': widget.initialSemester ?? 1
             });
             for (var a in oldAssessments) {
-              if (a['id'] != _assessmentIds[cat] && 
+              // a['id'] (String dari JSON) dibandingkan dgn id (int) — samakan
+              // tipe dulu supaya record yang sama tidak ikut terhapus.
+              final aid = a['id'] is int ? a['id'] : int.tryParse(a['id'].toString());
+              if (aid != _assessmentIds[cat] &&
                  (a['category'].toString().toUpperCase().contains('STREAM') || a['category'].toString().toUpperCase().contains('DASAR LITERASI'))) {
                 await apiService.delete('assessments', a['id'].toString());
               }
