@@ -805,7 +805,11 @@ class _DasbhorPageState extends State<DasbhorPage> {
         );
       case 4:
         return DokumentasiPage(
+          userRole: _userRole,
           onNavigate: (index, {documentation}) {
+            // Siswa ('User') hanya boleh melihat & mengunduh — cegah masuk ke
+            // halaman Tambah (19) / Edit (20) walau dipanggil dari mana pun.
+            if (_userRole == 'User' && (index == 19 || index == 20)) return;
             setState(() {
               _selectedIndex = index;
               _activeDocumentationData = documentation;

@@ -39,7 +39,9 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
   @override
   void initState() {
     super.initState();
-    _fetchUserRole();
+    // Role datang dari dashboard. Fallback aman = 'User' (hak paling sedikit),
+    // JANGAN 'Admin' — kalau tidak, akun siswa akan melihat tombol edit.
+    _userRole = widget.userRole ?? 'User';
     _fetchData(); // Gabungan Initial & Setup Realtime
   }
 
@@ -50,14 +52,6 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
     _refreshTimer?.cancel();
     _rtSub?.cancel();
     super.dispose();
-  }
-
-  Future<void> _fetchUserRole() async {
-    if (widget.userRole != null) {
-      if (mounted) setState(() => _userRole = widget.userRole!);
-      return;
-    }
-    if (mounted) setState(() => _userRole = 'Admin');
   }
 
   Future<void> _fetchData() async {

@@ -9,8 +9,9 @@ import '../utils/media_helper.dart';
 
 class DokumentasiPage extends StatefulWidget {
   final Function(int, {dynamic documentation})? onNavigate;
+  final String? userRole;
 
-  const DokumentasiPage({super.key, this.onNavigate});
+  const DokumentasiPage({super.key, this.onNavigate, this.userRole});
 
   @override
   State<DokumentasiPage> createState() => _DokumentasiPageState();
@@ -41,8 +42,10 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
   @override
   void initState() {
     super.initState();
+    // Role datang dari dashboard (bukan hardcode) — akun siswa ('User') hanya
+    // boleh MELIHAT & MENGUNDUH dokumentasi, tanpa tambah/edit/hapus.
+    _userRole = widget.userRole ?? 'User';
     _setupRealtime();
-    _fetchUserRole();
   }
 
   @override
@@ -64,10 +67,6 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
     // Fallback: polling jarang (60s) kalau SSE sempat terputus.
     _refreshTimer?.cancel();
     _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _fetchDokumentasi());
-  }
-
-  Future<void> _fetchUserRole() async {
-    if (mounted) setState(() => _userRole = 'Admin');
   }
 
   Future<void> _fetchDokumentasi() async {
@@ -452,6 +451,8 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
   }
 
   Future<void> _deleteDokumentasi(Map<String, dynamic> item) async {
+    // Siswa ('User') tidak boleh menghapus dokumentasi.
+    if (_userRole == 'User') return;
     final id = item['id'];
     final imageUrl = item['image_url'] as String?;
 
