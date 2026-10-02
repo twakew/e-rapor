@@ -121,6 +121,9 @@ class _DataGuruPageState extends State<DataGuruPage> {
   }
 
   Future<void> _deleteTeacher(Map<String, dynamic> teacher) async {
+    // Lapis kedua: meski tombol hapus hanya tampil untuk admin, guard ini
+    // memastikan role lain (mis. siswa 'User') tak bisa menghapus data guru.
+    if (widget.userRole != 'Admin' && widget.userRole != 'Super Admin') return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

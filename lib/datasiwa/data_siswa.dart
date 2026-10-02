@@ -138,6 +138,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   Future<void> _deleteStudent(Map<String, dynamic> student) async {
+    // Lapis kedua: hanya staf (Admin/Guru/Super Admin) yang boleh menghapus.
+    // Siswa 'User' diblokir meski tombolnya tak pernah tampil untuk mereka.
+    if (widget.userRole == 'User') return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

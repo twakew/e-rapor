@@ -106,6 +106,9 @@ class _PengumumanPageState extends State<PengumumanPage> {
       ),
     );
     if (ok != true) return;
+    // Lapis kedua: hanya admin yang boleh menghapus (tombolnya pun hanya
+    // tampil untuk admin). Siswa 'User' diblokir di sini.
+    if (!_isAdmin) return;
     try {
       await apiService.delete('announcements', item['id'].toString());
       if (mounted) NotificationHelper.show(context, 'Pengumuman dihapus');

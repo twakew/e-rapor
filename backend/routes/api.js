@@ -459,7 +459,10 @@ router.post('/rpc/send-push-notification', requireStaff, async (req, res) => {
 });
 
 // RPC: check_auth_blocked — cek lockout nyata (dulu stub yang selalu false)
-router.post('/rpc/check_auth_blocked', async (req, res) => {
+// KEAMANAN: hanya staf. Sebelumnya siapa pun yang login (termasuk siswa) bisa
+// memanggil dengan identifier ARBITRER — siswa bisa mengunci akun staf
+// (DoS) atau me-reset lockout akun lain (bypass brute-force).
+router.post('/rpc/check_auth_blocked', requireStaff, async (req, res) => {
   const identifier = req.body.p_identifier || req.body.identifier;
   if (!identifier) return res.json(false);
   try {
@@ -472,7 +475,8 @@ router.post('/rpc/check_auth_blocked', async (req, res) => {
 });
 
 // RPC: reset_login_attempts — hapus counter setelah login sukses
-router.post('/rpc/reset_login_attempts', async (req, res) => {
+// KEAMANAN: hanya staf (lihat catatan check_auth_blocked).
+router.post('/rpc/reset_login_attempts', requireStaff, async (req, res) => {
   const identifier = req.body.p_identifier || req.body.identifier;
   if (!identifier) return res.json({ message: 'reset' });
   try {
@@ -485,7 +489,8 @@ router.post('/rpc/reset_login_attempts', async (req, res) => {
 });
 
 // RPC: record_login_failure — catat kegagalan (hanya identifier yang ada)
-router.post('/rpc/record_login_failure', async (req, res) => {
+// KEAMANAN: hanya staf (lihat catatan check_auth_blocked).
+router.post('/rpc/record_login_failure', requireStaff, async (req, res) => {
   const identifier = req.body.p_identifier || req.body.identifier;
   if (!identifier) return res.json({ message: 'recorded' });
   try {

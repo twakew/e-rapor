@@ -739,6 +739,8 @@ class _DataKelasPageState extends State<DataKelasPage> {
 
   /// Konfirmasi lalu hapus kelas (dan lepas wali kelasnya).
   Future<void> _confirmDeleteClass(Map<String, dynamic> item) async {
+    // Lapis kedua: siswa ('User') tak boleh menghapus kelas (backend juga 403).
+    if (widget.userRole == 'User') return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
