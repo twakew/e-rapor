@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -6,6 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
+import 'package:laporsekolaherapor/services/realtime_service.dart';
 import '../pengaturan/verifikasi_akun_page.dart';
 import '../penilaian/penilaian_page.dart';
 import '../absensi/absensi_page.dart';
@@ -22,14 +24,18 @@ Future<void> _firebaseBackgroundHandler(RemoteMessage message) async {
   } catch (_) {}
 }
 
-/// Layanan push notification berbasis **Firebase Cloud Messaging (FCM)**.
+/// Layanan notifikasi dengan DUA jalur yang saling melengkapi:
 ///
-/// Menggantikan OneSignal. Seluruh API publik dipertahankan sama supaya
-/// halaman lain (login, register, penilaian, dll) tidak perlu diubah.
+/// 1. **Notifikasi lokal via SSE** — SELALU aktif, tanpa kredensial apa pun.
+///    Server mendorong sinyal begitu ada data berubah → HP langsung
+///    menampilkan notifikasi. Bekerja selama aplikasi dibuka.
 ///
-/// PENTING: FCM butuh `android/app/google-services.json`. Kalau file itu
-/// belum ada, [initialize] gagal dengan aman (fitur push nonaktif) dan
-/// aplikasi tetap berjalan normal — lihat README_FCM.md.
+/// 2. **Firebase Cloud Messaging (FCM)** — aktif hanya kalau
+///    `android/app/google-services.json` sudah dipasang. Dipakai server untuk
+///    menembus HP saat aplikasi tertutup/background.
+///
+/// Jalur 1 tidak butuh Firebase sama sekali, jadi fitur notifikasi sudah
+/// berfungsi walau kredensial Firebase belum ada. Jalur 2 gagal dengan aman.
 class PushNotificationService {
   static const String channelId = 'lapor_sekolah_channel';
   static const String channelName = 'Notifikasi Sekolah';
@@ -40,7 +46,23 @@ class PushNotificationService {
       FlutterLocalNotificationsPlugin();
 
   static GlobalKey<NavigatorState>? _navigatorKey;
-  static bool _ready = false;
+  static bool _ready = false;      // Firebase/FCM siap
+  static bool _localReady = false; // notifikasi lokal siap
+  static StreamSubscription<RealtimeEvent>? _rtSub;
+  static String? _myUserId;        // untuk membuang notifikasi aksi sendiri
+
+  /// Judul + emoji per tabel (dipakai notifikasi lokal SSE).
+  static const Map<String, List<String>> _tableInfo = {
+    'students': ['Data Siswa Diperbarui', '👥'],
+    'teachers': ['Data Guru Diperbarui', '👨‍🏫'],
+    'classes': ['Data Kelas Diperbarui', '🏫'],
+    'assessments': ['Penilaian Diperbarui', '📝'],
+    'attendance': ['Absensi Diperbarui', '✅'],
+    'announcements': ['Pengumuman Baru', '📢'],
+    'documentation': ['Dokumentasi Diperbarui', '📷'],
+    'school_data': ['Profil Sekolah Diperbarui', '🏫'],
+    'batches': ['Data Angkatan Diperbarui', '📅'],
+  };
 
   /// FCM siap dipakai? (platform didukung)
   static bool get isSupported =>
@@ -55,30 +77,54 @@ class PushNotificationService {
   static Future<void> initialize() async {
     if (!isSupported) return;
 
+    // --- Jalur 1: notifikasi lokal (TIDAK butuh Firebase) ---
+    await _initLocal();
+
+    // Minta izin notifikasi SEGERA (Android 13+). Penting: dilakukan di sini
+    // supaya tetap diminta walau Firebase belum dikonfigurasi.
+    await requestPermission();
+
+    // --- Jalur 2: FCM (opsional; gagal aman bila belum dikonfigurasi) ---
+    await _initFirebase();
+  }
+
+  static Future<void> _initLocal() async {
+    try {
+      const androidInit = AndroidInitializationSettings('@mipmap/launcher_icon');
+      const initSettings = InitializationSettings(android: androidInit);
+      await _local.initialize(
+        settings: initSettings,
+        onDidReceiveNotificationResponse: (resp) {
+          final payload = resp.payload;
+          if (payload != null && payload.isNotEmpty) {
+            _handleNavigation({'screen': payload});
+          }
+        },
+      );
+      await _createChannel();
+
+      // Muat user aktif (kalau sudah pernah login) supaya notifikasi atas
+      // aksi sendiri langsung bisa disaring sejak app dibuka.
+      final prefs = await SharedPreferences.getInstance();
+      _myUserId = prefs.getString('jwt_user_id');
+
+      _localReady = true;
+      debugPrint('Notifikasi lokal siap');
+    } catch (e) {
+      debugPrint('Notifikasi lokal gagal init: $e');
+    }
+  }
+
+  static Future<void> _initFirebase() async {
     try {
       await Firebase.initializeApp();
     } catch (e) {
-      // google-services.json belum ada / konfigurasi salah → push nonaktif.
-      debugPrint('FCM nonaktif (Firebase belum dikonfigurasi): $e');
+      // google-services.json belum ada → FCM nonaktif. Ini NORMAL, bukan
+      // error; notifikasi lokal via SSE tetap berjalan.
+      debugPrint('FCM nonaktif (Firebase belum dikonfigurasi)');
       return;
     }
 
-    // Channel lokal untuk menampilkan notifikasi saat app dibuka (foreground).
-    const androidInit = AndroidInitializationSettings('@mipmap/launcher_icon');
-    const initSettings = InitializationSettings(android: androidInit);
-    await _local.initialize(
-      settings: initSettings,
-      onDidReceiveNotificationResponse: (resp) {
-        final payload = resp.payload;
-        if (payload != null && payload.isNotEmpty) {
-          _handleNavigation({'screen': payload});
-        }
-      },
-    );
-
-    await _createChannel();
-
-    // Izin notifikasi (Android 13+ / iOS).
     await requestPermission();
 
     // Handler background harus didaftarkan sebelum listen.
@@ -128,7 +174,6 @@ class PushNotificationService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('fcm_token', token);
 
-      // Simpan ke backend supaya server punya daftar perangkat aktif.
       final userId = prefs.getString('jwt_user_id');
       await ApiService().saveDeviceToken(token, userId: userId);
 
@@ -150,6 +195,7 @@ class PushNotificationService {
   /// Simpan identitas user agar notifikasi bisa ditargetkan per-user.
   static Future<void> login(String userId) async {
     try {
+      _myUserId = userId;
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('jwt_user_id', userId);
       await _syncToken(); // daftarkan ulang token dengan user id terbaru
@@ -168,6 +214,7 @@ class PushNotificationService {
         await ApiService().removeDeviceToken(token, userId: userId);
       }
       await prefs.remove('jwt_user_id');
+      _myUserId = null;
       if (_ready) await FirebaseMessaging.instance.deleteToken();
       debugPrint('FCM logout: token dihapus');
     } catch (e) {
@@ -186,13 +233,23 @@ class PushNotificationService {
     SharedPreferences.getInstance().then((p) => p.remove('tag_$key'));
   }
 
+  /// Minta izin notifikasi. Lewat plugin LOKAL supaya tetap bekerja walau
+  /// Firebase belum dikonfigurasi (Android 13+ butuh izin runtime).
   static Future<void> requestPermission() async {
-    if (!_ready) return;
-    await FirebaseMessaging.instance.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
+    if (!isSupported) return;
+    try {
+      await _local
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+    } catch (_) {}
+    if (_ready) {
+      try {
+        await FirebaseMessaging.instance.requestPermission(
+          alert: true, badge: true, sound: true,
+        );
+      } catch (_) {}
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -225,24 +282,72 @@ class PushNotificationService {
     _navigatorKey = navigatorKey;
     if (!isSupported) return;
 
-    // Notifikasi masuk saat app dibuka (foreground) → tampilkan manual lewat
-    // channel lokal, sebab Android tidak menampilkannya otomatis.
-    FirebaseMessaging.onMessage.listen((msg) {
-      final n = msg.notification;
-      if (n == null) return;
+    // FCM: notifikasi masuk saat app dibuka (hanya bila FCM aktif).
+    try {
+      FirebaseMessaging.onMessage.listen((msg) {
+        final n = msg.notification;
+        if (n == null) return;
+        _showLocal(
+          title: n.title ?? 'Notifikasi',
+          body: n.body ?? '',
+          payload: msg.data['screen']?.toString(),
+        );
+      });
+    } catch (_) {
+      // FCM belum dikonfigurasi — abaikan; SSE tetap jalan.
+    }
+
+    // SSE: notifikasi lokal tiap ada data berubah (selalu aktif).
+    _startRealtimeNotifications();
+  }
+
+  /// Dengarkan SSE lalu tampilkan notifikasi lokal. Pengganti push
+  /// notification yang tidak butuh kredensial/Firebase sama sekali.
+  static void _startRealtimeNotifications() {
+    _rtSub?.cancel();
+    _rtSub = RealtimeService.instance.events.listen((ev) {
+      if (ev.table.isEmpty) return;
+
+      // Jangan beri tahu user atas aksinya SENDIRI (baru tekan Simpan).
+      final myId = _myUserId;
+      if (myId != null && ev.actor != null && ev.actor == myId) return;
+
+      final info = _tableInfo[ev.table];
+      if (info == null) return;
+
+      final action = switch (ev.type) {
+        'insert' => 'ditambahkan',
+        'delete' => 'dihapus',
+        'update' || 'upsert' => 'diperbarui',
+        _ => 'berubah',
+      };
+
       _showLocal(
-        title: n.title ?? 'Notifikasi',
-        body: n.body ?? '',
-        payload: msg.data['screen']?.toString(),
+        title: '${info[1]} ${info[0]}',
+        body: 'Data ${_tableLabel(ev.table)} telah $action.',
       );
     });
   }
+
+  static String _tableLabel(String table) => switch (table) {
+    'students' => 'siswa',
+    'teachers' => 'guru',
+    'classes' => 'kelas',
+    'assessments' => 'penilaian',
+    'attendance' => 'absensi',
+    'announcements' => 'pengumuman',
+    'documentation' => 'dokumentasi',
+    'school_data' => 'profil sekolah',
+    'batches' => 'angkatan',
+    _ => table,
+  };
 
   static Future<void> _showLocal({
     required String title,
     required String body,
     String? payload,
   }) async {
+    if (!_localReady) return;
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         channelId,

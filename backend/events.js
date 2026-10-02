@@ -15,9 +15,17 @@ function addClient(res) {
 
 // type: 'insert' | 'update' | 'delete' | 'upsert'
 // table: nama tabel yang berubah (students, teachers, announcements, dst.)
-function broadcast(type, table) {
+// actor: id user yang melakukan perubahan (dipakai klien untuk MEMBUANG
+//        notifikasi atas aksinya sendiri — jangan beri tahu orang yang
+//        baru saja menekan Simpan).
+function broadcast(type, table, actor) {
   if (clients.size === 0) return;
-  const payload = `data: ${JSON.stringify({ type, table, at: Date.now() })}\n\n`;
+  const payload = `data: ${JSON.stringify({
+    type,
+    table,
+    actor: actor || null,
+    at: Date.now(),
+  })}\n\n`;
   for (const res of clients) {
     try {
       res.write(payload);

@@ -221,7 +221,7 @@ router.post('/:table', async (req, res) => {
     const query = `INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`;
     const result = await db.query(query, values);
 
-    broadcast('insert', table);
+    broadcast('insert', table, req.userId);
     res.status(201).json(result.rows[0]);
   } catch (err) {
     console.error(err);
@@ -249,7 +249,7 @@ router.delete('/:table/bulk', async (req, res) => {
     const query = `DELETE FROM ${table} WHERE ${whereClause} RETURNING id`;
     const result = await db.query(query, whereValues);
 
-    broadcast('delete', table);
+    broadcast('delete', table, req.userId);
     res.json({ message: 'Deleted successfully', ids: result.rows.map(r => r.id) });
   } catch (err) {
     console.error(err);
@@ -288,7 +288,7 @@ router.put('/:table/bulk', async (req, res) => {
     const query = `UPDATE ${table} SET ${updateSet} WHERE ${whereClause} RETURNING *`;
     const result = await db.query(query, queryParams);
 
-    broadcast('update', table);
+    broadcast('update', table, req.userId);
     res.json(result.rows);
   } catch (err) {
     console.error(err);
@@ -315,7 +315,7 @@ router.put('/:table/:id', async (req, res) => {
     const result = await db.query(query, values);
 
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
-    broadcast('update', table);
+    broadcast('update', table, req.userId);
     res.json(result.rows[0]);
   } catch (err) {
     console.error(err);
@@ -332,7 +332,7 @@ router.delete('/:table/:id', async (req, res) => {
   try {
     const result = await db.query(`DELETE FROM ${table} WHERE id = $1 RETURNING id`, [id]);
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
-    broadcast('delete', table);
+    broadcast('delete', table, req.userId);
     res.json({ message: 'Deleted successfully', id: result.rows[0].id });
   } catch (err) {
     console.error(err);
@@ -379,7 +379,7 @@ router.post('/:table/upsert', async (req, res) => {
       const r = await db.query(query, vals);
       if (r.rows.length > 0) results.push(r.rows[0]);
     }
-    broadcast('upsert', table);
+    broadcast('upsert', table, req.userId);
     res.status(200).json(results);
   } catch (err) {
     console.error(err);

@@ -9,10 +9,13 @@ import 'api_service.dart';
 ///
 /// `table` = nama tabel yang berubah ('students', 'announcements', dst.)
 /// `type`  = 'insert' | 'update' | 'delete' | 'upsert' | 'connected'
+/// `actor` = id user yang melakukan perubahan (null bila tak diketahui).
+///           Dipakai untuk MEMBUANG notifikasi atas aksi sendiri.
 class RealtimeEvent {
   final String type;
   final String table;
-  const RealtimeEvent({required this.type, required this.table});
+  final String? actor;
+  const RealtimeEvent({required this.type, required this.table, this.actor});
 
   /// Apakah event ini menyangkut salah satu tabel yang diminta halaman.
   bool touches(List<String> tables) => tables.isEmpty || tables.contains(table);
@@ -92,6 +95,7 @@ class RealtimeService {
             final ev = RealtimeEvent(
               type: (map['type'] ?? '').toString(),
               table: (map['table'] ?? '').toString(),
+              actor: map['actor']?.toString(),
             );
             if (ev.type != 'connected' && !_controller.isClosed) {
               _controller.add(ev);
