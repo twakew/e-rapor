@@ -107,11 +107,14 @@ class _DataKelasPageState extends State<DataKelasPage> {
       }
 
       // 2b. Ambil tabel classes (sumber id kelas) untuk edit/hapus.
+      // Khusus staf — siswa dilarang baca tabel classes (403) & tidak butuh.
       List<dynamic> classesData = [];
-      try {
-        classesData = await apiService.getTable('classes');
-      } catch (e) {
-        debugPrint('Classes fetch failed: $e');
+      if (widget.userRole != 'User') {
+        try {
+          classesData = await apiService.getTable('classes');
+        } catch (e) {
+          debugPrint('Classes fetch failed: $e');
+        }
       }
 
       if (!mounted) return;

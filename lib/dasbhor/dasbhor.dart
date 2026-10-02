@@ -839,6 +839,12 @@ class _DasbhorPageState extends State<DasbhorPage> {
       case 5:
         return AbsensiPage(userRole: _userRole, studentNis: widget.studentNis, studentClass: widget.studentClass, isEmbedded: true);
       case 29:
+        // QR Absensi = alat staf untuk mencatat kehadiran. Siswa diblokir
+        // (akses tabel students/attendance akan 403) — arahkan ke absensi
+        // pribadi (read-only) miliknya.
+        if (_userRole == 'User') {
+          return AbsensiPage(userRole: _userRole, studentNis: widget.studentNis, studentClass: widget.studentClass, isEmbedded: true);
+        }
         return const QrAbsensiPage(isEmbedded: true);
       case 31:
         return PanduanPage(

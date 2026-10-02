@@ -518,8 +518,11 @@ router.post('/rpc/get_student_stats_summary', async (req, res) => {
 // RPC: get_public_teachers — daftar guru non-sensitif
 router.post('/rpc/get_public_teachers', async (req, res) => {
   try {
+    // wali_kelas/rombel_wali/angkatan_wali ikut dikirim supaya halaman siswa
+    // (Data Kelas) bisa menampilkan nama Wali Kelas. Ini data penugasan, bukan
+    // data pribadi sensitif (NIP/NIK/NPWP/telepon tetap tidak dikirim).
     const result = await db.query(`
-      SELECT id, name, subject, gender, phone, address, created_at
+      SELECT id, name, subject, gender, wali_kelas, rombel_wali, angkatan_wali, created_at
       FROM teachers
       ORDER BY name
     `);
@@ -619,8 +622,10 @@ router.post('/rpc/get_my_classmates', async (req, res) => {
     const myRes = await db.query(`SELECT "class", rombel FROM students WHERE nis = $1 LIMIT 1`, [p_nis]);
     if (myRes.rows.length === 0) return res.json([]);
     const { class: cls, rombel } = myRes.rows[0];
+    // batch + status ikut dikirim supaya halaman siswa (Angkatan/Data Kelas)
+    // tidak perlu memanggil get_my_profile terpisah lagi (hemat 1 request).
     const result = await db.query(
-      `SELECT id, nis, name, gender, "class", rombel, religion, address FROM students WHERE "class" = $1 AND rombel = $2 ORDER BY name`,
+      `SELECT id, nis, name, gender, "class", rombel, batch, status, religion, address FROM students WHERE "class" = $1 AND rombel = $2 ORDER BY name`,
       [cls, rombel]
     );
     res.json(result.rows);

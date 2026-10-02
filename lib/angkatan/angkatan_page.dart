@@ -29,6 +29,7 @@ class _AngkatanPageState extends State<AngkatanPage> {
   String _userRole = 'User';
   Timer? _refreshTimer;
   StreamSubscription<RealtimeEvent>? _rtSub;
+  bool _isFetching = false;
 
   // Project Palette
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
@@ -72,22 +73,21 @@ class _AngkatanPageState extends State<AngkatanPage> {
   }
 
   Future<void> _fetchAngkatanData({bool isSilent = false}) async {
+    // Cegah fetch bertumpuk (SSE + timer + pull-to-refresh bisa memicu
+    // beberapa request sekaligus untuk data yang sama).
+    if (_isFetching) return;
+    _isFetching = true;
     try {
       if (mounted && !isSilent) setState(() => _isLoading = true);
 
       List<dynamic> allStudents;
 
       if (_userRole == 'User' && widget.studentNis != null) {
-        // Siswa: hanya angkatan/kelasnya sendiri via RPC (tabel students staff-only).
-        final me = await apiService.callRpc('get_my_profile', params: {'p_nis': widget.studentNis});
-        final mine = (me is List) ? me : <dynamic>[];
+        // Siswa: hanya angkatan/kelasnya sendiri via RPC (tabel students
+        // staff-only). get_my_classmates SUDAH termasuk diri sendiri, jadi
+        // tidak perlu get_my_profile terpisah (hemat 1 request).
         final classmates = await apiService.callRpc('get_my_classmates', params: {'p_nis': widget.studentNis});
-        // Gabung diri sendiri + teman sekelas (tanpa duplikat).
-        final Map<dynamic, dynamic> byId = {};
-        for (final s in [...mine, ...((classmates is List) ? classmates : [])]) {
-          byId[s['id']] = s;
-        }
-        allStudents = byId.values.toList();
+        allStudents = (classmates is List) ? classmates : <dynamic>[];
       } else {
         allStudents = await apiService.getTable('students');
       }
@@ -131,6 +131,8 @@ class _AngkatanPageState extends State<AngkatanPage> {
         setState(() => _isLoading = false);
         NotificationHelper.show(context, 'Gagal memuat data: $e', isError: true);
       }
+    } finally {
+      _isFetching = false;
     }
   }
 

@@ -738,7 +738,13 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
   Future<void> _onScanQR(String code) async {
     final String scannedNis = code.trim();
     if (scannedNis.isEmpty) return;
-    
+    // Hanya staf yang mencatat absensi lewat scan QR (siswa tak punya akses
+    // tabel students — akan 403). Guard agar tak memanggil endpoint terlarang.
+    if (widget.userRole == 'User') {
+      if (mounted) NotificationHelper.show(context, 'Akun siswa tidak bisa mencatat absensi.', isError: true);
+      return;
+    }
+
     try {
       // 1. Cari langsung ke database berdasarkan NIS untuk akurasi 100%
       final students = await apiService.getTable('students', queryParameters: {'nis': scannedNis});
