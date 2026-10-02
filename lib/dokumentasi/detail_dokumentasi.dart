@@ -23,6 +23,7 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> {
   late List<String> _images;
   bool _isDownloading = false;
   bool _showInfo = true;
+  bool _videoError = false;
   VideoPlayerController? _vc;
 
   @override
@@ -36,6 +37,11 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> {
       _vc = VideoPlayerController.networkUrl(Uri.parse(_images.first.trim()));
       _vc!.initialize().then((_) {
         if (mounted) setState(() {});
+      }).catchError((e) {
+        // Video gagal (mis. server mati / format tak didukung) — jangan biarkan
+        // layar hitam kosong: tampilkan pesan yang bisa dimengerti pengguna.
+        debugPrint('Video gagal dimuat: $e');
+        if (mounted) setState(() => _videoError = true);
       });
     }
   }
@@ -297,6 +303,23 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> {
   }
 
   Widget _buildVideoPlayer() {
+    if (_videoError) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.videocam_off_rounded, size: 64, color: Colors.white38),
+            const SizedBox(height: 12),
+            const Text('Video tidak dapat diputar',
+                style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            const Text('Pastikan server sekolah menyala & HP di WiFi yang sama.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white38, fontSize: 12)),
+          ],
+        ),
+      );
+    }
     final vc = _vc!;
     return GestureDetector(
       onTap: () => vc.value.isPlaying ? vc.pause() : vc.play(),

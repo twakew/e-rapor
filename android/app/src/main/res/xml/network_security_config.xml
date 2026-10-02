@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Backend sekolah berjalan di PC lokal lewat HTTP biasa (http://<IP-LAN>:3000),
+  bukan HTTPS. Sejak Android 9, trafik HTTP polos diblokir secara default.
+  Flutter/Dio lolos karena memakai socket Dart langsung, tetapi ExoPlayer
+  (pemutar video Java/OkHttp) ikut aturan Android -> video gagal dengan
+  "Cleartext HTTP traffic not permitted".
+
+  Aplikasi ini memang memakai server LAN internal (IP dinamis, mis.
+  192.168.1.46), jadi cleartext diizinkan. Kalau nanti backend sudah
+  pakai HTTPS, ubah cleartextTrafficPermitted menjadi "false".
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
