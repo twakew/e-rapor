@@ -69,6 +69,7 @@ class RaporPdfGenerator {
     pw.MemoryImage? quranImg,
     pw.MemoryImage? familyImg,
     pw.MemoryImage? childrenImg,
+    String? teacherName,
   }) async {
     // 0. Tentukan Tanggal Rapor (Satu sumber untuk semua halaman)
     final String reportDate = assessments.isNotEmpty 
@@ -266,23 +267,43 @@ class RaporPdfGenerator {
       }
       
       if (combinedNotes.isNotEmpty) {
-        catSection.add(pw.Padding(padding: const pw.EdgeInsets.symmetric(vertical: 8), child: pw.Text("        $combinedNotes", textAlign: pw.TextAlign.justify, style: const pw.TextStyle(fontSize: 10.5, lineSpacing: 1.15))));
+        // Tanpa indentasi 8-spasi (dulu bikin baris pertama menjorok aneh);
+        // pakai padding kiri agar rapi & konsisten di semua kategori.
+        catSection.add(pw.Padding(
+          padding: const pw.EdgeInsets.only(top: 8, left: 4, right: 4),
+          child: pw.Text(combinedNotes, textAlign: pw.TextAlign.justify, style: const pw.TextStyle(fontSize: 10.5, lineSpacing: 1.25)),
+        ));
       }
       
       if (allUrls.isNotEmpty) {
         final List<String> distinctUrls = allUrls.toSet().take(3).toList();
         final List<pw.MemoryImage?> downloadedImages = await Future.wait(distinctUrls.map((u) => _getImg(u)));
         
+        // Galeri rapi: ukuran SERAGAM (bukan mengikuti aspect-ratio yang bikin
+        // tinggi/lebar beda-beda), sudut membulat, dan dibatasi 3 kolom.
         final List<pw.Widget> imgs = [];
         for (var img in downloadedImages) {
           if (img != null) {
-            final double aspect = (img.width ?? 1).toDouble() / (img.height ?? 1).toDouble();
-            final double w = aspect < 1.0 ? 85 : 150;
-            imgs.add(pw.Container(width: w, height: 100, child: pw.ClipRRect(horizontalRadius: 2, verticalRadius: 2, child: pw.Image(img, fit: pw.BoxFit.cover))));
+            imgs.add(pw.Container(
+              width: 120,
+              height: 90,
+              decoration: pw.BoxDecoration(
+                border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
+                borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
+              ),
+              child: pw.ClipRRect(
+                horizontalRadius: 6,
+                verticalRadius: 6,
+                child: pw.Image(img, fit: pw.BoxFit.cover),
+              ),
+            ));
           }
         }
         if (imgs.isNotEmpty) {
-          catSection.add(pw.Padding(padding: const pw.EdgeInsets.only(top: 10, bottom: 20), child: pw.Wrap(spacing: 10, runSpacing: 10, children: imgs)));
+          catSection.add(pw.Padding(
+            padding: const pw.EdgeInsets.only(top: 10, bottom: 20, left: 8),
+            child: pw.Wrap(spacing: 12, runSpacing: 12, children: imgs),
+          ));
         }
       }
 
@@ -301,13 +322,18 @@ class RaporPdfGenerator {
     final doM = getMaterial("Do'a-Do'a", "- Doa Kedua Orang Tua\n- Doa Kebaikan Dunia Akhirat\n- Doa Sebelum Tidur\n- Doa Bangun Tidur\n- Doa Sebelum Makan\n- Doa Sesudah Makan\n- Doa Masuk Kamar Mandi\n- Doa Keluar Kamar Mandi\n- Doa Ketika Turun Hujan\n- Doa Setelah Turun Hujan\n- Doa Dipagi Hari\n- Doa Disore Hari\n- Doa Ketika Bercermin");
     final hdM = getMaterial("Hadits-Hadits", "- Hadits Jangan Marah\n- Hadits Kasih Sayang\n- Hadits Adab Makan\n- Hadits Bersaudara\n- Hadits Tersenyum\n- Hadits Suka Memberi");
 
-    mainWidgets.add(pw.SizedBox(height: 20));
+    // Tabel materi dimulai di halaman BARU agar header tabel tidak pernah
+    // "nyangkut sendirian" di dasar halaman (header di satu halaman, isinya
+    // pindah ke halaman berikutnya) — masalah tampilan yang paling terlihat.
+    mainWidgets.add(pw.NewPage());
     mainWidgets.add(pw.Table(
         border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5), 
         defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle, 
         columnWidths: {0: const pw.FixedColumnWidth(30), 1: const pw.FlexColumnWidth(2), 2: const pw.FlexColumnWidth(3)}, 
         children: [
-      pw.TableRow(decoration: const pw.BoxDecoration(color: PdfColors.orange100), children: [
+      // repeat: true -> header diulang di setiap halaman bila tabel pecah,
+      // supaya pembaca tetap tahu kolomnya apa.
+      pw.TableRow(repeat: true, decoration: const pw.BoxDecoration(color: PdfColors.orange100), children: [
         pw.Padding(padding: const pw.EdgeInsets.all(8), child: mosqueImg != null ? pw.Center(child: pw.Image(mosqueImg, width: 20, height: 20)) : pw.Center(child: pw.Text("No", style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9)))),
         _p("PROGRAM UNGGULAN & MATERI", isBold: true),
         _p("CAPAIAN / NARASI", isBold: true)
@@ -316,7 +342,7 @@ class RaporPdfGenerator {
       _tRow("2", "Ibadah", iM, _getD(grouped, "Ibadah", iM)),
       _tRow("3", "Pendidikan Aqidah", aM, _getD(grouped, "Pendidikan Aqidah", aM)),
       _tRow("4", "Bahasa Arab", bM, _getD(grouped, "Bahasa Arab", bM)),
-      pw.TableRow(decoration: const pw.BoxDecoration(color: PdfColors.orange100), children: [
+      pw.TableRow(repeat: true, decoration: const pw.BoxDecoration(color: PdfColors.orange100), children: [
         pw.Padding(padding: const pw.EdgeInsets.all(8), child: quranImg != null ? pw.Center(child: pw.Image(quranImg, width: 20, height: 20)) : pw.Text("")),
         _p("TAHFIDZ", isBold: true, center: true),
         _p("CATATAN PERKEMBANGAN", isBold: true, center: true)
@@ -363,22 +389,44 @@ class RaporPdfGenerator {
     mainWidgets.add(pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: pertumbuhanContent));
 
     mainWidgets.add(pw.SizedBox(height: 40));
-    mainWidgets.add(pw.Table(children: [pw.TableRow(children: [pw.Column(children: [
-      pw.Table(children: [
-        pw.TableRow(children: [pw.SizedBox(), pw.Center(child: pw.Text("Cirebon, $reportDate", style: const pw.TextStyle(fontSize: 10)))]),
-        pw.TableRow(children: [pw.Padding(padding: const pw.EdgeInsets.only(top: 4), child: pw.Center(child: pw.Text("Orang Tua/Wali", style: const pw.TextStyle(fontSize: 10)))), pw.Padding(padding: const pw.EdgeInsets.only(top: 4), child: pw.Center(child: pw.Text("Guru Kelas ${student['class']}", style: const pw.TextStyle(fontSize: 10))))]),
-        pw.TableRow(children: [pw.SizedBox(height: 55), pw.SizedBox(height: 55)]),
-        pw.TableRow(children: [pw.Center(child: pw.Text("...................................", style: const pw.TextStyle(fontSize: 10))), pw.Center(child: pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [pw.Text(student['teacher_name'] ?? "..................", style: const pw.TextStyle(fontSize: 9)), pw.SizedBox(width: 20), pw.Text(student['teacher_name_2'] ?? "..................", style: const pw.TextStyle(fontSize: 9))]))]),
-      ]),
-      pw.SizedBox(height: 30),
-      pw.Center(child: pw.Column(children: [
-        pw.Text("Mengetahui,", style: const pw.TextStyle(fontSize: 11)),
-        pw.Text("Kepala TKIT AL-HANIF LEDENG", style: const pw.TextStyle(fontSize: 11)),
-        pw.SizedBox(height: 50),
-        pw.Text(school['headmaster_name'] ?? "SITI AISYAH S.Pd AUD", style: pw.TextStyle(fontWeight: pw.FontWeight.bold, decoration: pw.TextDecoration.underline)),
-        pw.Text("Nuptk. ${school['headmaster_nip'] ?? '-'}", style: const pw.TextStyle(fontSize: 10)),
-      ])),
-    ])])]));
+    // Blok tanda tangan: 2 kolom sejajar (Orang Tua/Wali & Guru Kelas),
+    // lalu "Mengetahui Kepala Sekolah" di tengah bawah — bukan tabel
+    // bersarang yang bikin nama guru berdesakan dengan titik-titik.
+    mainWidgets.add(pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Expanded(child: pw.Column(children: [
+          pw.Text("Cirebon, $reportDate", style: const pw.TextStyle(fontSize: 10)),
+          pw.SizedBox(height: 4),
+          pw.Text("Orang Tua/Wali", style: const pw.TextStyle(fontSize: 10)),
+          pw.SizedBox(height: 55),
+          pw.Text("...................................", style: const pw.TextStyle(fontSize: 10)),
+        ])),
+        pw.SizedBox(width: 20),
+        pw.Expanded(child: pw.Column(children: [
+          pw.Text(" ", style: const pw.TextStyle(fontSize: 10)),
+          pw.SizedBox(height: 4),
+          pw.Text("Guru Kelas ${val('class')}", style: const pw.TextStyle(fontSize: 10)),
+          pw.SizedBox(height: 55),
+          pw.Text(
+            teacherName ?? _teacherNames(student),
+            textAlign: pw.TextAlign.center,
+            style: const pw.TextStyle(fontSize: 10),
+          ),
+        ])),
+      ],
+    ));
+    mainWidgets.add(pw.SizedBox(height: 35));
+    mainWidgets.add(pw.Center(child: pw.Column(children: [
+      pw.Text("Mengetahui,", style: const pw.TextStyle(fontSize: 11)),
+      pw.Text("Kepala TKIT AL-HANIF LEDENG", style: const pw.TextStyle(fontSize: 11)),
+      pw.SizedBox(height: 50),
+      pw.Text(
+        (school['headmaster_name']?.toString() ?? "SITI AISYAH S.Pd AUD").toUpperCase(),
+        style: pw.TextStyle(fontWeight: pw.FontWeight.bold, decoration: pw.TextDecoration.underline, fontSize: 11),
+      ),
+      pw.Text("Nuptk. ${school['headmaster_nip'] ?? '-'}", style: const pw.TextStyle(fontSize: 10)),
+    ])));
 
     pdf.addPage(pw.MultiPage(
       pageFormat: PdfPageFormat.a4, 
@@ -422,6 +470,21 @@ class RaporPdfGenerator {
   static String groupedItem(Map<String, List<dynamic>> g, String c) {
     final items = _findItems(g, c);
     return items.isEmpty ? "" : clean(items.first['notes'] ?? "");
+  }
+
+  /// Nama guru kelas untuk blok tanda tangan. Pakai `teacherName` (dikirim
+  /// pemanggil) bila ada; kalau tidak, coba field di data siswa; terakhir
+  /// fallback titik-titik supaya tetap bisa ditulis tangan.
+  static String _teacherNames(dynamic student) {
+    if (student is Map) {
+      for (final k in ['teacher_name', 'teacherName', 'wali_kelas', 'homeroom_teacher']) {
+        final v = student[k];
+        if (v != null && v.toString().trim().isNotEmpty && v.toString() != '-') {
+          return v.toString();
+        }
+      }
+    }
+    return "...................................";
   }
   static String _formatDate(dynamic d) {
     if (d == null || d == "" || d == "-" || d == "null") return "";

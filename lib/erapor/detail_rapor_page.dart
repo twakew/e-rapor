@@ -152,6 +152,24 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
 
       final school = await apiService.getFirstRow('school_data') ?? {};
 
+      // Cari nama wali kelas (guru) dari tabel teachers supaya blok tanda
+      // tangan menampilkan nama guru, bukan titik-titik.
+      String? teacherName;
+      try {
+        final teachers = await apiService.getTable('teachers');
+        final cls = widget.student['class']?.toString();
+        final rombel = widget.student['rombel']?.toString();
+        final batch = widget.student['batch']?.toString();
+        for (final t in teachers) {
+          if (t['wali_kelas']?.toString() == cls &&
+              t['rombel_wali']?.toString() == rombel &&
+              t['angkatan_wali']?.toString() == batch) {
+            teacherName = t['name']?.toString();
+            break;
+          }
+        }
+      } catch (_) {}
+
       Future<pw.MemoryImage?> loadImage(String path) async {
         try {
           final bytes = await rootBundle.load(path);
@@ -185,6 +203,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
         quranImg: images[6],
         familyImg: images[7],
         childrenImg: images[8],
+        teacherName: teacherName,
       );
 
       await Printing.layoutPdf(
