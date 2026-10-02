@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:file_saver/file_saver.dart';
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
-import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 import 'detail_rapor_page.dart';
 import '../utils/rapor_pdf_generator.dart';
 
@@ -186,15 +185,6 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
     );
 
     try {
-      final pdf = pw.Document(
-        theme: pw.ThemeData.withFont(
-          base: pw.Font.times(),
-          bold: pw.Font.timesBold(),
-          italic: pw.Font.timesItalic(),
-          boldItalic: pw.Font.timesBoldItalic(),
-        ),
-      );
-      
     final school = await apiService.getFirstRow('school_data') ?? {};
     final idsToProcess = targetIds ?? _groupedHistory.keys.toList();
     
@@ -225,13 +215,52 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
         logoImage = pw.MemoryImage(logoBytes.buffer.asUint8List());
       } catch (_) {}
 
+      // --- SATU FILE PDF PER SISWA ---
+      // Setiap siswa punya dokumen sendiri (tidak digabung), disimpan sebagai
+      // file terpisah agar mudah dibagikan ke orang tua masing-masing.
+      int savedCount = 0;
+      final List<String> savedFiles = [];
+      final List<String> failed = [];
+
       for (var studentId in idsToProcess) {
         final studentData = _groupedHistory[studentId];
         if (studentData == null) continue;
-        
+
+        final student = studentData['student'] as Map;
+        final studentName = (student['name'] ?? 'Siswa').toString();
+        final kelas = (student['class'] ?? '').toString();
+        final safeName = studentName
+            .replaceAll(RegExp(r'[^A-Za-z0-9 _-]'), '')
+            .trim()
+            .replaceAll(RegExp(r'\s+'), '_');
+
+        // Nama guru (wali kelas) untuk blok tanda tangan.
+        String? teacherName;
+        try {
+          final teachers = await apiService.getTable('teachers');
+          for (final t in teachers) {
+            if (t['wali_kelas']?.toString() == student['class']?.toString() &&
+                t['rombel_wali']?.toString() == student['rombel']?.toString() &&
+                t['angkatan_wali']?.toString() == student['batch']?.toString()) {
+              teacherName = t['name']?.toString();
+              break;
+            }
+          }
+        } catch (_) {}
+
+        // Dokumen BARU untuk tiap siswa.
+        final pdf = pw.Document(
+          theme: pw.ThemeData.withFont(
+            base: pw.Font.times(),
+            bold: pw.Font.timesBold(),
+            italic: pw.Font.timesItalic(),
+            boldItalic: pw.Font.timesBoldItalic(),
+          ),
+        );
+
         await RaporPdfGenerator.generateRapor(
           pdf: pdf,
-          student: studentData['student'],
+          student: student,
           assessments: studentData['assessments'],
           school: school,
           logoImage: logoImage,
@@ -243,15 +272,44 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
           quranImg: quranImg,
           familyImg: familyImg,
           childrenImg: famlyImg,
+          teacherName: teacherName,
         );
+
+        final bytes = await pdf.save();
+        final fileName = 'Rapor_$safeName${kelas.isNotEmpty ? '_$kelas' : ''}_Semester$_selectedSemester';
+
+        try {
+          // Simpan ke folder Download perangkat (Android/iOS/desktop).
+          final path = await FileSaver.instance.saveFile(
+            name: fileName,
+            bytes: Uint8List.fromList(bytes),
+            fileExtension: 'pdf',
+            mimeType: MimeType.pdf,
+          );
+          savedCount++;
+          savedFiles.add(path);
+          debugPrint('Rapor tersimpan: $path');
+        } catch (e) {
+          debugPrint('Gagal simpan $studentName: $e');
+          failed.add(studentName);
+        }
       }
 
       if (mounted) Navigator.pop(context);
 
-      await Printing.layoutPdf(
-        onLayout: (PdfPageFormat format) async => pdf.save(),
-        name: targetIds == null ? 'Rapor_Semua_Siswa.pdf' : 'Rapor_Pilihan.pdf',
-      );
+      if (mounted) {
+        if (failed.isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Berhasil menyimpan $savedCount file PDF rapor (1 file per siswa) ke folder Download.'),
+            backgroundColor: Colors.green.shade700,
+          ));
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('$savedCount file tersimpan, ${failed.length} gagal: ${failed.join(', ')}'),
+            backgroundColor: Colors.orange.shade800,
+          ));
+        }
+      }
 
       if (_isSelectionMode && mounted) {
         setState(() {
@@ -553,7 +611,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       elevation: 0,
                     ),
-                    child: Text('DOWNLOAD $filteredCount PDF', style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+                    child: Text('DOWNLOAD $filteredCount PDF (1 FILE / SISWA)', style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5, fontSize: 13)),
                   ),
                 ),
                 const SizedBox(height: 16),
