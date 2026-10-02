@@ -162,7 +162,10 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
 
           // GABUNGKAN FOTO (Jangan ditindih)
           if (a['image_url'] != null && a['image_url'].toString().isNotEmpty && a['image_url'].toString() != 'null') {
-            final List<String> urls = a['image_url'].toString().split(',')
+            // Normalisasi host: URL lama mungkin masih memakai IP saat upload,
+            // padahal IP PC bisa berubah (DHCP) -> gambar jadi rusak.
+            final List<String> urls = ApiService.mediaUrlList(a['image_url'])
+                .split(',')
                 .map((u) => u.trim())
                 .where((u) => u.isNotEmpty && u != 'null' && u.length > 5)
                 .toList();
@@ -440,13 +443,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                     children: [
                       if (!_isMobile) _buildInfoCards(),
                       if (_isMobile) ...[
-                        _infoChip(
-                          'Tanggal Rapor', 
-                          '${_reportDate.day} ${_getMonthName(_reportDate.month)} ${_reportDate.year}', 
-                          Icons.calendar_month_rounded,
-                          onTap: () => _selectReportDate(context),
-                          isAction: true,
-                        ),
+                        _buildMobileStudentHeader(),
                         const SizedBox(height: 16),
                       ],
                       const SizedBox(height: 24),
@@ -463,7 +460,9 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                             Expanded(flex: 7, child: _buildEditorContent(_activeCategory)),
                           ],
                         ),
-                      const SizedBox(height: 40),
+                      // Ruang bawah ekstra di HP supaya konten terakhir tidak
+                      // tertutup tombol 'Simpan' (FAB) + bottom nav dashboard.
+                      SizedBox(height: _isMobile ? 200 : 40),
                     ],
                   ),
                 ),
@@ -477,6 +476,91 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
         label: const Text('Simpan', style: TextStyle(fontWeight: FontWeight.bold)),
         icon: const Icon(Icons.save_rounded),
       ) : null,
+    );
+  }
+
+  Widget _buildMobileStudentHeader() {
+    final name = (widget.student['name'] ?? '-').toString();
+    final kelas = (widget.student['class'] ?? '-').toString();
+    final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'S';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderColor),
+      ),
+      child: Row(
+        children: [
+          // Avatar inisial siswa.
+          Container(
+            width: 46,
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: primaryGreen.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(initial, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryInk)),
+          ),
+          const SizedBox(width: 12),
+          // Nama + kelas + semester.
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: darkNavy)),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    _miniTag(Icons.school_rounded, kelas),
+                    const SizedBox(width: 6),
+                    _miniTag(Icons.layers_rounded, 'Sem ${widget.initialSemester ?? 1}'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          // Tanggal rapor (bisa diubah).
+          InkWell(
+            onTap: () => _selectReportDate(context),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: primaryGreen.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: primaryGreen.withValues(alpha: 0.25)),
+              ),
+              child: Column(
+                children: [
+                  Icon(Icons.calendar_month_rounded, size: 18, color: primaryInk),
+                  const SizedBox(height: 2),
+                  Text('${_reportDate.day}/${_reportDate.month}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryInk)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniTag(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.borderColor.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: textSecondary),
+          const SizedBox(width: 4),
+          Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textSecondary)),
+        ],
+      ),
     );
   }
 
@@ -830,13 +914,17 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
           if (!isNumeric && category != 'Refleksi Orang Tua') ...[
             Text('Level Penilaian', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textMuted, letterSpacing: 0.5)),
             const SizedBox(height: 12),
-            _isMobile ? Column(
-              children: [
-                Row(children: [_levelOption(category, 'BSB', 'Sangat Baik', colorBSB), const SizedBox(width: 8), _levelOption(category, 'BSH', 'Sesuai Harapan', colorBSH)]),
-                const SizedBox(height: 8),
-                Row(children: [_levelOption(category, 'MB', 'Mulai Berkembang', colorMB)]),
-              ],
-            ) : Row(
+            _isMobile
+              ? Row(
+                  children: [
+                    _levelOption(category, 'BSB', 'Sangat Baik', colorBSB),
+                    const SizedBox(width: 8),
+                    _levelOption(category, 'BSH', 'Sesuai Harapan', colorBSH),
+                    const SizedBox(width: 8),
+                    _levelOption(category, 'MB', 'Mulai Berkembang', colorMB),
+                  ],
+                )
+              : Row(
               children: [
                 _levelOption(category, 'BSB', 'Berkembang\nSangat Baik', colorBSB),
                 const SizedBox(width: 12),
@@ -924,13 +1012,18 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
           if (!isNumeric) ...[
             const SizedBox(height: 16),
             Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: primaryGreen.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: primaryGreen.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: primaryGreen.withValues(alpha: 0.18)),
+              ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline_rounded, size: 20, color: primaryInk),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text('Catatan ini akan muncul otomatis di laporan PDF rapor.', style: TextStyle(fontSize: 12, color: primaryInk, fontWeight: FontWeight.w600))),
+                  Icon(Icons.info_outline_rounded, size: 18, color: primaryInk),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text('Catatan ini akan muncul otomatis di laporan PDF rapor.', style: TextStyle(fontSize: 12, color: primaryInk, fontWeight: FontWeight.w600, height: 1.4))),
                 ],
               ),
             ),
@@ -945,17 +1038,37 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
     return Expanded(
       child: InkWell(
         onTap: () => setState(() => _grades[category] = code),
-        child: Container(
-          padding: const EdgeInsets.all(12),
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
           decoration: BoxDecoration(
-            color: sel ? color.withValues(alpha: 0.05) : AppColors.cardWhite,
+            color: sel ? color.withValues(alpha: 0.08) : AppColors.cardWhite,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: sel ? color : AppColors.borderColor, width: 2),
+            border: Border.all(color: sel ? color : AppColors.borderColor, width: sel ? 2 : 1),
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(code, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
-              Text(desc, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: textSecondary, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+              // Kode level (BSB/BSH/MB) + centang bila terpilih.
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(code, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: color)),
+                  if (sel) ...[
+                    const SizedBox(width: 4),
+                    Icon(Icons.check_circle_rounded, size: 15, color: color),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                desc,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 10.5, color: sel ? color : textSecondary, fontWeight: FontWeight.bold, height: 1.15),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
         ),
@@ -991,14 +1104,20 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                 ),
               ),
               Positioned(
-                top: 4,
-                right: 4,
+                top: -6,
+                right: -6,
                 child: InkWell(
                   onTap: () => setState(() => _selectedImages[category]!.removeAt(idx)),
+                  customBorder: const CircleBorder(),
                   child: Container(
                     padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                    child: const Icon(Icons.close, size: 12, color: Colors.white),
+                    decoration: BoxDecoration(
+                      color: colorBB,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.cardWhite, width: 2),
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 4, offset: const Offset(0, 1))],
+                    ),
+                    child: const Icon(Icons.close_rounded, size: 13, color: Colors.white),
                   ),
                 ),
               ),
@@ -1008,20 +1127,21 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
         if (images.length < 3)
           InkWell(
             onTap: () => _pickImage(category),
+            borderRadius: BorderRadius.circular(12),
             child: Container(
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: bgLight,
+                color: primaryGreen.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.borderColor, style: BorderStyle.solid),
+                border: Border.all(color: primaryInk.withValues(alpha: 0.35), width: 1.5),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.add_a_photo_rounded, color: primaryInk, size: 24),
+                  Icon(Icons.add_photo_alternate_rounded, color: primaryInk, size: 24),
                   const SizedBox(height: 4),
-                  Text('Foto', style: TextStyle(fontSize: 11, color: primaryInk, fontWeight: FontWeight.bold)),
+                  Text('${images.length}/3', style: TextStyle(fontSize: 10, color: primaryInk, fontWeight: FontWeight.bold)),
                 ],
               ),
             ),

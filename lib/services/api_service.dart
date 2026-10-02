@@ -34,6 +34,45 @@ class ApiService {
 
   static String get baseUrl => _getBaseUrl();
 
+  /// Normalisasi URL media (gambar/video) agar selalu memakai host server yang
+  /// SEDANG aktif. URL disimpan di DB memakai IP saat upload, jadi kalau IP PC
+  /// berubah (DHCP), gambar jadi rusak. Fungsi ini mengganti skema+host+port
+  /// dengan [baseUrl] tapi mempertahankan path-nya.
+  ///
+  /// - URL absolut (http/https) -> host diganti, path dipertahankan.
+  /// - Path relatif ("/uploads/x.jpg") -> ditempeli baseUrl.
+  /// - String kosong / null -> dikembalikan apa adanya.
+  static String mediaUrl(dynamic raw) {
+    final s = (raw ?? '').toString().trim();
+    if (s.isEmpty) return '';
+    // Data URI / blob dibiarkan.
+    if (s.startsWith('data:') || s.startsWith('blob:')) return s;
+    // Path relatif.
+    if (s.startsWith('/')) return '${_getBaseUrl()}$s';
+    final uri = Uri.tryParse(s);
+    if (uri == null || !uri.hasScheme) return s;
+    final base = Uri.parse(_getBaseUrl());
+    return Uri(
+      scheme: base.scheme,
+      host: base.host,
+      port: base.hasPort ? base.port : null,
+      path: uri.path,
+      query: uri.hasQuery ? uri.query : null,
+    ).toString();
+  }
+
+  /// Normalisasi daftar URL yang dipisah koma (kolom image_url assessments).
+  static String mediaUrlList(dynamic raw) {
+    final s = (raw ?? '').toString().trim();
+    if (s.isEmpty) return '';
+    return s
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .map((e) => mediaUrl(e))
+        .join(',');
+  }
+
   late Dio _dio;
   String? _token;
 

@@ -1,5 +1,6 @@
 import '../config/app_colors.dart';
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
 import 'dart:io';
@@ -29,7 +30,7 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> {
   @override
   void initState() {
     super.initState();
-    final imageUrl = widget.dokumentasi['image_url'] as String? ?? '';
+    final imageUrl = ApiService.mediaUrlList(widget.dokumentasi['image_url']);
     _images = imageUrl.split(',').where((s) => s.trim().isNotEmpty).toList();
     // ponytail: mode video hanya untuk item tunggal; kalau nanti gallery
     // campur foto+video, pisah jadi list media bertipe.

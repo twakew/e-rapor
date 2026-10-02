@@ -1,6 +1,7 @@
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:http/http.dart' as http;
+import '../services/api_service.dart';
 
 class RaporPdfGenerator {
   static String clean(String s) {
@@ -265,8 +266,10 @@ class RaporPdfGenerator {
         }
         
         if (item['image_url'] != null && item['image_url'].toString().isNotEmpty && item['image_url'].toString() != 'null') {
+          // Normalisasi host ke server aktif (URL lama bisa memakai IP upload
+          // yang sudah berubah karena DHCP) sebelum diunduh.
           final List<String> urls = item['image_url'].toString().split(',')
-              .map((u) => u.trim())
+              .map((u) => ApiService.mediaUrl(u.trim()))
               .where((u) => u.isNotEmpty && u != 'null' && u.toLowerCase().startsWith('http'))
               .toList();
           allUrls.addAll(urls);
