@@ -206,13 +206,20 @@ class RaporPdfGenerator {
     final int semester = assessments.isNotEmpty ? (assessments.first['semester'] ?? 1) : 1;
     final String semesterText = semester == 1 ? "I (Satu)" : "II (Dua)";
 
+    // Tahun ajaran diambil dari angkatan/batch siswa (mis. "2024" -> "2024/2025"),
+    // BUKAN dari kolom curriculum (isinya nama kurikulum seperti "Merdeka").
+    final String batchStr = val('batch').trim();
+    final String tahunAjaran = int.tryParse(batchStr) != null
+        ? '$batchStr/${int.parse(batchStr) + 1}'
+        : '${DateTime.now().year}/${DateTime.now().year + 1}';
+
     mainWidgets.add(pw.Row(children: [
       if (logoImage != null) pw.Image(logoImage, width: 60),
       pw.SizedBox(width: 15),
       pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         pw.Text("LAPORAN CAPAIAN PEMBELAJARAN", style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
         pw.Text(school['name']?.toString().toUpperCase() ?? "TKIT AL-HANIF LEDENG", style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
-        pw.Text("TAHUN ${school['curriculum']?.toString() ?? '2025/2026'}", style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+        pw.Text("TAHUN AJARAN $tahunAjaran", style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
       ])
     ]));
     mainWidgets.add(pw.SizedBox(height: 15));
