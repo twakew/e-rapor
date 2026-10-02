@@ -1149,8 +1149,12 @@ class _DasbhorPageState extends State<DasbhorPage> {
           const SizedBox(height: 24),
           _buildChartSection(isMobile),
           const SizedBox(height: 24),
-          _buildMenuCepat(isMobile),
-          const SizedBox(height: 24),
+          // Menu Cepat (E-Rapor & Absensi) hanya untuk staf — akun siswa
+          // sudah punya akses lewat bottom nav / menu aplikasi.
+          if (_userRole != 'User') ...[
+            _buildMenuCepat(isMobile),
+            const SizedBox(height: 24),
+          ],
           _buildPengumumanSection(isMobile),
           const SizedBox(height: 40),
         ],
