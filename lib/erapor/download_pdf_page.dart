@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:file_saver/file_saver.dart';
+import '../services/file_save_service.dart';
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -279,12 +279,10 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
         final fileName = 'Rapor_$safeName${kelas.isNotEmpty ? '_$kelas' : ''}_Semester$_selectedSemester';
 
         try {
-          // Simpan ke folder Download perangkat (Android/iOS/desktop).
-          final path = await FileSaver.instance.saveFile(
-            name: fileName,
+          // Simpan ke folder Download publik (Android) agar mudah ditemukan.
+          final path = await FileSaveService.savePdf(
+            fileName: fileName,
             bytes: Uint8List.fromList(bytes),
-            fileExtension: 'pdf',
-            mimeType: MimeType.pdf,
           );
           savedCount++;
           savedFiles.add(path);
@@ -300,13 +298,15 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
       if (mounted) {
         if (failed.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('Berhasil menyimpan $savedCount file PDF rapor (1 file per siswa) ke folder Download.'),
+            content: Text('Berhasil! $savedCount file PDF tersimpan terpisah (1 file per siswa) di folder Download.'),
             backgroundColor: Colors.green.shade700,
+            duration: const Duration(seconds: 4),
           ));
         } else {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('$savedCount file tersimpan, ${failed.length} gagal: ${failed.join(', ')}'),
             backgroundColor: Colors.orange.shade800,
+            duration: const Duration(seconds: 4),
           ));
         }
       }
