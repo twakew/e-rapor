@@ -585,7 +585,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
 
                   _sidebarGroupLabel('DATA', effectivelyCollapsed),
                   if (_userRole != 'User') _sidebarItem(Icons.group_outlined, 'Data Siswa', 1, isOtherActive: (_selectedIndex == 15 && _detailSiswaReturnIndex == 1) || _selectedIndex == 10, isCollapsedOverride: effectivelyCollapsed),
-                  if (_userRole != 'User') _sidebarItem(Icons.person_outline, 'Data Guru', 28, isOtherActive: _selectedIndex == 16 || _selectedIndex == 11, isCollapsedOverride: effectivelyCollapsed),
+                  _sidebarItem(Icons.person_outline, 'Data Guru', 28, isOtherActive: _selectedIndex == 16 || _selectedIndex == 11, isCollapsedOverride: effectivelyCollapsed),
                   _sidebarItem(Icons.business_outlined, 'Data Kelas', 12, isOtherActive: _selectedIndex == 17 || (_selectedIndex == 15 && _detailSiswaReturnIndex == 17), isCollapsedOverride: effectivelyCollapsed),
                   _sidebarItem(Icons.school_outlined, 'Data Angkatan', 6, isCollapsedOverride: effectivelyCollapsed),
 
@@ -783,6 +783,9 @@ class _DasbhorPageState extends State<DasbhorPage> {
           userRole: _userRole,
           isEmbedded: true,
           onNavigate: (index, {teacher}) {
+            // Siswa ('User') hanya boleh MELIHAT daftar & detail guru —
+            // blokir halaman Tambah/Edit Guru (11). Detail (16) tetap boleh.
+            if (_userRole == 'User' && index == 11) return;
             setState(() {
               _selectedIndex = index;
               _activeTeacherData = teacher;
@@ -1035,7 +1038,8 @@ class _DasbhorPageState extends State<DasbhorPage> {
     final List<Map<String, dynamic>> menuItems = [
       {'icon': Icons.fact_check_rounded, 'label': 'Absensi', 'index': 5, 'color': AppColors.paleBlue},
       if (_userRole != 'User') {'icon': Icons.people_rounded, 'label': 'Data Siswa', 'index': 1, 'color': AppColors.paleGreen},
-      if (_userRole != 'User') {'icon': Icons.person_rounded, 'label': 'Data Guru', 'index': 28, 'color': AppColors.paleYellow},
+      // Data Guru tersedia untuk siswa (read-only: hanya lihat daftar guru).
+      {'icon': Icons.person_rounded, 'label': 'Data Guru', 'index': 28, 'color': AppColors.paleYellow},
       // Data Kelas & Data Angkatan tetap tersedia untuk siswa (read-only:
       // hanya kelas & angkatan miliknya sendiri).
       {'icon': Icons.business_rounded, 'label': 'Data Kelas', 'index': 12, 'color': AppColors.paleRed},
