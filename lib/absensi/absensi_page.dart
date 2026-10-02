@@ -60,6 +60,37 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
   List<Map<String, dynamic>> _teachersList = [];
   bool _isFetchingRiwayat = false;
   bool _isFetchingMonitoring = false;
+
+  // --- Cache khusus siswa ('User') ---
+  // Tanpa ini, satu kali buka Absensi memanggil get_my_profile &
+  // get_my_attendance BERKALI-KALI (loadInitial + 3 fetch paralel), sehingga
+  // terasa lambat & tidak konsisten. Cache di-invalidasi saat data berubah
+  // (muat ulang manual / tarik-refresh / ganti hari).
+  List<dynamic>? _cacheMyProfile;
+  List<dynamic>? _cacheMyAttendance;
+  Future<List<dynamic>>? _inflightProfile;
+  Future<List<dynamic>>? _inflightAttendance;
+
+  Future<List<dynamic>> _getMyProfile() async {
+    if (_cacheMyProfile != null) return _cacheMyProfile!;
+    _inflightProfile ??= apiService
+        .callRpc('get_my_profile', params: {'p_nis': widget.studentNis ?? ''})
+        .then((v) => List<dynamic>.from(v as List))
+        .whenComplete(() => _inflightProfile = null);
+    _cacheMyProfile = await _inflightProfile!;
+    return _cacheMyProfile!;
+  }
+
+  Future<List<dynamic>> _getMyAttendance() async {
+    if (_cacheMyAttendance != null) return _cacheMyAttendance!;
+    _inflightAttendance ??= apiService
+        .callRpc('get_my_attendance', params: {'p_nis': widget.studentNis ?? ''})
+        .then((v) => List<dynamic>.from(v as List))
+        .whenComplete(() => _inflightAttendance = null);
+    _cacheMyAttendance = await _inflightAttendance!;
+    return _cacheMyAttendance!;
+  }
+
   int _monitoringMonth = DateTime.now().month;
   int _monitoringYear = DateTime.now().year;
   String _exportType = "Bulanan";
@@ -117,7 +148,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
       dynamic teachersRes;
       final schoolRes = await apiService.getFirstRow('school_data');
       if (widget.userRole == 'User') {
-        filterData = await apiService.callRpc('get_my_profile', params: {'p_nis': widget.studentNis ?? ''});
+        filterData = await _getMyProfile();
         teachersRes = await apiService.getTable('teachers');
       } else {
         filterData = await apiService.getTable('students');
@@ -149,6 +180,12 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
   }
 
   Future<void> _refreshAllData({bool showLoading = false}) async {
+    // Siswa ('User') hanya punya tab Monitoring — cukup fetch monitoring
+    // (profil & absensi diambil sekali lewat cache). Staf butuh ketiganya.
+    if (widget.userRole == 'User') {
+      await _fetchMonitoring(showLoading: showLoading);
+      return;
+    }
     await Future.wait([
       _fetchStudents(showLoading: showLoading),
       _fetchRiwayat(showLoading: showLoading),
@@ -165,11 +202,11 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
 
       if (widget.userRole == 'User' && widget.studentNis != null) {
         // Siswa: profil + absensi sendiri via RPC (tabel staff-only).
-        studentData = await apiService.callRpc('get_my_profile', params: {'p_nis': widget.studentNis!});
-        final myAtt = await apiService.callRpc('get_my_attendance', params: {'p_nis': widget.studentNis!});
-        final today = (myAtt is List)
-            ? myAtt.where((a) => a['date'].toString().startsWith(dateStr)).toList()
-            : [];
+        studentData = await _getMyProfile();
+        final myAtt = await _getMyAttendance();
+        final today = myAtt
+            .where((a) => a['date'].toString().startsWith(dateStr))
+            .toList();
         final myId = studentData.isNotEmpty ? studentData.first['id'] : null;
         attendanceData = today.map((a) => {'student_id': myId, 'status': a['status']}).toList();
       } else {
@@ -268,10 +305,10 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
       // Siswa: riwayat sendiri via RPC (join attendance+students staff-only).
       List<dynamic> attendanceData;
       if (widget.userRole == 'User' && widget.studentNis != null) {
-        final me = await apiService.callRpc('get_my_profile', params: {'p_nis': widget.studentNis!});
-        final myAtt = await apiService.callRpc('get_my_attendance', params: {'p_nis': widget.studentNis!});
-        final s = (me is List && me.isNotEmpty) ? me.first : null;
-        attendanceData = (myAtt is List && s != null)
+        final me = await _getMyProfile();
+        final myAtt = await _getMyAttendance();
+        final s = me.isNotEmpty ? me.first : null;
+        attendanceData = (s != null)
             ? myAtt.map((a) => {
                   'date': a['date'],
                   'status': a['status'],
@@ -405,11 +442,11 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
 
       if (widget.userRole == 'User' && widget.studentNis != null) {
         // Siswa: monitoring diri sendiri via RPC (tabel attendance staff-only).
-        final me = await apiService.callRpc('get_my_profile', params: {'p_nis': widget.studentNis!});
-        students = List<Map<String, dynamic>>.from((me is List) ? me : []);
-        final myAtt = await apiService.callRpc('get_my_attendance', params: {'p_nis': widget.studentNis!});
+        final me = await _getMyProfile();
+        students = List<Map<String, dynamic>>.from(me);
+        final myAtt = await _getMyAttendance();
         final s = students.isNotEmpty ? students.first : null;
-        attendanceData = (myAtt is List && s != null)
+        attendanceData = (s != null)
             ? myAtt
                 .where((a) {
                   final d = a['date'].toString().split('T')[0].split(' ')[0];
