@@ -76,3 +76,5 @@ v1/
 errorlog.txt
 .hermes-tmp.*/
 backend/uploads/
+# Windows reserved-name junk
+nul
