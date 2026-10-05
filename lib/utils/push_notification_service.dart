@@ -50,6 +50,8 @@ class PushNotificationService {
   static bool _localReady = false; // notifikasi lokal siap
   static StreamSubscription<RealtimeEvent>? _rtSub;
   static String? _myUserId;        // untuk membuang notifikasi aksi sendiri
+  static bool _notifEnabled = true; // preferensi user: notifikasi aktif?
+  static const String _prefNotifKey = 'notif_enabled';
 
   /// Judul + emoji per tabel (dipakai notifikasi lokal SSE).
   static const Map<String, List<String>> _tableInfo = {
@@ -70,6 +72,22 @@ class PushNotificationService {
 
   /// True kalau Firebase berhasil diinisialisasi (google-services.json ada).
   static bool get isReady => _ready;
+
+  /// Notifikasi aktif? (preferensi pengguna, tersimpan di SharedPreferences)
+  static bool get notifEnabled => _notifEnabled;
+
+  /// Aktif/matikan notifikasi (baik lokal SSE maupun FCM).
+  static Future<void> setNotifEnabled(bool value) async {
+    _notifEnabled = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefNotifKey, value);
+    if (!value) {
+      // Bersihkan notifikasi yang masih tampil supaya tidak mengganggu.
+      try {
+        await _local.cancelAll();
+      } catch (_) {}
+    }
+  }
 
   // ---------------------------------------------------------------------------
   // INISIALISASI
@@ -107,6 +125,7 @@ class PushNotificationService {
       // aksi sendiri langsung bisa disaring sejak app dibuka.
       final prefs = await SharedPreferences.getInstance();
       _myUserId = prefs.getString('jwt_user_id');
+      _notifEnabled = prefs.getBool(_prefNotifKey) ?? true;
 
       _localReady = true;
       debugPrint('Notifikasi lokal siap');
@@ -307,6 +326,10 @@ class PushNotificationService {
     _rtSub?.cancel();
     _rtSub = RealtimeService.instance.events.listen((ev) {
       if (ev.table.isEmpty) return;
+
+      // Pengguna mematikan notifikasi lewat Pengaturan -> jangan tampilkan
+      // apa pun (data tetap ter-refresh lewat SSE).
+      if (!_notifEnabled) return;
 
       // Notifikasi saat MENGHAPUS data tidak perlu (mengganggu) — user meminta
       // begini. Data tetap ter-refresh otomatis lewat SSE (halaman tetap

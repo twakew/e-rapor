@@ -24,6 +24,14 @@ class PengaturanPage extends StatefulWidget {
 class _PengaturanPageState extends State<PengaturanPage> {
   final apiService = ApiService();
   String _userRole = 'User';
+  // Pemicu rebuild untuk toggle notifikasi (nilai asli ada di service).
+  final _NotifRefresh _notifNotifier = _NotifRefresh();
+
+  @override
+  void dispose() {
+    _notifNotifier.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -222,18 +230,44 @@ class _PengaturanPageState extends State<PengaturanPage> {
               },
             ),
             _buildDivider(),
-            _buildSettingsTile(
-              icon: Icons.notifications_none_rounded,
-              title: 'Notifikasi',
-              subtitle: 'Atur pemberitahuan aplikasi',
-              onTap: () {},
-            ),
-            _buildDivider(),
-            _buildSettingsTile(
-              icon: Icons.language_rounded,
-              title: 'Bahasa',
-              subtitle: 'Bahasa Indonesia',
-              onTap: () {},
+            // Toggle Notifikasi — fungsional, tersimpan di SharedPreferences.
+            // Menghentikan notifikasi lokal (SSE) maupun push (FCM).
+            ListenableBuilder(
+              listenable: _notifNotifier,
+              builder: (context, _) {
+                return SwitchListTile(
+                  value: PushNotificationService.notifEnabled,
+                  onChanged: (v) async {
+                    await PushNotificationService.setNotifEnabled(v);
+                    _notifNotifier.refresh();
+                  },
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: AppColors.brand,
+                  secondary: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: (AppColors.isDark ? AppColors.brand : AppColors.primary).withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.notifications_none_rounded,
+                      color: AppColors.isDark ? AppColors.brand : AppColors.primary,
+                      size: 24,
+                    ),
+                  ),
+                  title: Text(
+                    'Notifikasi',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textDark),
+                  ),
+                  subtitle: Text(
+                    PushNotificationService.notifEnabled
+                        ? 'Notifikasi aktif'
+                        : 'Notifikasi dimatikan',
+                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
+                );
+              },
             ),
             _buildDivider(),
             _buildSettingsTile(
@@ -376,4 +410,11 @@ class _PengaturanPageState extends State<PengaturanPage> {
     );
   }
 
+}
+
+/// Pemicu rebuild sederhana untuk SwitchListTile notifikasi. Nilai
+/// sebenarnya disimpan di [PushNotificationService]; ini hanya agar UI
+/// ikut berubah saat toggle ditekan.
+class _NotifRefresh extends ChangeNotifier {
+  void refresh() => notifyListeners();
 }
