@@ -66,9 +66,23 @@ class PushNotificationService {
     'batches': ['Data Angkatan Diperbarui', '📅'],
   };
 
-  /// FCM siap dipakai? (platform didukung)
+  /// Notifikasi didukung di platform ini?
+  ///
+  /// Android & iOS: jalur lengkap (lokal SSE + FCM).
+  /// Desktop (Windows/Linux/macOS): notifikasi LOKAL saja (SSE). FCM memang
+  /// hanya untuk mobile, tapi toast desktop tetap berguna — dulu desktop
+  /// dimatikan total sehingga tidak pernah ada notifikasi sama sekali.
   static bool get isSupported =>
-      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+      !kIsWeb &&
+      (Platform.isAndroid ||
+          Platform.isIOS ||
+          Platform.isWindows ||
+          Platform.isLinux ||
+          Platform.isMacOS);
+
+  /// Desktop = tanpa FCM (hanya notifikasi lokal via SSE).
+  static bool get isDesktop =>
+      !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
 
   /// True kalau Firebase berhasil diinisialisasi (google-services.json ada).
   static bool get isReady => _ready;
@@ -108,8 +122,32 @@ class PushNotificationService {
 
   static Future<void> _initLocal() async {
     try {
+      // Android & iOS: konfigurasi masing-masing.
       const androidInit = AndroidInitializationSettings('@mipmap/launcher_icon');
-      const initSettings = InitializationSettings(android: androidInit);
+      const darwinInit = DarwinInitializationSettings();
+
+      // Desktop: plugin flutter_local_notifications mendukung Windows/Linux/
+      // macOS. Di Windows WAJIB ada appName + appUserModelId + guid (GUID
+      // tetap milik aplikasi ini, dipakai untuk callback saat toast diklik).
+      const windowsInit = WindowsInitializationSettings(
+        appName: 'Lapor Sekolah E-Rapor',
+        appUserModelId: 'com.alhanif.laporsekolaherapor',
+        // GUID tetap (bukan rahasia) — identitas callback notifikasi app ini.
+        guid: 'e4b1c2a3-7d45-4f8e-9a10-2b3c4d5e6f70',
+      );
+      const linuxInit = LinuxInitializationSettings(
+        defaultActionName: 'Buka',
+      );
+      const macosInit = DarwinInitializationSettings();
+
+      const initSettings = InitializationSettings(
+        android: androidInit,
+        iOS: darwinInit,
+        macOS: macosInit,
+        linux: linuxInit,
+        windows: windowsInit,
+      );
+
       await _local.initialize(
         settings: initSettings,
         onDidReceiveNotificationResponse: (resp) {
@@ -128,13 +166,16 @@ class PushNotificationService {
       _notifEnabled = prefs.getBool(_prefNotifKey) ?? true;
 
       _localReady = true;
-      debugPrint('Notifikasi lokal siap');
+      debugPrint('Notifikasi lokal siap (${Platform.operatingSystem})');
     } catch (e) {
       debugPrint('Notifikasi lokal gagal init: $e');
     }
   }
 
   static Future<void> _initFirebase() async {
+    // FCM hanya untuk mobile. Di desktop kita lewati supaya tidak memicu
+    // error Firebase (Firebase Messaging tidak mendukung Windows/Linux).
+    if (isDesktop) return;
     try {
       await Firebase.initializeApp();
     } catch (e) {
@@ -167,6 +208,8 @@ class PushNotificationService {
   }
 
   static Future<void> _createChannel() async {
+    // Channel hanya konsep Android; desktop tidak perlu.
+    if (!Platform.isAndroid) return;
     const channel = AndroidNotificationChannel(
       channelId,
       channelName,
@@ -256,6 +299,8 @@ class PushNotificationService {
   /// Firebase belum dikonfigurasi (Android 13+ butuh izin runtime).
   static Future<void> requestPermission() async {
     if (!isSupported) return;
+    // Desktop: tidak ada izin runtime — langsung keluar.
+    if (isDesktop) return;
     try {
       await _local
           .resolvePlatformSpecificImplementation<
@@ -383,8 +428,8 @@ class PushNotificationService {
     String? payload,
   }) async {
     if (!_localReady) return;
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails(
+    final details = NotificationDetails(
+      android: const AndroidNotificationDetails(
         channelId,
         channelName,
         channelDescription: channelDesc,
@@ -392,6 +437,12 @@ class PushNotificationService {
         priority: Priority.high,
         icon: '@mipmap/launcher_icon',
       ),
+      // Desktop: toast bawaan OS. Durasi panjang supaya sempat dibaca.
+      windows: const WindowsNotificationDetails(
+        duration: WindowsNotificationDuration.long,
+      ),
+      linux: const LinuxNotificationDetails(),
+      macOS: const DarwinNotificationDetails(),
     );
     await _local.show(
       id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
