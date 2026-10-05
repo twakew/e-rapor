@@ -1,16 +1,81 @@
-// Event bus sederhana untuk realtime (SSE).
+// Event bus sederhana untuk realtime (SSE) + push notification (FCM).
 // Setiap klien SSE yang terhubung disimpan sebagai response object.
-// Saat ada mutasi data (insert/update/delete/upsert), server mem-broadcast
-// sinyal kecil ke semua klien -> aplikasi langsung refresh tanpa polling.
+// Saat ada mutasi data (insert/update/delete/upsert), server:
+//   1) mem-broadcast sinyal kecil ke semua klien SSE -> aplikasi yang sedang
+//      TERBUKA langsung refresh & menampilkan notifikasi lokal (tanpa delay);
+//   2) mengirim FCM push ke perangkat terdaftar -> notifikasi tetap masuk
+//      walau aplikasi DITUTUP / di background.
 //
 // ponytail: cukup untuk 1 instance lokal. Kalau nanti multi-instance,
 // pindah ke Redis pub/sub.
 
 const clients = new Set();
 
+// Judul notifikasi per tabel (dipakai untuk push FCM).
+const TABLE_TITLES = {
+  students: '👥 Data Siswa',
+  teachers: '👨‍🏫 Data Guru',
+  classes: '🏫 Data Kelas',
+  assessments: '📝 Penilaian',
+  attendance: '✅ Absensi',
+  announcements: '📢 Pengumuman Baru',
+  documentation: '📷 Dokumentasi',
+  school_data: '🏫 Profil Sekolah',
+  batches: '📅 Data Angkatan',
+};
+
 function addClient(res) {
   clients.add(res);
   res.on('close', () => clients.delete(res));
+}
+
+// Kirim push FCM ke perangkat terdaftar. Fire-and-forget (tidak memblok
+// respons HTTP). Kredensial Firebase belum ada -> dilewati dengan aman.
+async function sendPush(table, message, actor) {
+  try {
+    const fcm = require('./firebase');
+    if (!fcm.enabled) return;
+
+    const db = require('./db');
+    // Jangan kirim ke perangkat milik user yang MELAKUKAN aksi (dia sudah
+    // tahu; biar tidak mengganggu). Kirim ke perangkat lain.
+    const r = actor
+      ? await db.query(
+          'SELECT token FROM device_tokens WHERE user_id IS NULL OR user_id <> $1',
+          [String(actor)])
+      : await db.query('SELECT token FROM device_tokens');
+    const tokens = r.rows.map((x) => x.token).filter(Boolean);
+    if (tokens.length === 0) return;
+
+    const title = TABLE_TITLES[table] || '🔔 Notifikasi Sekolah';
+    const body = message || `Data ${table} telah diperbarui.`;
+
+    const resp = await fcm.admin.messaging().sendEachForMulticast({
+      tokens,
+      notification: { title, body },
+      data: { table: String(table), screen: '' },
+      android: {
+        priority: 'high',
+        notification: { channelId: 'lapor_sekolah_channel', sound: 'default' },
+      },
+    });
+
+    // Buang token yang sudah tidak valid (app di-uninstall, dsb).
+    const invalid = [];
+    resp.responses.forEach((rr, i) => {
+      const code = rr.error && rr.error.code;
+      if (code === 'messaging/registration-token-not-registered'
+        || code === 'messaging/invalid-registration-token') {
+        invalid.push(tokens[i]);
+      }
+    });
+    if (invalid.length > 0) {
+      await db.query('DELETE FROM device_tokens WHERE token = ANY($1)', [invalid]);
+    }
+  } catch (e) {
+    // Push gagal TIDAK boleh mengganggu alur utama (data sudah tersimpan).
+    console.warn('[FCM] gagal kirim push:', e && e.message);
+  }
 }
 
 // type: 'insert' | 'update' | 'delete' | 'upsert'
@@ -18,14 +83,20 @@ function addClient(res) {
 // actor: id user yang melakukan perubahan (dipakai klien untuk MEMBUANG
 //        notifikasi atas aksinya sendiri — jangan beri tahu orang yang
 //        baru saja menekan Simpan).
-function broadcast(type, table, actor) {
-  if (clients.size === 0) return;
+// message: (opsional) keterangan manusiawi untuk isi notifikasi, mis.
+//          "Ahmad Fauzi — Hadir" atau "Pengumuman: Kegiatan Pramuka".
+//          Klien memakainya sebagai isi notifikasi; kalau kosong klien
+//          memakai kalimat generik.
+function broadcast(type, table, actor, message) {
   const payload = `data: ${JSON.stringify({
     type,
     table,
     actor: actor || null,
+    message: message || null,
     at: Date.now(),
   })}\n\n`;
+
+  // 1) Klien SSE yang sedang terhubung (app terbuka) -> notifikasi instan.
   for (const res of clients) {
     try {
       res.write(payload);
@@ -33,6 +104,9 @@ function broadcast(type, table, actor) {
       clients.delete(res);
     }
   }
+
+  // 2) Push FCM (app tertutup/background). Fire-and-forget.
+  sendPush(table, message, actor);
 }
 
 function clientCount() {

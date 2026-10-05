@@ -24,6 +24,34 @@ function stripStudentSecrets(rows) {
   return Array.isArray(rows) ? rows.map(clean) : clean(rows);
 }
 
+// Bangun pesan notifikasi yang manusiawi dari baris yang berubah, mis.
+// "Pengumuman: Kegiatan Pramuka" atau "Siswa Ahmad Fauzi ditambahkan".
+// Dikirim lewat broadcast() -> klien memakainya sebagai ISI notifikasi
+// supaya user langsung tahu APA yang berubah, bukan kalimat generik.
+// Kembalikan null bila tidak ada info berguna (klien pakai kalimat generik).
+function buildNotifMessage(table, type, row) {
+  if (!row || typeof row !== 'object') return null;
+  const verb = type === 'insert' ? 'ditambahkan'
+    : type === 'delete' ? 'dihapus'
+    : 'diperbarui';
+  switch (table) {
+    case 'announcements':
+      return row.title ? `Pengumuman: ${row.title}` : null;
+    case 'documentation':
+      return row.title ? `Dokumentasi: ${row.title}` : null;
+    case 'students':
+      return row.name ? `Siswa ${row.name} ${verb}` : null;
+    case 'teachers':
+      return row.name ? `Guru ${row.name} ${verb}` : null;
+    case 'classes':
+      return row.name ? `Kelas ${row.name} ${verb}` : null;
+    case 'assessments':
+      return row.category ? `Penilaian ${row.category} ${verb}` : null;
+    default:
+      return null;
+  }
+}
+
 // --- Security guards -------------------------------------------------------
 // 1) Identifier guard: every key from query/body must be a plain identifier,
 //    so nothing can break out of "..." / bare interpolation in SQL below.
@@ -221,7 +249,8 @@ router.post('/:table', async (req, res) => {
     const query = `INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`;
     const result = await db.query(query, values);
 
-    broadcast('insert', table, req.userId);
+    broadcast('insert', table, req.userId,
+      await buildNotifMessage(table, 'insert', result.rows[0]));
     res.status(201).json(result.rows[0]);
   } catch (err) {
     console.error(err);
@@ -246,10 +275,13 @@ router.delete('/:table/bulk', async (req, res) => {
     const whereValues = Object.values(where);
     const whereClause = whereKeys.map((key, i) => `"${key}" = $${i + 1}`).join(' AND ');
 
-    const query = `DELETE FROM ${table} WHERE ${whereClause} RETURNING id`;
+    const query = `DELETE FROM ${table} WHERE ${whereClause} RETURNING *`;
     const result = await db.query(query, whereValues);
 
-    broadcast('delete', table, req.userId);
+    broadcast('delete', table, req.userId,
+      result.rows.length > 0
+        ? await buildNotifMessage(table, 'delete', result.rows[0])
+        : null);
     res.json({ message: 'Deleted successfully', ids: result.rows.map(r => r.id) });
   } catch (err) {
     console.error(err);
@@ -288,7 +320,10 @@ router.put('/:table/bulk', async (req, res) => {
     const query = `UPDATE ${table} SET ${updateSet} WHERE ${whereClause} RETURNING *`;
     const result = await db.query(query, queryParams);
 
-    broadcast('update', table, req.userId);
+    broadcast('update', table, req.userId,
+      result.rows.length > 0
+        ? await buildNotifMessage(table, 'update', result.rows[0])
+        : null);
     res.json(result.rows);
   } catch (err) {
     console.error(err);
@@ -315,7 +350,8 @@ router.put('/:table/:id', async (req, res) => {
     const result = await db.query(query, values);
 
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
-    broadcast('update', table, req.userId);
+    broadcast('update', table, req.userId,
+      await buildNotifMessage(table, 'update', result.rows[0]));
     res.json(result.rows[0]);
   } catch (err) {
     console.error(err);
@@ -330,9 +366,10 @@ router.delete('/:table/:id', async (req, res) => {
   if (!allowedTables.includes(table)) return res.status(403).json({ error: 'Access denied' });
 
   try {
-    const result = await db.query(`DELETE FROM ${table} WHERE id = $1 RETURNING id`, [id]);
+    const result = await db.query(`DELETE FROM ${table} WHERE id = $1 RETURNING *`, [id]);
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
-    broadcast('delete', table, req.userId);
+    broadcast('delete', table, req.userId,
+      await buildNotifMessage(table, 'delete', result.rows[0]));
     res.json({ message: 'Deleted successfully', id: result.rows[0].id });
   } catch (err) {
     console.error(err);
@@ -379,7 +416,33 @@ router.post('/:table/upsert', async (req, res) => {
       const r = await db.query(query, vals);
       if (r.rows.length > 0) results.push(r.rows[0]);
     }
-    broadcast('upsert', table, req.userId);
+
+    // Pesan notifikasi yang informatif: untuk absensi sebut NAMA SISWA + status
+    // (mis. "Absensi: Ahmad Fauzi — Hadir"); untuk tabel lain pakai baris pertama.
+    let notifMsg = null;
+    if (table === 'attendance' && results.length > 0) {
+      const ids = [...new Set(results.map((r) => r.student_id).filter(Boolean))];
+      if (ids.length > 0) {
+        const nameRows = await db.query(
+          'SELECT id, name FROM students WHERE id = ANY($1)', [ids]);
+        const nameById = new Map(nameRows.rows.map((r) => [String(r.id), r.name]));
+        const parts = results
+          .filter((r) => r.status)
+          .slice(0, 3)
+          .map((r) => {
+            const nm = nameById.get(String(r.student_id)) || 'Siswa';
+            return `${nm} — ${r.status}`;
+          });
+        if (parts.length > 0) {
+          notifMsg = 'Absensi: ' + parts.join(', ') +
+            (results.length > 3 ? ` (+${results.length - 3} lagi)` : '');
+        }
+      }
+    } else if (results.length > 0) {
+      notifMsg = await buildNotifMessage(table, 'upsert', results[0]);
+    }
+
+    broadcast('upsert', table, req.userId, notifMsg);
     res.status(200).json(results);
   } catch (err) {
     console.error(err);

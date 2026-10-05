@@ -15,7 +15,15 @@ class RealtimeEvent {
   final String type;
   final String table;
   final String? actor;
-  const RealtimeEvent({required this.type, required this.table, this.actor});
+  /// Pesan manusiawi dari server (mis. "Pengumuman: Kegiatan Pramuka" atau
+  /// "Absensi: Ahmad Fauzi — Hadir"). Null bila server tak mengirimkannya.
+  final String? message;
+  const RealtimeEvent({
+    required this.type,
+    required this.table,
+    this.actor,
+    this.message,
+  });
 
   /// Apakah event ini menyangkut salah satu tabel yang diminta halaman.
   bool touches(List<String> tables) => tables.isEmpty || tables.contains(table);
@@ -96,6 +104,7 @@ class RealtimeService {
               type: (map['type'] ?? '').toString(),
               table: (map['table'] ?? '').toString(),
               actor: map['actor']?.toString(),
+              message: map['message']?.toString(),
             );
             if (ev.type != 'connected' && !_controller.isClosed) {
               _controller.add(ev);

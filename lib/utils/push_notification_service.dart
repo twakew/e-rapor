@@ -322,9 +322,16 @@ class PushNotificationService {
         _ => 'berubah',
       };
 
+      // Server bisa mengirim pesan manusiawi (mis. "Absensi: Ahmad Fauzi —
+      // Hadir" atau "Pengumuman: Kegiatan Pramuka"). Pakai itu bila ada
+      // supaya user langsung tahu APA yang berubah, bukan kalimat generik.
+      final msg = (ev.message != null && ev.message!.trim().isNotEmpty)
+          ? ev.message!.trim()
+          : 'Data ${_tableLabel(ev.table)} telah $action.';
+
       _showLocal(
         title: '${info[1]} ${info[0]}',
-        body: 'Data ${_tableLabel(ev.table)} telah $action.',
+        body: msg,
       );
     });
   }
