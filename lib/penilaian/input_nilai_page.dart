@@ -373,8 +373,15 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
             }
           }
 
+          // PENTING: kalau record ini SUDAH ada (edit), JANGAN kirim field
+          // is_published sama sekali -> nilai publikasinya dipertahankan apa
+          // adanya. Kalau guru edit nilai yang sudah dibagikan lalu kita paksa
+          // is_published=false, nilai yang sudah dilihat siswa tiba-tiba HILANG.
+          // Untuk record BARU (belum ada id) baru kita set draft (false).
+          final existingId = _assessmentIds[cat];
+
           await apiService.upsert('assessments', [{
-            if (_assessmentIds[cat] != null) 'id': _assessmentIds[cat],
+            if (existingId != null) 'id': existingId,
             'student_id': studentId,
             'category': cat,
             'score': score,
@@ -383,7 +390,8 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
             'image_url': finalUrls.join(','),
             'semester': widget.initialSemester ?? 1,
             'report_date': _reportDate.toIso8601String(),
-            'is_published': false, // Selalu simpan sebagai Draft dulu
+            // Record baru = draft. Record lama: biarkan statusnya tidak berubah.
+            if (existingId == null) 'is_published': false,
             'created_at': DateTime.now().toIso8601String(),
           }], conflictColumn: 'id');
         }

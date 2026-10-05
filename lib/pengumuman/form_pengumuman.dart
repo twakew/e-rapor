@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:jwt_decoder/jwt_decoder.dart';
 import '../services/api_service.dart';
 import '../utils/notification_helper.dart';
 
@@ -53,6 +55,18 @@ class _FormPengumumanPageState extends State<FormPengumumanPage> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
+      // Sertakan pembuat pengumuman (dari sesi login) supaya jejak siapa yang
+      // membuat/mengubah pengumuman tidak hilang. `created_by` hanya diisi saat
+      // membuat baru (bukan saat edit) agar tidak menimpa pembuat aslinya.
+      String? myId;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final token = prefs.getString('jwt_token');
+        if (token != null && token.isNotEmpty) {
+          myId = JwtDecoder.decode(token)['id']?.toString();
+        }
+      } catch (_) {}
+
       final data = {
         'title': _titleController.text.trim(),
         'body': _bodyController.text.trim(),
@@ -61,7 +75,10 @@ class _FormPengumumanPageState extends State<FormPengumumanPage> {
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       };
       if (widget.existing == null) {
-        await apiService.insert('announcements', data);
+        await apiService.insert('announcements', {
+          ...data,
+          if (myId != null) 'created_by': myId,
+        });
       } else {
         await apiService.update('announcements', widget.existing!['id'].toString(), data);
       }

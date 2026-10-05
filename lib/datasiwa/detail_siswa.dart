@@ -54,12 +54,45 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
   int _sakit = 0;
   bool _loadingAttendance = false;
 
+  // Nama wali kelas siswa ini — diambil dari data guru nyata (kolom wali_kelas /
+  // rombel_wali), bukan nama hardcoded. Kosong -> tampil '-'.
+  String _waliKelasName = '-';
+
   @override
   void initState() {
     super.initState();
     _student = widget.student;
     _tabController = TabController(length: 2, vsync: this);
     _refreshStudentData();
+    _fetchWaliKelas();
+  }
+
+  /// Cari nama wali kelas dari daftar guru (get_public_teachers).
+  /// Cocokkan kolom `wali_kelas` (nama kelas) atau `rombel_wali` (nama rombel)
+  /// dengan data siswa. Kalau tidak ketemu, tetap '-'.
+  Future<void> _fetchWaliKelas() async {
+    try {
+      final res = await ApiService().callRpc('get_public_teachers');
+      if (!mounted || res is! List) return;
+      final myClass = (_student?['class'] ?? '').toString().trim().toLowerCase();
+      final myRombel = (_student?['rombel'] ?? '').toString().trim().toLowerCase();
+      if (myClass.isEmpty && myRombel.isEmpty) return;
+      String found = '-';
+      for (final t in res) {
+        if (t is! Map) continue;
+        final wk = (t['wali_kelas'] ?? '').toString().trim().toLowerCase();
+        final rw = (t['rombel_wali'] ?? '').toString().trim().toLowerCase();
+        final matchClass = wk.isNotEmpty && (wk == myClass || wk == myRombel);
+        final matchRombel = rw.isNotEmpty && (rw == myRombel || rw == myClass);
+        if (matchClass || matchRombel) {
+          found = (t['name'] ?? '-').toString();
+          break;
+        }
+      }
+      if (mounted && found != '-') setState(() => _waliKelasName = found);
+    } catch (_) {
+      // Gagal mengambil wali kelas tidak boleh mengganggu halaman.
+    }
   }
 
   @override
@@ -825,7 +858,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
             _dataRow('Angkatan', _student['batch']),
             _dataRow('Kelas', _student['class']),
             _dataRow('Nama Kelas', _student['rombel']),
-            _dataRow('Wali Kelas', 'Ibu Siti Nur Aisyah, S.Pd.', isTeacher: true),
+            _dataRow('Wali Kelas', _waliKelasName, isTeacher: true),
           ]),
           const SizedBox(height: 24),
           _buildKehadiranSection(),
@@ -863,7 +896,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
                 _dataRow('Angkatan', _student['batch']),
                 _dataRow('Kelas', _student['class']),
                 _dataRow('Nama Kelas', _student['rombel']),
-                _dataRow('Wali Kelas', 'Ibu Siti Nur Aisyah, S.Pd.', isTeacher: true),
+                _dataRow('Wali Kelas', _waliKelasName, isTeacher: true),
               ]),
               const SizedBox(height: 24), 
               _buildKehadiranSection(),

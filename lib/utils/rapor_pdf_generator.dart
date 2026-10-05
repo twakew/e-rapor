@@ -193,10 +193,14 @@ class RaporPdfGenerator {
         pw.Container(width: 80, height: 110, decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.5)), child: pw.Center(child: pw.Column(mainAxisAlignment: pw.MainAxisAlignment.center, children: [pw.Text("Foto", style: const pw.TextStyle(fontSize: 11)), pw.SizedBox(height: 10), pw.Text("3 x 4", style: const pw.TextStyle(fontSize: 11))]))),
         pw.SizedBox(width: 80),
         pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          pw.Text("Cirebon, $reportDate", style: const pw.TextStyle(fontSize: 11)),
-          pw.Text("Kepala TKIT Al-Hanif Ledeng", style: const pw.TextStyle(fontSize: 11)),
+          pw.Text(_signaturePlace(school, reportDate), style: const pw.TextStyle(fontSize: 11)),
+          pw.Text(_schoolHeaderName(school), style: const pw.TextStyle(fontSize: 11)),
           pw.SizedBox(height: 60),
-          pw.Text(school['headmaster_name']?.toString().toUpperCase() ?? "SITI AISYAH S.P.d AUD", style: pw.TextStyle(fontWeight: pw.FontWeight.bold, decoration: pw.TextDecoration.underline, fontSize: 11)),
+          pw.Text(
+            (school['headmaster_name']?.toString().trim().isNotEmpty == true
+                ? school['headmaster_name'].toString()
+                : "...................................").toUpperCase(),
+            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, decoration: pw.TextDecoration.underline, fontSize: 11)),
           pw.Text("Nuptk. ${school['headmaster_nip'] ?? '-'}", style: const pw.TextStyle(fontSize: 10)),
         ]),
       ]),
@@ -219,7 +223,7 @@ class RaporPdfGenerator {
       pw.SizedBox(width: 15),
       pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         pw.Text("LAPORAN CAPAIAN PEMBELAJARAN", style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
-        pw.Text(school['name']?.toString().toUpperCase() ?? "TKIT AL-HANIF LEDENG", style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+        pw.Text(school['name']?.toString().toUpperCase() ?? "SEKOLAH", style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
         pw.Text("TAHUN AJARAN $tahunAjaran", style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
       ])
     ]));
@@ -406,7 +410,7 @@ class RaporPdfGenerator {
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         pw.Expanded(child: pw.Column(children: [
-          pw.Text("Cirebon, $reportDate", style: const pw.TextStyle(fontSize: 10)),
+          pw.Text(_signaturePlace(school, reportDate), style: const pw.TextStyle(fontSize: 10)),
           pw.SizedBox(height: 4),
           pw.Text("Orang Tua/Wali", style: const pw.TextStyle(fontSize: 10)),
           pw.SizedBox(height: 55),
@@ -429,10 +433,12 @@ class RaporPdfGenerator {
     mainWidgets.add(pw.SizedBox(height: 35));
     mainWidgets.add(pw.Center(child: pw.Column(children: [
       pw.Text("Mengetahui,", style: const pw.TextStyle(fontSize: 11)),
-      pw.Text("Kepala TKIT AL-HANIF LEDENG", style: const pw.TextStyle(fontSize: 11)),
+      pw.Text(_schoolHeaderName(school), style: const pw.TextStyle(fontSize: 11)),
       pw.SizedBox(height: 50),
       pw.Text(
-        (school['headmaster_name']?.toString() ?? "SITI AISYAH S.Pd AUD").toUpperCase(),
+        (school['headmaster_name']?.toString().trim().isNotEmpty == true
+            ? school['headmaster_name'].toString()
+            : "...................................").toUpperCase(),
         style: pw.TextStyle(fontWeight: pw.FontWeight.bold, decoration: pw.TextDecoration.underline, fontSize: 11),
       ),
       pw.Text("Nuptk. ${school['headmaster_nip'] ?? '-'}", style: const pw.TextStyle(fontSize: 10)),
@@ -480,6 +486,27 @@ class RaporPdfGenerator {
   static String groupedItem(Map<String, List<dynamic>> g, String c) {
     final items = _findItems(g, c);
     return items.isEmpty ? "" : clean(items.first['notes'] ?? "");
+  }
+
+  /// Nama lembaga untuk blok tanda tangan kepala sekolah, diambil dari data
+  /// sekolah nyata (kolom `name`). Kalau kosong pakai label netral supaya tidak
+  /// mencetak nama sekolah yang salah/hardcoded.
+  static String _schoolHeaderName(dynamic school) {
+    if (school is Map) {
+      final n = school['name']?.toString().trim();
+      if (n != null && n.isNotEmpty) return 'Kepala $n';
+    }
+    return 'Kepala Sekolah';
+  }
+
+  /// Tempat & tanggal tanda tangan, diambil dari alamat/kota sekolah nyata.
+  /// Kalau tidak ada, cukup tanggalnya saja (tanpa kota hardcoded).
+  static String _signaturePlace(dynamic school, String reportDate) {
+    if (school is Map) {
+      final city = (school['parent_city'] ?? school['city'] ?? '').toString().trim();
+      if (city.isNotEmpty) return '$city, $reportDate';
+    }
+    return reportDate;
   }
 
   /// Nama guru kelas untuk blok tanda tangan. Pakai `teacherName` (dikirim

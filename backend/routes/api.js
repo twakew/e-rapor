@@ -865,6 +865,16 @@ router.post('/rpc/get_my_classmates', async (req, res) => {
       `SELECT id, nis, name, gender, "class", rombel, batch, status, religion, address FROM students WHERE "class" = $1 AND rombel = $2 ORDER BY name`,
       [cls, rombel]
     );
+    // PRIVASI: siswa hanya boleh melihat data teman sekelas yang NON-sensitif.
+    // Agama & alamat tidak ditampilkan di UI (angkatan/kelas) dan tidak perlu
+    // dibagikan antar siswa -> hapus dari respons untuk token siswa.
+    if (req.tokenRole === 'User') {
+      const safe = result.rows.map((row) => {
+        const { religion, address, ...rest } = row;
+        return rest;
+      });
+      return res.json(safe);
+    }
     res.json(stripStudentSecrets(result.rows));
   } catch (err) {
     sendError(res, err, 'POST /rpc/get_my_classmates');
@@ -890,7 +900,10 @@ router.post('/rpc/verify_user_by_admin', requireAdmin, async (req, res) => {
   }
 
   try {
-    await db.query(`UPDATE profiles SET role = $1, is_verified = true WHERE id = $2`, [role, userId]);
+    const r = await db.query(`UPDATE profiles SET role = $1, is_verified = true WHERE id = $2`, [role, userId]);
+    if ((r.rowCount || 0) === 0) {
+      return res.status(404).json({ error: 'Akun tidak ditemukan' });
+    }
     res.json({ message: 'User verified successfully' });
   } catch (err) {
     sendError(res, err, 'POST /rpc/verify_user_by_admin');
@@ -899,11 +912,36 @@ router.post('/rpc/verify_user_by_admin', requireAdmin, async (req, res) => {
 
 // RPC: delete_user_by_admin — hapus akun oleh admin
 router.post('/rpc/delete_user_by_admin', requireAdmin, async (req, res) => {
-  const { target_user_id } = req.body;
-  if (!target_user_id) return res.status(400).json({ error: 'Missing target_user_id' });
+  const { target_user_id, target_nis } = req.body;
+  const target = target_user_id || target_nis;
+  if (!target) return res.status(400).json({ error: 'Missing target_user_id' });
   try {
-    await db.query(`DELETE FROM profiles WHERE id = $1`, [target_user_id]);
-    await db.query(`DELETE FROM users WHERE id = $1`, [target_user_id]);
+    // target bisa berupa: id akun staf (uuid di users/profiles) ATAU NIS siswa.
+    // Halaman "Daftar Akun" menggabungkan staf + siswa, jadi admin bisa menekan
+    // Hapus pada akun SISWA — sebelumnya panggilan itu gagal senyap (id=NIS
+    // dianggap uuid) padahal UI bilang "berhasil".
+    let deletedProfile = 0;
+    let deletedUser = 0;
+    let deletedStudent = 0;
+
+    // 1) Coba sebagai akun staf (uuid).
+    const isUuid = /^[0-9a-fA-F-]{36}$/.test(String(target));
+    if (isUuid) {
+      const p = await db.query('DELETE FROM profiles WHERE id = $1', [target]);
+      const u = await db.query('DELETE FROM users WHERE id = $1', [target]);
+      deletedProfile = p.rowCount || 0;
+      deletedUser = u.rowCount || 0;
+    }
+
+    // 2) Kalau tidak ada akun staf yang terhapus, coba sebagai siswa (NIS).
+    if (deletedProfile === 0 && deletedUser === 0) {
+      const s = await db.query('DELETE FROM students WHERE nis = $1', [String(target)]);
+      deletedStudent = s.rowCount || 0;
+    }
+
+    if (deletedProfile + deletedUser + deletedStudent === 0) {
+      return res.status(404).json({ error: 'Akun tidak ditemukan' });
+    }
     res.json({ message: 'User deleted successfully' });
   } catch (err) {
     sendError(res, err, 'POST /rpc/delete_user_by_admin');
