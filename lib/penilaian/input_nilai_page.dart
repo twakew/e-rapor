@@ -5,7 +5,6 @@ import 'package:file_picker/file_picker.dart' as fp;
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
-import '../utils/push_notification_service.dart';
 
 class InputNilaiPage extends StatefulWidget {
   final dynamic student;
@@ -390,14 +389,11 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
         }
       }
 
-      try {
-        await PushNotificationService.sendNotification(
-          userId: widget.student['nis'].toString(),
-          title: 'RAPOR TERISI 📝',
-          message: 'Alhamdulillah, penilaian rapor Ananda ${widget.student['name']} telah diperbarui.',
-          data: {'include_staff': true, 'screen': 'penilaian'},
-        );
-      } catch (_) {}
+      // CATATAN PENTING (permintaan user): JANGAN kirim notifikasi ke siswa di
+      // sini. Menyimpan nilai = masih DRAFT (is_published=false). Nilai baru
+      // boleh diketahui siswa setelah guru menekan "Kirim Rapor ke User" di
+      // halaman E-Rapor PDF (RPC publish_rapor). Notifikasi saat menyimpan
+      // dulu membuat nilai seolah "langsung terkirim" padahal belum dibagikan.
 
       if (mounted) {
         NotificationHelper.show(context, 'Berhasil menyimpan penilaian ✨');

@@ -3,7 +3,7 @@ const router = express.Router();
 const db = require('../db');
 const { verifyToken } = require('../middleware/auth');
 const lockout = require('../lockout');
-const { broadcast } = require('../events');
+const { broadcast, broadcastSilent } = require('../events');
 
 // Tabel yang boleh diakses lewat API generik (satu sumber kebenaran).
 const ALLOWED_TABLES = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'batches', 'announcements'];
@@ -49,6 +49,18 @@ function buildNotifMessage(table, type, row) {
       return row.category ? `Penilaian ${row.category} ${verb}` : null;
     default:
       return null;
+  }
+}
+
+// Helper notifikasi: untuk tabel `assessments` (nilai rapor) JANGAN kirim push
+// FCM ke perangkat, karena nilai yang baru disimpan masih DRAFT. Siswa baru
+// boleh diberi tahu saat guru menekan "Bagikan ke Siswa" (RPC publish_rapor).
+// Untuk tabel lain, tetap pakai broadcast() biasa (SSE + FCM).
+function notify(type, table, actor, message) {
+  if (table === 'assessments') {
+    broadcastSilent(type, table, actor, message);
+  } else {
+    broadcast(type, table, actor, message);
   }
 }
 
@@ -249,7 +261,7 @@ router.post('/:table', async (req, res) => {
     const query = `INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`;
     const result = await db.query(query, values);
 
-    broadcast('insert', table, req.userId,
+    notify('insert', table, req.userId,
       await buildNotifMessage(table, 'insert', result.rows[0]));
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -278,7 +290,7 @@ router.delete('/:table/bulk', async (req, res) => {
     const query = `DELETE FROM ${table} WHERE ${whereClause} RETURNING *`;
     const result = await db.query(query, whereValues);
 
-    broadcast('delete', table, req.userId,
+    notify('delete', table, req.userId,
       result.rows.length > 0
         ? await buildNotifMessage(table, 'delete', result.rows[0])
         : null);
@@ -320,7 +332,7 @@ router.put('/:table/bulk', async (req, res) => {
     const query = `UPDATE ${table} SET ${updateSet} WHERE ${whereClause} RETURNING *`;
     const result = await db.query(query, queryParams);
 
-    broadcast('update', table, req.userId,
+    notify('update', table, req.userId,
       result.rows.length > 0
         ? await buildNotifMessage(table, 'update', result.rows[0])
         : null);
@@ -350,7 +362,7 @@ router.put('/:table/:id', async (req, res) => {
     const result = await db.query(query, values);
 
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
-    broadcast('update', table, req.userId,
+    notify('update', table, req.userId,
       await buildNotifMessage(table, 'update', result.rows[0]));
     res.json(result.rows[0]);
   } catch (err) {
@@ -368,7 +380,7 @@ router.delete('/:table/:id', async (req, res) => {
   try {
     const result = await db.query(`DELETE FROM ${table} WHERE id = $1 RETURNING *`, [id]);
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
-    broadcast('delete', table, req.userId,
+    notify('delete', table, req.userId,
       await buildNotifMessage(table, 'delete', result.rows[0]));
     res.json({ message: 'Deleted successfully', id: result.rows[0].id });
   } catch (err) {
@@ -442,7 +454,7 @@ router.post('/:table/upsert', async (req, res) => {
       notifMsg = await buildNotifMessage(table, 'upsert', results[0]);
     }
 
-    broadcast('upsert', table, req.userId, notifMsg);
+    notify('upsert', table, req.userId, notifMsg);
     res.status(200).json(results);
   } catch (err) {
     console.error(err);
@@ -494,7 +506,7 @@ router.post('/rpc/send-push-notification', requireStaff, async (req, res) => {
       },
     };
 
-    const resp = await fcm.admin.messaging().sendEachForMulticast(payload);
+    const resp = await fcm.messaging.sendEachForMulticast(payload);
 
     // Bersihkan token yang sudah tidak valid (app di-uninstall dsb).
     const invalid = [];
@@ -626,12 +638,17 @@ router.post('/rpc/get_student_auth', async (req, res) => {
 });
 
 // RPC: get_my_rapor — rapor siswa berdasarkan NIS (siswa hanya miliknya sendiri)
+// PENTING: siswa HANYA boleh melihat rapor yang sudah DIPUBLIKASIKAN
+// (is_published = true). Nilai yang masih draft (baru diisi guru) TIDAK boleh
+// bocor ke akun siswa sebelum guru menekan "Kirim Rapor ke User".
+// Staf (guru/admin) boleh melihat semua (termasuk draft) untuk keperluan edit.
 router.post('/rpc/get_my_rapor', async (req, res) => {
   const { p_nis } = req.body;
   if (!p_nis) return res.status(400).json({ error: 'Missing p_nis' });
   if (req.tokenRole === 'User' && String(req.userNis) !== String(p_nis)) {
     return res.status(403).json({ error: 'Akses ditolak' });
   }
+  const isStudent = req.tokenRole === 'User';
   try {
     const studentRes = await db.query(
       `SELECT id, nis, name, "class", rombel, batch FROM students WHERE nis = $1 LIMIT 1`,
@@ -641,6 +658,7 @@ router.post('/rpc/get_my_rapor', async (req, res) => {
     const s = studentRes.rows[0];
     // Sertakan identitas siswa di tiap baris supaya klien (kartu rapor siswa)
     // bisa menampilkan nama/kelas tanpa perlu query tabel students (ditolak RLS).
+    // Filter is_published hanya untuk token siswa; staf tetap lihat semua.
     const result = await db.query(
       `SELECT a.*,
               $2::text AS student_name,
@@ -650,8 +668,9 @@ router.post('/rpc/get_my_rapor', async (req, res) => {
               $6::text AS student_batch
          FROM assessments a
         WHERE a.student_id = $1
+          AND ($7::boolean = false OR a.is_published = true)
         ORDER BY a.semester`,
-      [s.id, s.name, s.nis, s.class, s.rombel, s.batch]
+      [s.id, s.name, s.nis, s.class, s.rombel, s.batch, isStudent]
     );
     res.json(result.rows);
   } catch (err) {
@@ -660,7 +679,116 @@ router.post('/rpc/get_my_rapor', async (req, res) => {
   }
 });
 
-// RPC: get_my_attendance — absensi siswa berdasarkan NIS (siswa hanya miliknya sendiri)
+// RPC: publish_rapor — BAGIKAN rapor ke akun siswa (hanya staf).
+//
+// Dipanggil dari halaman E-Rapor PDF (tombol "Kirim Rapor ke User").
+// Menandai assessments sebagai is_published=true + mengisi published_at
+// (tanggal publikasi, TERPISAH dari report_date yang tercetak di kertas rapor),
+// lalu MENGIRIM NOTIFIKASI ke perangkat siswa yang bersangkutan.
+//
+// Body: { p_student_ids: [uuid...], p_semester: int (opsional),
+//         p_published_at: ISO string (opsional, default sekarang) }
+// Atau publish 1 siswa: { p_nis: "1026", p_semester: 1 }
+router.post('/rpc/publish_rapor', requireStaff, async (req, res) => {
+  const { p_student_ids, p_nis, p_semester, p_published_at } = req.body || {};
+
+  try {
+    // Kumpulkan daftar student_id + nis yang akan dipublikasikan.
+    let students = [];
+    if (Array.isArray(p_student_ids) && p_student_ids.length > 0) {
+      const r = await db.query(
+        `SELECT id, nis, name FROM students WHERE id = ANY($1::uuid[])`,
+        [p_student_ids]
+      );
+      students = r.rows;
+    } else if (p_nis) {
+      const r = await db.query(
+        `SELECT id, nis, name FROM students WHERE nis = $1 LIMIT 1`,
+        [String(p_nis)]
+      );
+      students = r.rows;
+    }
+    if (students.length === 0) {
+      return res.status(400).json({ error: 'Tidak ada siswa yang cocok' });
+    }
+
+    const when = p_published_at ? new Date(p_published_at) : new Date();
+    const ids = students.map((s) => s.id);
+    const sem = Number.isFinite(Number(p_semester)) ? Number(p_semester) : null;
+
+    // Tandai published + isi published_at. report_date TIDAK diubah (tanggal
+    // kertas rapor tetap sesuai jadwal pembagian).
+    const upd = await db.query(
+      `UPDATE assessments
+          SET is_published = true,
+              published_at = $2
+        WHERE student_id = ANY($1::uuid[])
+          AND ($3::int IS NULL OR semester = $3)
+        RETURNING id`,
+      [ids, when, sem]
+    );
+
+    // Notifikasi ke tiap siswa (kalau perangkatnya terdaftar). user_id pada
+    // device_tokens = NIS (lihat loginpath.dart -> PushNotificationService.login(nis)).
+    let notified = 0;
+    try {
+      const fcm = require('../firebase');
+      if (fcm.enabled) {
+        for (const s of students) {
+          const tr = await db.query(
+            'SELECT token FROM device_tokens WHERE user_id = $1',
+            [String(s.nis)]
+          );
+          const tokens = tr.rows.map((x) => x.token).filter(Boolean);
+          if (tokens.length === 0) continue;
+          const payload = {
+            tokens,
+            notification: {
+              title: '📄 Rapor Kamu Sudah Dibagikan',
+              body: `Rapor ${s.name} semester ${sem ?? ''} sudah bisa dilihat. Silakan buka menu E-Rapor.`.replace('  ', ' '),
+            },
+            data: { table: 'assessments', screen: 'rapor', semester: String(sem ?? '') },
+            android: {
+              priority: 'high',
+              notification: { channelId: 'lapor_sekolah_channel', sound: 'default' },
+            },
+          };
+          const resp = await fcm.messaging.sendEachForMulticast(payload);
+          notified += resp.successCount || 0;
+          // bersihkan token mati
+          const invalid = [];
+          (resp.responses || []).forEach((rr, i) => {
+            const code = rr.error && rr.error.code;
+            if (code === 'messaging/registration-token-not-registered'
+              || code === 'messaging/invalid-registration-token') {
+              invalid.push(tokens[i]);
+            }
+          });
+          if (invalid.length > 0) {
+            await db.query('DELETE FROM device_tokens WHERE token = ANY($1)', [invalid]);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[FCM] publish_rapor: notifikasi gagal:', e && e.message);
+    }
+
+    // Beri tahu klien lain (app terbuka) bahwa rapor berubah.
+    notify('update', 'assessments', req.userId,
+      `Rapor dibagikan ke ${students.length} siswa`);
+
+    res.json({
+      success: true,
+      published: upd.rows.length,
+      students: students.length,
+      notified,
+      published_at: when.toISOString(),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
 router.post('/rpc/get_my_attendance', async (req, res) => {
   const { p_nis } = req.body;
   if (!p_nis) return res.status(400).json({ error: 'Missing p_nis' });

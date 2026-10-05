@@ -107,6 +107,52 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
     return months[month];
   }
 
+  Future<void> _publishThisRapor() async {
+    // Hanya staf yang boleh membagikan rapor (UI sudah menyembunyikan menu).
+    if (widget.userRole == 'User') return;
+
+    // Pilih tanggal pembagian (terpisah dari tanggal yang tercetak di rapor).
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+      helpText: 'Tanggal Pembagian Rapor',
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+          colorScheme: ColorScheme.light(
+            primary: primaryGreen,
+            onPrimary: Colors.white,
+            onSurface: darkNavy,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked == null) return;
+
+    setState(() => _isPrinting = true);
+    try {
+      await apiService.callRpc('publish_rapor', params: {
+        'p_nis': widget.student['nis']?.toString(),
+        'p_semester': widget.semester,
+        'p_published_at': picked.toIso8601String(),
+      });
+      if (mounted) {
+        NotificationHelper.show(
+          context,
+          'Rapor ${widget.student['name']} sudah dibagikan ke akun siswa ✨',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        NotificationHelper.show(context, 'Gagal membagikan: $e', isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _isPrinting = false);
+    }
+  }
+
   Future<void> _deleteRapor() async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -263,6 +309,8 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
                   );
                 } else if (val == 'date') {
                   _editReportDate();
+                } else if (val == 'publish') {
+                  _publishThisRapor();
                 } else if (val == 'delete') {
                   _deleteRapor();
                 }
@@ -270,6 +318,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
               itemBuilder: (context) => [
                 const PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit_outlined, size: 18), SizedBox(width: 12), Text('Edit Data Nilai')])),
                 const PopupMenuItem(value: 'date', child: Row(children: [Icon(Icons.calendar_month_outlined, size: 18), SizedBox(width: 12), Text('Edit Tanggal Rapor')])),
+                const PopupMenuItem(value: 'publish', child: Row(children: [Icon(Icons.send_rounded, size: 18), SizedBox(width: 12), Text('Bagikan ke Siswa')])),
                 const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red), SizedBox(width: 12), Text('Hapus Rapor', style: TextStyle(color: Colors.red))])),
               ],
             ),

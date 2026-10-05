@@ -36,6 +36,15 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
   String _pbClass = 'Semua';
   String _pbRombel = 'Semua';
   int _pbSemester = 1;
+  // Tanggal pembagian rapor — TERPISAH dari tanggal yang tercetak di kertas
+  // rapor (report_date). Dipakai sebagai published_at saat guru membagikan.
+  DateTime _pbPublishDate = DateTime.now();
+
+  static const List<String> _monthNames = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  ];
+  String _getMonthName(int m) => (m >= 1 && m <= 12) ? _monthNames[m - 1] : '';
 
   // Modern Color Palette
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
@@ -461,7 +470,66 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
                 const SizedBox(height: 16),
                 _dlLabel('Semester'),
                 _dlDropdown(['1', '2'], _pbSemester.toString(), (v) => setSheetState(() => _pbSemester = int.parse(v!))),
-                
+
+                const SizedBox(height: 16),
+                _dlLabel('Tanggal Pembagian Rapor'),
+                InkWell(
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _pbPublishDate,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2035),
+                      builder: (ctx, child) => Theme(
+                        data: Theme.of(ctx).copyWith(
+                          colorScheme: ColorScheme.light(
+                            primary: primaryTeal,
+                            onPrimary: Colors.white,
+                            onSurface: AppColors.textDark,
+                          ),
+                        ),
+                        child: child!,
+                      ),
+                    );
+                    if (picked != null) {
+                      setSheetState(() => _pbPublishDate = picked);
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.backgroundColor,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.borderColor),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.calendar_month_rounded, size: 18, color: primaryTeal),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            '${_pbPublishDate.day} ${_getMonthName(_pbPublishDate.month)} ${_pbPublishDate.year}',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textDark,
+                            ),
+                          ),
+                        ),
+                        Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: AppColors.textMuted),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Tanggal ini hanya menandai kapan rapor dibagikan ke akun siswa. '
+                  'Tanggal di kertas rapor tidak ikut berubah.',
+                  style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                ),
+
                 const SizedBox(height: 32),
                 SizedBox(
                   width: double.infinity,
@@ -492,7 +560,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
   Future<void> _publishReports() async {
     setState(() => _isLoading = true);
     try {
-      // 1. Get filtered student IDs
+      // 1. Kumpulkan student_id yang sesuai filter (angkatan/kelas/rombel).
       final filteredIds = _groupedHistory.entries
         .where((e) {
           final s = e.value['student'];
@@ -508,17 +576,27 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
         throw 'Tidak ada siswa yang sesuai filter.';
       }
 
-      // 2. Update assessments table
-      for (var sId in filteredIds) {
-        await apiService.updateBulk('assessments', {
-          'student_id': sId,
-          'semester': _pbSemester,
-        }, {'is_published': true});
-      }
+      // 2. Panggil RPC publish_rapor: menandai is_published=true + mengisi
+      //    published_at (tanggal pembagian yang dipilih guru, BUKAN report_date),
+      //    lalu mengirim notifikasi ke perangkat siswa.
+      final res = await apiService.callRpc('publish_rapor', params: {
+        'p_student_ids': filteredIds,
+        'p_semester': _pbSemester,
+        'p_published_at': _pbPublishDate.toIso8601String(),
+      });
+
+      final published = (res is Map ? res['published'] : null) ?? filteredIds.length;
+      final notified = (res is Map ? res['notified'] : null) ?? 0;
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Berhasil mengirim rapor ke akun user! ✨'), backgroundColor: Colors.green),
+          SnackBar(
+            content: Text(
+              'Rapor dibagikan ke akun siswa ✨ '
+              '($published nilai dipublikasikan${notified > 0 ? ', $notified notifikasi terkirim' : ''})',
+            ),
+            backgroundColor: Colors.green,
+          ),
         );
       }
       _fetchHistory();

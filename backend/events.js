@@ -109,8 +109,31 @@ function broadcast(type, table, actor, message) {
   sendPush(table, message, actor);
 }
 
+// Seperti broadcast(), TAPI tidak mengirim push FCM ke perangkat.
+// Dipakai untuk perubahan yang TIDAK boleh diberitahukan ke semua orang,
+// mis. guru menyimpan nilai rapor (masih draft): app yang sedang terbuka
+// tetap refresh (SSE), tapi TIDAK ada notifikasi push ke siswa. Notifikasi
+// baru dikirim lewat RPC publish_rapor saat guru menekan "Kirim ke Siswa".
+function broadcastSilent(type, table, actor, message) {
+  const payload = `data: ${JSON.stringify({
+    type,
+    table,
+    actor: actor || null,
+    message: message || null,
+    at: Date.now(),
+  })}\n\n`;
+
+  for (const res of clients) {
+    try {
+      res.write(payload);
+    } catch (e) {
+      clients.delete(res);
+    }
+  }
+}
+
 function clientCount() {
   return clients.size;
 }
 
-module.exports = { addClient, broadcast, clientCount };
+module.exports = { addClient, broadcast, broadcastSilent, clientCount };
