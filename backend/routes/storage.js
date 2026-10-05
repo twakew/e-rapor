@@ -58,8 +58,30 @@ const upload = multer({
   },
 });
 
+// Guard: hanya STAF TERVERIFIKASI yang boleh mengunggah berkas.
+// Upload hanya dipakai untuk dokumentasi & foto penilaian (aksi staf). Tanpa
+// guard ini token SISWA pun bisa menaruh file apa pun ke server (uploads/).
+const STAFF_ROLES = ['Guru', 'Admin', 'Super Admin'];
+async function requireUploadStaff(req, res, next) {
+  if (req.tokenRole === 'User') {
+    return res.status(403).json({ error: 'Akses ditolak untuk akun siswa' });
+  }
+  try {
+    const db = require('../db');
+    const r = await db.query('SELECT role, is_verified FROM profiles WHERE id = $1', [req.userId]);
+    const row = r.rows[0];
+    if (!row || row.is_verified === false || !STAFF_ROLES.includes(row.role)) {
+      return res.status(403).json({ error: 'Akses ditolak' });
+    }
+    next();
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
 // Upload File Route
-router.post('/upload', verifyToken, upload.single('file'), async (req, res) => {
+router.post('/upload', verifyToken, requireUploadStaff, upload.single('file'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No file uploaded' });
   }

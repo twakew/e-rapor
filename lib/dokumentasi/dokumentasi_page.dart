@@ -71,9 +71,10 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
 
   Future<void> _fetchDokumentasi() async {
     try {
-      setState(() => _isLoading = true);
+      if (mounted) setState(() => _isLoading = true);
       final response = await apiService.getTable('documentation');
-      
+      if (!mounted) return;
+
       setState(() {
         _dokumentasiList = response;
         _filterData();
@@ -81,7 +82,7 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
       });
     } catch (e) {
       debugPrint('Error fetching documentation: $e');
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

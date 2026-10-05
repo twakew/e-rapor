@@ -78,6 +78,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
       if (widget.userRole == 'Admin' || widget.userRole == 'Guru' || widget.userRole == 'Super Admin') {
         if (studentId != null) {
           final response = await apiService.getRow('students', studentId.toString());
+          if (!mounted) return;
           setState(() {
             _student = response;
           });
@@ -85,6 +86,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
         }
       } else if (widget.studentNis != null) {
         final response = await apiService.callRpc('get_my_profile', params: {'p_nis': widget.studentNis});
+        if (!mounted) return;
         if (response != null && (response as List).isNotEmpty) {
           setState(() {
             _student = response.first;

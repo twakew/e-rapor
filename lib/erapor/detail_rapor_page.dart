@@ -86,6 +86,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
           'semester': widget.semester,
         }, {'report_date': picked.toIso8601String()});
 
+        if (!mounted) return;
         setState(() {
           _reportDate = picked;
           // Update local assessment objects to keep in sync if they are reused
@@ -93,7 +94,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
             a['report_date'] = picked.toIso8601String();
           }
         });
-        if (mounted) NotificationHelper.show(context, 'Tanggal rapor berhasil diperbarui');
+        NotificationHelper.show(context, 'Tanggal rapor berhasil diperbarui');
       } catch (e) {
         if (mounted) NotificationHelper.show(context, 'Gagal memperbarui tanggal: $e', isError: true);
       } finally {

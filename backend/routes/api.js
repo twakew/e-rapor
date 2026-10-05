@@ -6,7 +6,10 @@ const lockout = require('../lockout');
 const { broadcast, broadcastSilent } = require('../events');
 
 // Tabel yang boleh diakses lewat API generik (satu sumber kebenaran).
-const ALLOWED_TABLES = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'batches', 'announcements'];
+// CATATAN: 'batches' TIDAK ada di sini karena tabelnya tidak pernah dibuat —
+// angkatan (batch) disimpan sebagai kolom di tabel students. Dulu 'batches'
+// terdaftar di sini sehingga GET /api/batches selalu 500 (relation not exist).
+const ALLOWED_TABLES = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'announcements'];
 
 // Apply JWT authentication middleware to all API routes
 router.use(verifyToken);
@@ -98,13 +101,70 @@ function requireRole(roles) {
       req.userRole = role;
       next();
     } catch (err) {
-      console.error(err);
-      res.status(500).json({ error: 'Internal server error' });
+      sendError(res, err, 'handler');
     }
   };
 }
 const requireStaff = requireRole(STAFF_ROLES);
 const requireAdmin = requireRole(ADMIN_ROLES);
+
+// Apakah pemanggil staf TERVERIFIKASI? Token siswa ('User') selalu bukan staf.
+// Akun yang baru mendaftar lewat /auth/register punya token JWT yang sah tapi
+// BELUM disetujui admin (profiles.is_verified = false) — akun seperti itu
+// TIDAK boleh dianggap staf, kalau tidak nilai & data siswa bisa dibaca siapa
+// pun yang mendaftar sendiri.
+async function isVerifiedStaff(req) {
+  if (req.tokenRole === 'User') return false;
+  const r = await db.query('SELECT role, is_verified FROM profiles WHERE id = $1', [req.userId]);
+  const row = r.rows[0];
+  if (!row || row.is_verified === false) return false;
+  return STAFF_ROLES.includes(row.role);
+}
+
+// Guard RPC data pribadi siswa: izinkan bila pemanggil adalah staf terverifikasi,
+// ATAU siswa yang meminta datanya SENDIRI (NIS cocok). Selain itu 403.
+// Mengembalikan true bila boleh lanjut; bila tidak, respons sudah dikirim.
+async function allowStaffOrSelf(req, res, nis) {
+  if (req.tokenRole === 'User') {
+    if (String(req.userNis) === String(nis)) return true;
+    res.status(403).json({ error: 'Akses ditolak' });
+    return false;
+  }
+  if (await isVerifiedStaff(req)) return true;
+  res.status(403).json({ error: 'Akses ditolak' });
+  return false;
+}
+
+// Guard RPC non-sensitif: boleh dipakai siswa (token 'User') maupun staf
+// TERVERIFIKASI, tapi TIDAK oleh akun yang baru mendaftar (belum diverifikasi).
+async function allowStudentOrVerifiedStaff(req, res) {
+  if (req.tokenRole === 'User') return true;
+  if (await isVerifiedStaff(req)) return true;
+  res.status(403).json({ error: 'Akses ditolak' });
+  return false;
+}
+
+// Peta error PostgreSQL -> status HTTP yang tepat. Dulu semua error balas 500
+// sehingga salah input dari klien tampak seperti kerusakan server.
+//   22P02 invalid_text_representation (mis. id bukan uuid)
+//   42703 undefined_column / 42P01 undefined_table
+//   23502 not_null_violation, 23503 foreign_key_violation, 23505 unique_violation
+function pgStatus(err) {
+  const code = err && err.code;
+  if (['22P02', '42703', '42P01', '23502', '23503', '23505', '22007', '22003'].includes(code)) {
+    return 400;
+  }
+  return 500;
+}
+
+// Kirim respons error standar (tanpa membocorkan detail internal ke klien).
+function sendError(res, err, context) {
+  console.error(`[api] ${context || ''}`, err && err.message ? err.message : err);
+  const status = pgStatus(err);
+  res.status(status).json({
+    error: status === 400 ? 'Permintaan tidak valid' : 'Internal server error',
+  });
+}
 
 router.use((req, res, next) => {
   const queryOk = Object.keys(req.query).every((k) => IDENT.test(k));
@@ -117,28 +177,30 @@ router.use((req, res, next) => {
 
   // Token SISWA (role 'User'): boleh memakai endpoint RPC (tiap handler punya
   // guard kepemilikan NIS sendiri), dan hanya boleh MEMBACA tabel non-sensitif
-  // (school_data, teachers, documentation). Dilarang menulis apa pun dan
-  // dilarang menyentuh students/assessments/attendance/profiles.
-  if (req.tokenRole === 'User') {
-    const studentReadable = ['school_data', 'teachers', 'documentation', 'announcements'];
-    // device-tokens: siswa juga boleh mendaftarkan token notifikasinya sendiri.
-    if (!isRpc && tableSeg !== 'device-tokens' &&
-        (isWrite || !studentReadable.includes(tableSeg))) {
-      return res.status(403).json({ error: 'Akses ditolak untuk akun siswa' });
+  // (school_data, teachers, documentation, announcements). Dilarang menulis
+  // apa pun dan dilarang menyentuh students/assessments/attendance/profiles.
+  //
+  // KEAMANAN PENTING: token NON-siswa pun TIDAK otomatis boleh membaca tabel
+  // data. Akun yang baru mendaftar (/auth/register) punya token yang valid
+  // secara JWT tapi BELUM diverifikasi admin — dulu token itu bisa membaca
+  // SEMUA tabel (nilai, data siswa, bahkan daftar akun staf). Sekarang setiap
+  // akses tabel data (baca maupun tulis) wajib staf TERVERIFIKASI.
+  if (!isRpc && tableSeg !== 'device-tokens') {
+    if (req.tokenRole === 'User') {
+      const studentReadable = ['school_data', 'teachers', 'documentation', 'announcements'];
+      if (isWrite || !studentReadable.includes(tableSeg)) {
+        return res.status(403).json({ error: 'Akses ditolak untuk akun siswa' });
+      }
+    } else {
+      // Staf: role / is_verified on profiles may only be written by admin.
+      if (tableSeg === 'profiles' && isWrite && hasKey(req.body, ['role', 'is_verified'])) {
+        return requireAdmin(req, res, next);
+      }
+      // Semua akses lain ke tabel data wajib staf terverifikasi.
+      return requireStaff(req, res, next);
     }
   }
 
-  if (isWrite && !isRpc) {
-    // device-tokens: boleh ditulis oleh user mana pun yang sudah login
-    // (staf maupun siswa) — hanya mendaftarkan token perangkatnya sendiri.
-    if (tableSeg === 'device-tokens') return next();
-    // role / is_verified on profiles may only be written by admin.
-    if (tableSeg === 'profiles' && hasKey(req.body, ['role', 'is_verified'])) {
-      return requireAdmin(req, res, next);
-    }
-    // Writes to data tables require staff; RPC reads stay authenticated-only.
-    return requireStaff(req, res, next);
-  }
   next();
 });
 // --- End security guards ---------------------------------------------------
@@ -161,8 +223,7 @@ router.post('/device-tokens', async (req, res) => {
     );
     res.json({ success: true });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /device-tokens');
   }
 });
 
@@ -173,8 +234,7 @@ router.delete('/device-tokens', async (req, res) => {
     await db.query('DELETE FROM device_tokens WHERE token = $1', [token]);
     res.json({ success: true });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'DELETE /device-tokens');
   }
 });
 // --- End device tokens -----------------------------------------------------
@@ -213,16 +273,19 @@ router.get('/:table', async (req, res) => {
         query += ' ORDER BY created_at DESC';
     }
 
-    // Support limit parameter
-    if (req.query.limit) {
-      query += ` LIMIT ${parseInt(req.query.limit)}`;
+    // Support limit parameter — abaikan nilai yang bukan angka positif supaya
+    // query tidak pernah gagal (dulu `limit=abc` menghasilkan "LIMIT NaN" -> 500).
+    if (req.query.limit !== undefined) {
+      const lim = parseInt(req.query.limit, 10);
+      if (Number.isFinite(lim) && lim > 0) {
+        query += ` LIMIT ${Math.min(lim, 1000)}`;
+      }
     }
     
     const result = await db.query(query, values);
     res.json(stripStudentSecrets(result.rows));
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'GET /:table');
   }
 });
 
@@ -238,8 +301,7 @@ router.get('/:table/:id', async (req, res) => {
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
     res.json(stripStudentSecrets(result.rows[0]));
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'GET /:table/:id');
   }
 });
 
@@ -256,17 +318,16 @@ router.post('/:table', async (req, res) => {
     if (keys.length === 0) return res.status(400).json({ error: 'Empty body' });
 
     const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
-    const columns = keys.join(', ');
+    const columns = keys.map(k => `"${k}"`).join(', ');
 
     const query = `INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`;
     const result = await db.query(query, values);
 
     notify('insert', table, req.userId,
       await buildNotifMessage(table, 'insert', result.rows[0]));
-    res.status(201).json(result.rows[0]);
+    res.status(201).json(stripStudentSecrets(result.rows[0]));
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /:table');
   }
 });
 
@@ -296,8 +357,7 @@ router.delete('/:table/bulk', async (req, res) => {
         : null);
     res.json({ message: 'Deleted successfully', ids: result.rows.map(r => r.id) });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'DELETE /:table/bulk');
   }
 });
 
@@ -336,10 +396,9 @@ router.put('/:table/bulk', async (req, res) => {
       result.rows.length > 0
         ? await buildNotifMessage(table, 'update', result.rows[0])
         : null);
-    res.json(result.rows);
+    res.json(stripStudentSecrets(result.rows));
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'PUT /:table/bulk');
   }
 });
 
@@ -364,10 +423,9 @@ router.put('/:table/:id', async (req, res) => {
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
     notify('update', table, req.userId,
       await buildNotifMessage(table, 'update', result.rows[0]));
-    res.json(result.rows[0]);
+    res.json(stripStudentSecrets(result.rows[0]));
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'PUT /:table/:id');
   }
 });
 
@@ -384,8 +442,7 @@ router.delete('/:table/:id', async (req, res) => {
       await buildNotifMessage(table, 'delete', result.rows[0]));
     res.json({ message: 'Deleted successfully', id: result.rows[0].id });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'DELETE /:table/:id');
   }
 });
 // UPSERT endpoint (for attendance batch save)
@@ -455,10 +512,9 @@ router.post('/:table/upsert', async (req, res) => {
     }
 
     notify('upsert', table, req.userId, notifMsg);
-    res.status(200).json(results);
+    res.status(200).json(stripStudentSecrets(results));
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /:table/upsert');
   }
 });
 // RPC endpoint for Push Notifications (FCM — pengganti OneSignal)
@@ -544,8 +600,7 @@ router.post('/rpc/check_auth_blocked', requireStaff, async (req, res) => {
     const state = await lockout.getState(identifier);
     res.json(state.locked);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /rpc/check_auth_blocked');
   }
 });
 
@@ -558,8 +613,7 @@ router.post('/rpc/reset_login_attempts', requireStaff, async (req, res) => {
     await lockout.resetAttempts(identifier);
     res.json({ message: 'reset' });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /rpc/reset_login_attempts');
   }
 });
 
@@ -572,14 +626,14 @@ router.post('/rpc/record_login_failure', requireStaff, async (req, res) => {
     await lockout.recordFailure(identifier);
     res.json({ message: 'recorded' });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /rpc/record_login_failure');
   }
 });
 
 // RPC: get_student_stats_summary — total siswa per kelas dengan status
 router.post('/rpc/get_student_stats_summary', async (req, res) => {
   try {
+    if (!(await allowStudentOrVerifiedStaff(req, res))) return;
     const result = await db.query(`
       SELECT 
         "class" as class_name,
@@ -588,16 +642,16 @@ router.post('/rpc/get_student_stats_summary', async (req, res) => {
       FROM students
       GROUP BY "class"
     `);
-    res.json(result.rows);
+    res.json(stripStudentSecrets(result.rows));
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /rpc/get_student_stats_summary');
   }
 });
 
 // RPC: get_public_teachers — daftar guru non-sensitif
 router.post('/rpc/get_public_teachers', async (req, res) => {
   try {
+    if (!(await allowStudentOrVerifiedStaff(req, res))) return;
     // wali_kelas/rombel_wali/angkatan_wali ikut dikirim supaya halaman siswa
     // (Data Kelas) bisa menampilkan nama Wali Kelas. Ini data penugasan, bukan
     // data pribadi sensitif (NIP/NIK/NPWP/telepon tetap tidak dikirim).
@@ -606,10 +660,9 @@ router.post('/rpc/get_public_teachers', async (req, res) => {
       FROM teachers
       ORDER BY name
     `);
-    res.json(result.rows);
+    res.json(stripStudentSecrets(result.rows));
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /rpc/get_public_teachers');
   }
 });
 
@@ -619,15 +672,12 @@ router.post('/rpc/get_public_teachers', async (req, res) => {
 router.post('/rpc/get_my_profile', async (req, res) => {
   const { p_nis } = req.body;
   if (!p_nis) return res.status(400).json({ error: 'Missing p_nis' });
-  if (req.tokenRole === 'User' && String(req.userNis) !== String(p_nis)) {
-    return res.status(403).json({ error: 'Akses ditolak' });
-  }
   try {
+    if (!(await allowStaffOrSelf(req, res, p_nis))) return;
     const result = await db.query(`SELECT * FROM students WHERE nis = $1 LIMIT 1`, [p_nis]);
     res.json(stripStudentSecrets(result.rows));
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /rpc/get_my_profile');
   }
 });
 
@@ -645,11 +695,9 @@ router.post('/rpc/get_student_auth', async (req, res) => {
 router.post('/rpc/get_my_rapor', async (req, res) => {
   const { p_nis } = req.body;
   if (!p_nis) return res.status(400).json({ error: 'Missing p_nis' });
-  if (req.tokenRole === 'User' && String(req.userNis) !== String(p_nis)) {
-    return res.status(403).json({ error: 'Akses ditolak' });
-  }
-  const isStudent = req.tokenRole === 'User';
   try {
+    if (!(await allowStaffOrSelf(req, res, p_nis))) return;
+    const isStudent = req.tokenRole === 'User';
     const studentRes = await db.query(
       `SELECT id, nis, name, "class", rombel, batch FROM students WHERE nis = $1 LIMIT 1`,
       [p_nis]
@@ -672,10 +720,9 @@ router.post('/rpc/get_my_rapor', async (req, res) => {
         ORDER BY a.semester`,
       [s.id, s.name, s.nis, s.class, s.rombel, s.batch, isStudent]
     );
-    res.json(result.rows);
+    res.json(stripStudentSecrets(result.rows));
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /rpc/get_my_rapor');
   }
 });
 
@@ -785,25 +832,21 @@ router.post('/rpc/publish_rapor', requireStaff, async (req, res) => {
       published_at: when.toISOString(),
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /rpc/publish_rapor');
   }
 });
 router.post('/rpc/get_my_attendance', async (req, res) => {
   const { p_nis } = req.body;
   if (!p_nis) return res.status(400).json({ error: 'Missing p_nis' });
-  if (req.tokenRole === 'User' && String(req.userNis) !== String(p_nis)) {
-    return res.status(403).json({ error: 'Akses ditolak' });
-  }
   try {
+    if (!(await allowStaffOrSelf(req, res, p_nis))) return;
     const studentRes = await db.query(`SELECT id FROM students WHERE nis = $1 LIMIT 1`, [p_nis]);
     if (studentRes.rows.length === 0) return res.json([]);
     const studentId = studentRes.rows[0].id;
     const result = await db.query(`SELECT * FROM attendance WHERE student_id = $1 ORDER BY date DESC`, [studentId]);
-    res.json(result.rows);
+    res.json(stripStudentSecrets(result.rows));
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /rpc/get_my_attendance');
   }
 });
 
@@ -811,10 +854,8 @@ router.post('/rpc/get_my_attendance', async (req, res) => {
 router.post('/rpc/get_my_classmates', async (req, res) => {
   const { p_nis } = req.body;
   if (!p_nis) return res.json([]);
-  if (req.tokenRole === 'User' && String(req.userNis) !== String(p_nis)) {
-    return res.status(403).json({ error: 'Akses ditolak' });
-  }
   try {
+    if (!(await allowStaffOrSelf(req, res, p_nis))) return;
     const myRes = await db.query(`SELECT "class", rombel FROM students WHERE nis = $1 LIMIT 1`, [p_nis]);
     if (myRes.rows.length === 0) return res.json([]);
     const { class: cls, rombel } = myRes.rows[0];
@@ -824,10 +865,9 @@ router.post('/rpc/get_my_classmates', async (req, res) => {
       `SELECT id, nis, name, gender, "class", rombel, batch, status, religion, address FROM students WHERE "class" = $1 AND rombel = $2 ORDER BY name`,
       [cls, rombel]
     );
-    res.json(result.rows);
+    res.json(stripStudentSecrets(result.rows));
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /rpc/get_my_classmates');
   }
 });
 
@@ -853,8 +893,7 @@ router.post('/rpc/verify_user_by_admin', requireAdmin, async (req, res) => {
     await db.query(`UPDATE profiles SET role = $1, is_verified = true WHERE id = $2`, [role, userId]);
     res.json({ message: 'User verified successfully' });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /rpc/verify_user_by_admin');
   }
 });
 
@@ -867,8 +906,7 @@ router.post('/rpc/delete_user_by_admin', requireAdmin, async (req, res) => {
     await db.query(`DELETE FROM users WHERE id = $1`, [target_user_id]);
     res.json({ message: 'User deleted successfully' });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, err, 'POST /rpc/delete_user_by_admin');
   }
 });
 
