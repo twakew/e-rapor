@@ -144,6 +144,16 @@ bool Win32Window::Create(const std::wstring& title,
     return false;
   }
 
+  // Pasang ikon aplikasi (AL-HANIF) untuk KEDUA ukuran: ikon besar (taskbar /
+  // Alt-Tab) dan ikon KECIL (pojok kiri title bar). Tanpa ICON_SMALL, Windows
+  // menampilkan ikon bawaan (logo Flutter) di pojok judul jendela.
+  HICON app_icon =
+      LoadIcon(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON));
+  if (app_icon) {
+    SendMessage(window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(app_icon));
+    SendMessage(window, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(app_icon));
+  }
+
   UpdateTheme(window);
 
   return OnCreate();
