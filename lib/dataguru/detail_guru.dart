@@ -530,7 +530,51 @@ class _DetailGuruPageState extends State<DetailGuruPage> with SingleTickerProvid
   }
 
   Widget _buildAktivitasTab() {
-    return _buildAktivitasTerakhir();
+    // Sebelumnya tab ini menampilkan "Aktivitas Terakhir" dengan data PALSU
+    // (tanggal hardcoded) + tombol "Lihat Semua Aktivitas" yang tidak
+    // berfungsi. Diganti dengan ringkasan data guru yang NYATA supaya tidak
+    // menyesatkan pengguna.
+    final t = _teacher;
+    String v(String key) {
+      final x = t[key]?.toString().trim() ?? '';
+      return x.isEmpty ? '-' : x;
+    }
+    return _buildSectionCard(
+      title: 'Ringkasan Data Guru',
+      icon: Icons.badge_outlined,
+      children: [
+        _infoRow('NIP', v('nip')),
+        const Divider(height: 20),
+        _infoRow('Jabatan', v('role')),
+        const Divider(height: 20),
+        _infoRow('Mata Pelajaran', v('subject')),
+        const Divider(height: 20),
+        _infoRow('Wali Kelas', v('wali_kelas')),
+        const Divider(height: 20),
+        _infoRow('Nama Kelas', v('rombel_wali')),
+        const Divider(height: 20),
+        _infoRow('Angkatan', v('angkatan_wali')),
+        const Divider(height: 20),
+        _infoRow('Status', v('status')),
+      ],
+    );
+  }
+
+  Widget _infoRow(String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 120,
+          child: Text(label,
+              style: TextStyle(fontSize: 12.5, color: textSecondary, fontWeight: FontWeight.w600)),
+        ),
+        Expanded(
+          child: Text(value,
+              style: TextStyle(fontSize: 12.5, color: textDark, fontWeight: FontWeight.bold)),
+        ),
+      ],
+    );
   }
 
   void _handleEdit() async {
@@ -692,47 +736,6 @@ class _DetailGuruPageState extends State<DetailGuruPage> with SingleTickerProvid
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Text(text, style: TextStyle(fontSize: 12, color: textDark)),
-    );
-  }
-
-  Widget _buildAktivitasTerakhir() {
-    return _buildSectionCard(
-      title: 'Aktivitas Terakhir',
-      icon: Icons.history,
-      children: [
-        _aktivitasItem('10 Mei 2025', '14:32', 'Menginput nilai siswa pada kelas A'),
-        const Divider(height: 24),
-        _aktivitasItem('08 Mei 2025', '09:15', 'Mengunggah dokumentasi kegiatan belajar'),
-        const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: () {},
-            label: const Text('Lihat Semua Aktivitas'),
-            icon: const Icon(Icons.arrow_forward, size: 14),
-            style: TextButton.styleFrom(foregroundColor: primaryTeal, textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _aktivitasItem(String date, String time, String desc) {
-    return Row(
-      children: [
-        Column(
-          children: [
-            Container(width: 8, height: 8, decoration: BoxDecoration(color: textMuted, shape: BoxShape.circle)),
-            Container(width: 2, height: 20, color: borderColor),
-          ],
-        ),
-        const SizedBox(width: 16),
-        Text(date, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textDark)),
-        const SizedBox(width: 8),
-        Text(time, style: TextStyle(fontSize: 12, color: textSecondary)),
-        const SizedBox(width: 16),
-        Expanded(child: Text(desc, style: TextStyle(fontSize: 12, color: textSecondary))),
-      ],
     );
   }
 }
