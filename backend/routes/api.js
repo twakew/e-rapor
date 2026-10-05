@@ -306,26 +306,47 @@ router.get('/:table/:id', async (req, res) => {
 });
 
 // Generic POST
+// Menerima SATU objek (insert biasa) ATAU ARRAY objek (bulk insert — dipakai
+// fitur Import Excel: insert('students', [ {...}, {...} ])). Sebelumnya array
+// ditolak 400 sehingga Import Excel selalu gagal tanpa pesan jelas.
 router.post('/:table', async (req, res) => {
   const table = req.params.table;
   const allowedTables = ALLOWED_TABLES;
   if (!allowedTables.includes(table)) return res.status(403).json({ error: 'Access denied' });
 
+  const isBulk = Array.isArray(req.body);
+  const records = isBulk ? req.body : [req.body];
+
+  if (records.length === 0 || !records[0] || typeof records[0] !== 'object') {
+    return res.status(400).json({ error: 'Empty body' });
+  }
+
   try {
-    const keys = Object.keys(req.body);
-    const values = Object.values(req.body);
-    
-    if (keys.length === 0) return res.status(400).json({ error: 'Empty body' });
+    const inserted = [];
+    for (const record of records) {
+      const keys = Object.keys(record || {});
+      const values = Object.values(record || {});
+      if (keys.length === 0) continue;
 
-    const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
-    const columns = keys.map(k => `"${k}"`).join(', ');
+      const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
+      const columns = keys.map(k => `"${k}"`).join(', ');
 
-    const query = `INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`;
-    const result = await db.query(query, values);
+      const query = `INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`;
+      const result = await db.query(query, values);
+      if (result.rows.length > 0) inserted.push(result.rows[0]);
+    }
 
+    if (inserted.length === 0) {
+      return res.status(400).json({ error: 'Tidak ada data untuk disimpan' });
+    }
+
+    // Notifikasi cukup sekali (pakai baris pertama) supaya import banyak baris
+    // tidak membanjiri notifikasi.
     notify('insert', table, req.userId,
-      await buildNotifMessage(table, 'insert', result.rows[0]));
-    res.status(201).json(stripStudentSecrets(result.rows[0]));
+      await buildNotifMessage(table, 'insert', inserted[0]));
+
+    // Bulk -> balas array; single -> balas objek (kompatibel dengan klien lama).
+    res.status(201).json(stripStudentSecrets(isBulk ? inserted : inserted[0]));
   } catch (err) {
     sendError(res, err, 'POST /:table');
   }
