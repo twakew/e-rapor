@@ -308,6 +308,11 @@ class PushNotificationService {
     _rtSub = RealtimeService.instance.events.listen((ev) {
       if (ev.table.isEmpty) return;
 
+      // Notifikasi saat MENGHAPUS data tidak perlu (mengganggu) — user meminta
+      // begini. Data tetap ter-refresh otomatis lewat SSE (halaman tetap
+      // mendengarkan event 'delete' untuk memperbarui daftar).
+      if (ev.type == 'delete') return;
+
       // Jangan beri tahu user atas aksinya SENDIRI (baru tekan Simpan).
       final myId = _myUserId;
       if (myId != null && ev.actor != null && ev.actor == myId) return;

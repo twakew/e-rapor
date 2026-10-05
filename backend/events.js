@@ -96,7 +96,8 @@ function broadcast(type, table, actor, message) {
     at: Date.now(),
   })}\n\n`;
 
-  // 1) Klien SSE yang sedang terhubung (app terbuka) -> notifikasi instan.
+  // 1) Klien SSE yang sedang terhubung (app terbuka) -> data langsung refresh.
+  //    (Event 'delete' tetap dikirim supaya daftar ikut ter-update.)
   for (const res of clients) {
     try {
       res.write(payload);
@@ -106,7 +107,11 @@ function broadcast(type, table, actor, message) {
   }
 
   // 2) Push FCM (app tertutup/background). Fire-and-forget.
-  sendPush(table, message, actor);
+  //    KHUSUS HAPUS: tidak perlu push. User minta notifikasi saat MENGHAPUS
+  //    data tidak dikirim (mengganggu). Data tetap ter-refresh via SSE di atas.
+  if (type !== 'delete') {
+    sendPush(table, message, actor);
+  }
 }
 
 // Seperti broadcast(), TAPI tidak mengirim push FCM ke perangkat.
