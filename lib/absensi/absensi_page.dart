@@ -946,6 +946,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
               child: InkWell(
                 onTap: () async {
                   final picked = await showDatePicker(context: context, initialDate: _selectedDate, firstDate: DateTime(2020), lastDate: DateTime.now());
+                  if (!mounted) return;
                   if (picked != null) {
                     setState(() => _selectedDate = picked);
                     _fetchStudents();

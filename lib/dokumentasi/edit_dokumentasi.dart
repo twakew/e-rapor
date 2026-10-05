@@ -51,7 +51,7 @@ class _EditDokumentasiPageState extends State<EditDokumentasiPage> {
       allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'mov', 'webm', 'm4v'],
     );
 
-    if (result != null) {
+    if (result != null && mounted) {
       setState(() {
         _pickedFile = result.files.first;
       });

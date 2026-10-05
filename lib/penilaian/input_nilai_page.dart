@@ -281,7 +281,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
               imageQuality: 50,
               maxWidth: 1000,
             );
-            if (pickedFiles.isNotEmpty) {
+            if (pickedFiles.isNotEmpty && mounted) {
               final filesToAdd = pickedFiles.take(remaining).map((f) => File(f.path)).toList();
               setState(() {
                 _selectedImages[category]!.addAll(filesToAdd);
@@ -298,7 +298,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
             imageQuality: 50,
             maxWidth: 1000,
           );
-          if (pickedFile != null) {
+          if (pickedFile != null && mounted) {
             setState(() {
               _selectedImages[category]!.add(File(pickedFile.path));
             });

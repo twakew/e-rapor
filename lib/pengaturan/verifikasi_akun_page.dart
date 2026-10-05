@@ -59,7 +59,7 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
   }
 
   Future<void> _fetchPendingUsers() async {
-    setState(() => _isLoading = true);
+    if (mounted) setState(() => _isLoading = true);
     try {
       final data = await apiService.getTable('profiles');
       final pendingData = data.where((u) => u['is_verified'] == false).toList();
@@ -68,7 +68,8 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
         String dateB = b['created_at'] ?? '';
         return dateB.compareTo(dateA);
       });
-      
+
+      if (!mounted) return;
       setState(() {
         _pendingUsers = List<Map<String, dynamic>>.from(pendingData);
         _isLoading = false;
@@ -76,8 +77,8 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
     } catch (e) {
       if (mounted) {
         NotificationHelper.show(context, 'Gagal mengambil data: $e', isError: true);
+        setState(() => _isLoading = false);
       }
-      setState(() => _isLoading = false);
     }
   }
 
