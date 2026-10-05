@@ -365,6 +365,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
       case 17: return 12; // Detail Kelas -> Data Kelas
       case 27: return 6; // Detail Angkatan -> Data Angkatan
       case 18: return 3; // Input Nilai -> Penilaian
+      case 25: return 3; // Riwayat Penilaian -> Penilaian
       case 19: 
       case 20: 
       case 21: return 4; // Dokumentasi subs -> Dokumentasi
@@ -926,6 +927,23 @@ class _DasbhorPageState extends State<DasbhorPage> {
         return GantiPasswordPage(
           isEmbedded: true,
           onNavigate: (index) => setState(() => _selectedIndex = index),
+        );
+      // "Riwayat Penilaian" setelah menyimpan nilai (dipanggil
+      // input_nilai_page). Dulu index 25 tidak punya case sehingga jatuh ke
+      // default dan pengguna dilempar ke Home, bukan daftar penilaian.
+      case 25:
+        return PenilaianPage(
+          userRole: _userRole,
+          studentNis: widget.studentNis,
+          isEmbedded: true,
+          onNavigate: (index, {student, assessments, semester}) {
+            setState(() {
+              _selectedIndex = index;
+              if (student != null) _activeStudentData = student;
+              if (assessments != null) _activeAssessments = assessments;
+              if (semester != null) _activeSemester = semester;
+            });
+          },
         );
       case 9:
         return ProfilPage(
