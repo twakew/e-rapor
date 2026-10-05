@@ -151,7 +151,10 @@ async function allowStudentOrVerifiedStaff(req, res) {
 //   23502 not_null_violation, 23503 foreign_key_violation, 23505 unique_violation
 function pgStatus(err) {
   const code = err && err.code;
-  if (['22P02', '42703', '42P01', '23502', '23503', '23505', '22007', '22003'].includes(code)) {
+  // 23505 (unique violation) & 23503 (foreign key) = konflik data -> 409,
+  // supaya klien bisa membedakan "data sudah ada" dari "permintaan salah".
+  if (code === '23505' || code === '23503') return 409;
+  if (['22P02', '42703', '42P01', '23502', '22007', '22003'].includes(code)) {
     return 400;
   }
   return 500;
@@ -161,9 +164,20 @@ function pgStatus(err) {
 function sendError(res, err, context) {
   console.error(`[api] ${context || ''}`, err && err.message ? err.message : err);
   const status = pgStatus(err);
-  res.status(status).json({
-    error: status === 400 ? 'Permintaan tidak valid' : 'Internal server error',
-  });
+  // Pesan spesifik supaya pengguna tahu apa yang salah (dulu selalu
+  // "Permintaan tidak valid" sehingga import Excel gagal tanpa petunjuk).
+  let message;
+  if (status === 409) {
+    const detail = (err && err.detail) ? err.detail : '';
+    const m = detail.match(/Key \((.+?)\)=\((.+?)\)/);
+    if (m) message = `Data sudah ada: ${m[1]} = ${m[2]}`;
+    else message = 'Data sudah ada / terkait data lain';
+  } else if (status === 400) {
+    message = 'Permintaan tidak valid';
+  } else {
+    message = 'Internal server error';
+  }
+  res.status(status).json({ error: message });
 }
 
 router.use((req, res, next) => {
@@ -323,17 +337,31 @@ router.post('/:table', async (req, res) => {
 
   try {
     const inserted = [];
-    for (const record of records) {
-      const keys = Object.keys(record || {});
-      const values = Object.values(record || {});
-      if (keys.length === 0) continue;
 
-      const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
-      const columns = keys.map(k => `"${k}"`).join(', ');
+    // Bulk insert dijalankan dalam SATU transaksi: kalau ada satu baris gagal
+    // (mis. NIS duplikat), SEMUA dibatalkan. Dulu baris sebelumnya sudah
+    // tersimpan sehingga import Excel meninggalkan data setengah jadi.
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+      for (const record of records) {
+        const keys = Object.keys(record || {});
+        const values = Object.values(record || {});
+        if (keys.length === 0) continue;
 
-      const query = `INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`;
-      const result = await db.query(query, values);
-      if (result.rows.length > 0) inserted.push(result.rows[0]);
+        const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
+        const columns = keys.map(k => `"${k}"`).join(', ');
+
+        const query = `INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`;
+        const result = await client.query(query, values);
+        if (result.rows.length > 0) inserted.push(result.rows[0]);
+      }
+      await client.query('COMMIT');
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
     }
 
     if (inserted.length === 0) {
