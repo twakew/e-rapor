@@ -132,7 +132,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
     );
     if (picked == null) return;
 
-    setState(() => _isPrinting = true);
+    if (mounted) setState(() => _isPrinting = true);
     try {
       await apiService.callRpc('publish_rapor', params: {
         'p_nis': widget.student['nis']?.toString(),
@@ -188,7 +188,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
     // Siswa (role 'User') tidak boleh mencetak rapor (UI menyembunyikan
     // tombolnya; ini lapisan kedua).
     if (widget.userRole == 'User') return;
-    setState(() => _isPrinting = true);
+    if (mounted) setState(() => _isPrinting = true);
     try {
       final pdf = pw.Document(
         theme: pw.ThemeData.withFont(

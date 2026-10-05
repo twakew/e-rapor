@@ -201,7 +201,7 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
     );
 
     if (confirmed == true) {
-      setState(() => _isLoading = true);
+      if (mounted) setState(() => _isLoading = true);
       try {
         final oldClassName = widget.classData!['name'] ?? widget.classData!['kelas'];
         final oldRombel = widget.classData!['rombel'];

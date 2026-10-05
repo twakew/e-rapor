@@ -194,6 +194,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
   }
 
   Future<void> _fetchStudents({bool showLoading = true}) async {
+    if (!mounted) return;
     if (showLoading) setState(() => _isLoading = true);
     try {
       List<dynamic> studentData;
@@ -300,6 +301,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
   }
 
   Future<void> _fetchRiwayat({bool showLoading = true}) async {
+    if (!mounted) return;
     if (showLoading) setState(() => _isFetchingRiwayat = true);
     try {
       // Siswa: riwayat sendiri via RPC (join attendance+students staff-only).
@@ -414,6 +416,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
   }
 
   Future<void> _fetchMonitoring({VoidCallback? onComplete, bool showLoading = true}) async {
+    if (!mounted) return;
     if (showLoading) setState(() => _isFetchingMonitoring = true);
     try {
       List<Map<String, dynamic>> students;
@@ -468,6 +471,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
         final List<dynamic> studentIds = students.map((s) => s['id']).toList();
 
         if (studentIds.isEmpty) {
+          if (!mounted) return;
           setState(() {
             _monitoringData = [];
             _isFetchingMonitoring = false;

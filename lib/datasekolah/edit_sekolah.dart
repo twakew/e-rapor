@@ -70,7 +70,7 @@ class _EditSekolahPageState extends State<EditSekolahPage> {
   Future<void> _saveData() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
+    if (mounted) setState(() => _isLoading = true);
 
     try {
       final Map<String, dynamic> updatedData = {

@@ -249,7 +249,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
     );
 
     if (confirmed == true) {
-      setState(() => _isLoading = true);
+      if (mounted) setState(() => _isLoading = true);
       try {
         await apiService.delete('teachers', widget.teacher!['id'].toString());
         if (mounted) {

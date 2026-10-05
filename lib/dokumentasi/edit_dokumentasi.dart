@@ -86,7 +86,7 @@ class _EditDokumentasiPageState extends State<EditDokumentasiPage> {
   Future<void> _updateDokumentasi() async {
     if (!_formKey.currentState!.validate()) return;
     
-    setState(() => _isLoading = true);
+    if (mounted) setState(() => _isLoading = true);
 
     try {
       String? imageUrl = ApiService.mediaUrl(widget.dokumentasi['image_url']);

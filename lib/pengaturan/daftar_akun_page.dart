@@ -53,7 +53,7 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> {
       _fetchUsers();
     } catch (e) {
       debugPrint('Error checking role: $e');
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

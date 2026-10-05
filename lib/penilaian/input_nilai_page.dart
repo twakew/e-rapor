@@ -268,9 +268,11 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                   .take(remaining)
                   .map((f) => File(f.path!))
                   .toList();
-              setState(() {
-                _selectedImages[category]!.addAll(filesToAdd);
-              });
+              if (mounted) {
+                setState(() {
+                  _selectedImages[category]!.addAll(filesToAdd);
+                });
+              }
               if (result.files.length > remaining) {
                 if (mounted) NotificationHelper.show(context, 'Hanya $remaining foto yang ditambahkan (Maks 3)', isError: false);
               }
@@ -661,9 +663,11 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
       },
     );
     if (picked != null && picked != _reportDate) {
-      setState(() {
-        _reportDate = picked;
-      });
+      if (mounted) {
+        setState(() {
+          _reportDate = picked;
+        });
+      }
     }
   }
 

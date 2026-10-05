@@ -751,7 +751,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
 
     if (confirm == true) {
       try {
-        setState(() => _isLoading = true);
+        if (mounted) setState(() => _isLoading = true);
         final where = {'student_id': student['id']};
         if (semester != null) where['semester'] = semester;
         await apiService.deleteBulk('assessments', where);

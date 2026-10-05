@@ -83,7 +83,7 @@ class _TambahDokumentasiPageState extends State<TambahDokumentasiPage> {
       return;
     }
 
-    setState(() => _isLoading = true);
+    if (mounted) setState(() => _isLoading = true);
 
     try {
       String? imageUrl;
