@@ -50,7 +50,7 @@ async function sendPush(table, message, actor) {
     const title = TABLE_TITLES[table] || '🔔 Notifikasi Sekolah';
     const body = message || `Data ${table} telah diperbarui.`;
 
-    const resp = await fcm.admin.messaging().sendEachForMulticast({
+    const resp = await fcm.messaging.sendEachForMulticast({
       tokens,
       notification: { title, body },
       data: { table: String(table), screen: '' },
