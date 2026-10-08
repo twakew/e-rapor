@@ -57,6 +57,175 @@ class ExcelHelper {
     'Status'
   ];
 
+  // ==========================================================================
+  //  DETEKSI KOLOM OTOMATIS
+  //  Import TIDAK lagi bergantung pada urutan kolom. File dibaca dengan
+  //  mencocokkan JUDUL KOLOM (mis. "Nama Lengkap", "NIS", "Nama Ayah"), jadi
+  //  walau urutan/penamaan kolom diubah, data tetap masuk ke field yang benar.
+  // ==========================================================================
+
+  /// Alias judul kolom -> kunci field. Dicocokkan setelah dinormalisasi.
+  static const Map<String, List<String>> _studentAliases = {
+    'nis': ['nis', 'nomorinduksiswa', 'noinduksiswa', 'nomorinduk', 'noinduk', 'induk'],
+    'nik': ['nik', 'nomorindukkependudukan', 'ktp', 'noktp'],
+    'name': ['namalengkap', 'namasiswa', 'nama'],
+    'gender': ['jeniskelamin', 'gender', 'jk', 'lp'],
+    'batch': ['angkatan', 'tahunangkatan', 'batch'],
+    'class': ['kelas', 'class', 'tingkat'],
+    'rombel': ['namakelas', 'rombel'],
+    'status': ['status'],
+    'birth_place': ['tempatlahir'],
+    'birth_date': ['tanggallahir', 'tgllahir'],
+    'religion': ['agama'],
+    'child_number': ['anakke'],
+    'address': ['alamatsiswa', 'alamat'],
+    'rt': ['rt'],
+    'rw': ['rw'],
+    'village': ['desakelurahan', 'desa', 'kelurahan'],
+    'father_name': ['namaayah', 'ayah'],
+    'father_job': ['pekerjaanayah'],
+    'mother_name': ['namaibu', 'ibu'],
+    'mother_job': ['pekerjaanibu'],
+    'parent_phone': ['nohporangtua', 'nohp', 'notelepon', 'notelp', 'telepon', 'hp'],
+    'parent_address': ['alamatorangtua'],
+    'parent_district': ['kecamatanorangtua', 'kecamatan'],
+    'parent_city': ['kabupatenkotaorangtua', 'kabupatenkota', 'kabupaten', 'kota'],
+    'parent_province': ['provinsiorangtua', 'provinsi'],
+    'school_of_origin': ['asalsekolah'],
+  };
+
+  static const Map<String, List<String>> _teacherAliases = {
+    'nip': ['nipnuptk', 'nip', 'nuptk'],
+    'nik': ['nik', 'nomorindukkependudukan', 'ktp'],
+    'name': ['namalengkap', 'namaguru', 'nama'],
+    'gender': ['jeniskelamin', 'gender', 'jk', 'lp'],
+    'birth_place': ['tempatlahir'],
+    'birth_date': ['tanggallahir', 'tgllahir'],
+    'religion': ['agama'],
+    'last_education': ['pendidikanterakhir', 'pendidikan'],
+    'major': ['jurusan'],
+    'university': ['universitasinstansi', 'universitas', 'instansi', 'kampus'],
+    'role': ['jabatan', 'posisi', 'role'],
+    'subject': ['matapelajaran', 'mapel'],
+    'phone': ['notelepon', 'nohpwhatsapp', 'nohp', 'nowa', 'telepon', 'hp'],
+    'email': ['emailaktif', 'email'],
+    'address': ['alamatlengkap', 'alamat'],
+    'wali_kelas': ['walikelas'],
+    'rombel_wali': ['namakelaswali', 'rombelwali', 'kelaswali'],
+    'angkatan_wali': ['angkatanwali'],
+    'status': ['status'],
+  };
+
+  /// Alias yang terlalu umum: hanya boleh cocok PERSIS, tidak boleh dipakai
+  /// untuk pencocokan "mengandung" supaya tidak salah kolom (mis. "nama"
+  /// jangan sampai menangkap "Nama Ayah").
+  static const Set<String> _genericAlias = {
+    'nama', 'nis', 'nik', 'rt', 'rw', 'jk', 'lp', 'hp', 'status', 'agama',
+    'alamat', 'kelas', 'ayah', 'ibu', 'desa', 'kota', 'provinsi', 'induk',
+    'ktp', 'gender', 'tingkat', 'kecamatan', 'kabupaten', 'telepon', 'email',
+    'jurusan', 'nohp', 'pendidikan', 'posisi', 'role', 'instansi',
+  };
+
+  /// Normalisasi judul kolom: buang keterangan dalam tanda kurung, huruf kecil,
+  /// sisakan huruf/angka saja. Contoh:
+  /// "Jenis Kelamin (L/P)" -> "jeniskelamin"
+  /// "Angkatan (Contoh: 2024/2025)" -> "angkatan"
+  static String _norm(String s) => s
+      .replaceAll(RegExp(r'\([^)]*\)'), ' ')
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+  /// Konversi baris mentah sheet menjadi tabel string
+  /// sederhana supaya logika parsing mudah diuji tanpa UI.
+  static List<List<String>> toTable(List<List<dynamic>> rows) {
+    return rows
+        .map((r) => r.map((c) => c?.value?.toString().trim() ?? '').toList())
+        .toList();
+  }
+
+  /// Versi string dari pemetaan kolom (untuk tabel yang sudah dinormalisasi).
+  static Map<String, int> _mapColumnsStr(
+      List<String> headerRow, Map<String, List<String>> aliases) {
+    final norm = <int, String>{};
+    for (var c = 0; c < headerRow.length; c++) {
+      final n = _norm(headerRow[c]);
+      if (n.isNotEmpty) norm[c] = n;
+    }
+
+    final map = <String, int>{};
+    final used = <int>{};
+
+    for (final e in aliases.entries) {
+      for (final a in e.value) {
+        final na = _norm(a);
+        for (final h in norm.entries) {
+          if (used.contains(h.key)) continue;
+          if (h.value == na) {
+            map[e.key] = h.key;
+            used.add(h.key);
+            break;
+          }
+        }
+        if (map.containsKey(e.key)) break;
+      }
+    }
+
+    for (final e in aliases.entries) {
+      if (map.containsKey(e.key)) continue;
+      final sorted = [...e.value]
+        ..sort((a, b) => _norm(b).length - _norm(a).length);
+      for (final a in sorted) {
+        final na = _norm(a);
+        if (na.length < 4 || _genericAlias.contains(na)) continue;
+        for (final h in norm.entries) {
+          if (used.contains(h.key)) continue;
+          if (h.value.contains(na)) {
+            map[e.key] = h.key;
+            used.add(h.key);
+            break;
+          }
+        }
+        if (map.containsKey(e.key)) break;
+      }
+    }
+
+    return map;
+  }
+
+  /// Cari baris judul (versi string) -> index baris, atau -1.
+  /// Baris dianggap judul kalau mengenali >=3 kolom, ATAU >=2 kolom dengan
+  /// salah satunya "Nama Lengkap" (file minimal tetap terbaca).
+  static int _findHeaderRowStr(
+      List<List<String>> rows, Map<String, List<String>> aliases) {
+    var best = -1;
+    var bestScore = 0;
+    final limit = rows.length < 8 ? rows.length : 8;
+    for (var r = 0; r < limit; r++) {
+      if (rows[r].isEmpty) continue;
+      final map = _mapColumnsStr(rows[r], aliases);
+      final score = map.length;
+      final ok = score >= 3 || (score >= 2 && map.containsKey('name'));
+      if (ok && score > bestScore) {
+        bestScore = score;
+        best = r;
+      }
+    }
+    return best;
+  }
+
+  /// Normalisasi jenis kelamin: "Laki-laki"/"L" -> "L", "Perempuan"/"P" -> "P".
+  static String _normGender(String v) {
+    final s = v.trim().toLowerCase();
+    if (s.isEmpty) return '';
+    if (s.startsWith('l')) return 'L';
+    if (s.startsWith('p')) return 'P';
+    return v.trim();
+  }
+
+  // ==========================================================================
+  //  TEMPLATE
+  // ==========================================================================
+
   static Future<void> downloadStudentTemplate() async {
     var excel = Excel.createExcel();
     Sheet sheetObject = excel['Sheet1'];
@@ -186,6 +355,10 @@ class ExcelHelper {
     }
   }
 
+  // ==========================================================================
+  //  IMPORT (deteksi kolom otomatis)
+  // ==========================================================================
+
   static Future<int> importStudentsFromExcel() async {
     FilePickerResult? result = await FilePicker.pickFiles(
       type: FileType.custom,
@@ -207,52 +380,90 @@ class ExcelHelper {
     var sheet = excel.tables[excel.tables.keys.first];
     if (sheet == null) return 0;
 
-    List<Map<String, dynamic>> students = [];
-
-    // Skip header (row 0)
-    for (var i = 1; i < sheet.maxRows; i++) {
-      var row = sheet.rows[i];
-      if (row.isEmpty || row[1]?.value == null) continue; // Skip empty rows
-
-      String val(int col) => row[col]?.value?.toString() ?? '';
-
-      students.add({
-        'nis': val(0),
-        'nik': val(1),
-        'name': val(2),
-        'gender': val(3),
-        'batch': val(4),
-        'class': val(5),
-        'rombel': val(6),
-        'status': val(7),
-        'birth_place': val(8),
-        'birth_date': val(9),
-        'religion': val(10),
-        'child_number': int.tryParse(val(11)) ?? 1,
-        'address': val(12),
-        'rt': val(13),
-        'rw': val(14),
-        'village': val(15),
-        'father_name': val(16),
-        'father_job': val(17),
-        'mother_name': val(18),
-        'mother_job': val(19),
-        'parent_phone': val(20),
-        'parent_address': val(21),
-        'parent_district': val(22),
-        'parent_city': val(23),
-        'parent_province': val(24),
-        'school_of_origin': val(25),
-      });
-    }
-
+    final students = parseStudentsTable(toTable(sheet.rows));
     if (students.isEmpty) return 0;
 
     final apiService = ApiService();
-    // Assuming backend endpoint /students supports bulk insert (array payload)
     await apiService.insert('students', students);
-    
+
     return students.length;
+  }
+
+  /// Parsing tabel siswa MURNI (tanpa UI) -> daftar map siap insert.
+  /// Judul kolom dideteksi otomatis; kalau tidak ada judul yang dikenali,
+  /// dipakai urutan kolom template lama.
+  static List<Map<String, dynamic>> parseStudentsTable(List<List<String>> table) {
+    if (table.isEmpty) return const [];
+
+    final headerRow = _findHeaderRowStr(table, _studentAliases);
+    final useHeader = headerRow >= 0;
+    final colMap = useHeader
+        ? _mapColumnsStr(table[headerRow], _studentAliases)
+        : <String, int>{};
+
+    if (useHeader && !colMap.containsKey('name')) {
+      throw Exception(
+          'Kolom "Nama Lengkap" tidak ditemukan. Pastikan baris pertama berisi judul kolom.');
+    }
+
+    // Posisi default (untuk file lama yang judul kolomnya tidak dikenali).
+    const def = <String, int>{
+      'nis': 0, 'nik': 1, 'name': 2, 'gender': 3, 'batch': 4, 'class': 5,
+      'rombel': 6, 'status': 7, 'birth_place': 8, 'birth_date': 9,
+      'religion': 10, 'child_number': 11, 'address': 12, 'rt': 13, 'rw': 14,
+      'village': 15, 'father_name': 16, 'father_job': 17, 'mother_name': 18,
+      'mother_job': 19, 'parent_phone': 20, 'parent_address': 21,
+      'parent_district': 22, 'parent_city': 23, 'parent_province': 24,
+      'school_of_origin': 25,
+    };
+
+    List<Map<String, dynamic>> students = [];
+
+    for (var i = (useHeader ? headerRow + 1 : 0); i < table.length; i++) {
+      final row = table[i];
+      if (row.isEmpty) continue;
+
+      String v(String field) {
+        final idx = useHeader ? colMap[field] : def[field];
+        if (idx == null || idx >= row.length) return '';
+        return row[idx].trim();
+      }
+
+      final name = v('name');
+      final nis = v('nis');
+      if (name.isEmpty && nis.isEmpty) continue; // lewati baris kosong
+
+      students.add({
+        'nis': nis,
+        'nik': v('nik'),
+        'name': name,
+        'gender': _normGender(v('gender')),
+        'batch': v('batch'),
+        'class': v('class'),
+        'rombel': v('rombel'),
+        'status': v('status').isEmpty ? 'Aktif' : v('status'),
+        'birth_place': v('birth_place'),
+        'birth_date': v('birth_date'),
+        'religion': v('religion'),
+        'child_number': int.tryParse(v('child_number')) ?? 1,
+        'address': v('address'),
+        'rt': v('rt'),
+        'rw': v('rw'),
+        'village': v('village'),
+        'father_name': v('father_name'),
+        'father_job': v('father_job'),
+        'mother_name': v('mother_name'),
+        'mother_job': v('mother_job'),
+        'parent_phone': v('parent_phone'),
+        'parent_address': v('parent_address'),
+        'parent_district': v('parent_district'),
+        'parent_city': v('parent_city'),
+        'parent_province': v('parent_province'),
+        'school_of_origin': v('school_of_origin'),
+      });
+    }
+
+    return students;
   }
 
   static Future<int> importTeachersFromExcel() async {
@@ -276,43 +487,77 @@ class ExcelHelper {
     var sheet = excel.tables[excel.tables.keys.first];
     if (sheet == null) return 0;
 
-    List<Map<String, dynamic>> teachers = [];
-
-    for (var i = 1; i < sheet.maxRows; i++) {
-      var row = sheet.rows[i];
-      if (row.isEmpty || row[2]?.value == null) continue;
-
-      String val(int col) => row[col]?.value?.toString() ?? '';
-
-      teachers.add({
-        'nip': val(0),
-        'nik': val(1),
-        'name': val(2),
-        'gender': val(3).toLowerCase().startsWith('l') ? 'L' : 'P',
-        'birth_place': val(4),
-        'birth_date': val(5),
-        'religion': val(6),
-        'last_education': val(7),
-        'major': val(8),
-        'university': val(9),
-        'role': val(10),
-        'subject': val(11),
-        'phone': val(12),
-        'email': val(13),
-        'address': val(14),
-        'wali_kelas': val(15),
-        'rombel_wali': val(16),
-        'angkatan_wali': val(17),
-        'status': val(18).isEmpty ? 'Aktif' : val(18),
-      });
-    }
-
+    final teachers = parseTeachersTable(toTable(sheet.rows));
     if (teachers.isEmpty) return 0;
 
     final apiService = ApiService();
-    // Assuming backend endpoint /teachers supports bulk insert (array payload)
     await apiService.insert('teachers', teachers);
-    
+
     return teachers.length;
+  }
+
+  /// Parsing tabel guru MURNI (tanpa UI) -> daftar map siap insert.
+  static List<Map<String, dynamic>> parseTeachersTable(List<List<String>> table) {
+    if (table.isEmpty) return const [];
+
+    final headerRow = _findHeaderRowStr(table, _teacherAliases);
+    final useHeader = headerRow >= 0;
+    final colMap = useHeader
+        ? _mapColumnsStr(table[headerRow], _teacherAliases)
+        : <String, int>{};
+
+    if (useHeader && !colMap.containsKey('name')) {
+      throw Exception(
+          'Kolom "Nama Lengkap" tidak ditemukan. Pastikan baris pertama berisi judul kolom.');
+    }
+
+    const def = <String, int>{
+      'nip': 0, 'nik': 1, 'name': 2, 'gender': 3, 'birth_place': 4,
+      'birth_date': 5, 'religion': 6, 'last_education': 7, 'major': 8,
+      'university': 9, 'role': 10, 'subject': 11, 'phone': 12, 'email': 13,
+      'address': 14, 'wali_kelas': 15, 'rombel_wali': 16, 'angkatan_wali': 17,
+      'status': 18,
+    };
+
+    List<Map<String, dynamic>> teachers = [];
+
+    for (var i = (useHeader ? headerRow + 1 : 0); i < table.length; i++) {
+      final row = table[i];
+      if (row.isEmpty) continue;
+
+      String v(String field) {
+        final idx = useHeader ? colMap[field] : def[field];
+        if (idx == null || idx >= row.length) return '';
+        return row[idx].trim();
+      }
+
+      final name = v('name');
+      final nip = v('nip');
+      if (name.isEmpty && nip.isEmpty) continue; // lewati baris kosong
+
+      teachers.add({
+        'nip': nip,
+        'nik': v('nik'),
+        'name': name,
+        'gender': _normGender(v('gender')),
+        'birth_place': v('birth_place'),
+        'birth_date': v('birth_date'),
+        'religion': v('religion'),
+        'last_education': v('last_education'),
+        'major': v('major'),
+        'university': v('university'),
+        'role': v('role'),
+        'subject': v('subject'),
+        'phone': v('phone'),
+        'email': v('email'),
+        'address': v('address'),
+        'wali_kelas': v('wali_kelas'),
+        'rombel_wali': v('rombel_wali'),
+        'angkatan_wali': v('angkatan_wali'),
+        'status': v('status').isEmpty ? 'Aktif' : v('status'),
+      });
+    }
+
+    return teachers;
   }
 }
