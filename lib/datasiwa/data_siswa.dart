@@ -223,18 +223,6 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
               if (widget.userRole != 'User') const SizedBox(width: 8),
               if (widget.userRole != 'User')
                 Expanded(
-                  child: _headerButtonMobile(Icons.download_rounded, 'Template', onTap: () async {
-                    try {
-                      await ExcelHelper.downloadStudentTemplate();
-                      if (mounted) NotificationHelper.show(context, 'Template berhasil didownload');
-                    } catch (e) {
-                      if (mounted) NotificationHelper.show(context, 'Gagal download template: $e', isError: true);
-                    }
-                  }),
-                ),
-              if (widget.userRole != 'User') const SizedBox(width: 8),
-              if (widget.userRole != 'User')
-                Expanded(
                   child: _headerButtonMobile(Icons.upload_rounded, 'Import', onTap: () async {
                     try {
                       int count = await ExcelHelper.importStudentsFromExcel();
@@ -274,7 +262,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
         ),
         const SizedBox(height: 16),
         // Wrap (bukan Row) supaya tombol turun baris kalau layar sempit —
-        // sebelumnya Row bikin tombol "Download Template" terpotong di tepi.
+        // sebelumnya Row bikin tombol terpotong di tepi layar sempit.
         if (widget.userRole != 'User')
           Align(
             alignment: Alignment.centerRight,
@@ -283,14 +271,6 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
               spacing: 12,
               runSpacing: 8,
               children: [
-                _headerButton(Icons.download_outlined, 'Download Template', onTap: () async {
-                  try {
-                    await ExcelHelper.downloadStudentTemplate();
-                    if (mounted) NotificationHelper.show(context, 'Template berhasil didownload');
-                  } catch (e) {
-                    if (mounted) NotificationHelper.show(context, 'Gagal download template: $e', isError: true);
-                  }
-                }),
                 _headerButton(Icons.upload_outlined, 'Import Excel', onTap: () async {
                   try {
                     int count = await ExcelHelper.importStudentsFromExcel();
