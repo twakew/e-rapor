@@ -23,6 +23,8 @@ const studentRows = studentNames.map((name, i) => {
   const mother = 'Ibu ' + name.split(' ').slice(-1)[0];
   return {
     nis, name, gender,
+    // NIK dummy 16 digit (pola: 32730 + 11 digit unik per siswa).
+    nik: `32730${String(1000000000 + i * 7919).slice(0, 11)}`,
     birth_place: 'Bandung',
     birth_date: `20${18 + (i % 4)}-0${(i % 9) + 1}-1${i % 9}`,
     religion: 'Islam',

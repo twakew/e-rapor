@@ -24,6 +24,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
   // --- Controllers Data Pribadi (Step 1) ---
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _nisController = TextEditingController();
+  final TextEditingController _nikController = TextEditingController();
   final TextEditingController _birthPlaceController = TextEditingController();
   final TextEditingController _birthDateController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
@@ -81,6 +82,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
       final s = widget.student!;
       _nameController.text = s['name'] ?? '';
       _nisController.text = s['nis'] ?? '';
+      _nikController.text = s['nik'] ?? '';
       _birthPlaceController.text = s['birth_place'] ?? '';
       _birthDateController.text = s['birth_date'] ?? '';
       _addressController.text = s['address'] ?? '';
@@ -120,6 +122,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
   void dispose() {
     _nameController.dispose();
     _nisController.dispose();
+    _nikController.dispose();
     _birthPlaceController.dispose();
     _birthDateController.dispose();
     _addressController.dispose();
@@ -168,6 +171,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
       final data = {
         'name': _nameController.text.trim(),
         'nis': _nisController.text.trim(),
+        'nik': _nikController.text.trim(),
         'class': _selectedClass,
         'rombel': _selectedRombel,
         'batch': _batchController.text.trim(),
@@ -421,6 +425,8 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
             const SizedBox(height: 24),
             _field('NIS', _nisController, 'Masukkan NIS', required: true, prefixIcon: Icons.badge_outlined),
             const SizedBox(height: 24),
+            _field('NIK', _nikController, '16 Digit NIK (opsional)', prefixIcon: Icons.assignment_ind_outlined, keyboardType: TextInputType.number),
+            const SizedBox(height: 24),
             if (isMobile) ...[
               _field('Tempat Lahir', _birthPlaceController, 'Masukkan tempat lahir', required: true, prefixIcon: Icons.location_on_outlined),
               const SizedBox(height: 24),
@@ -563,6 +569,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
             _confirmDataHeader('Informasi Pribadi'),
             _confirmDataRow('Nama Lengkap', _nameController.text),
             _confirmDataRow('NIS', _nisController.text),
+        _confirmDataRow('NIK', _nikController.text),
             _confirmDataRow('Tempat, Tgl Lahir', '${_birthPlaceController.text}, ${_birthDateController.text}'),
             _confirmDataRow('Jenis Kelamin', _selectedGender ?? '-'),
             _confirmDataRow('Agama', _selectedReligion ?? '-'),

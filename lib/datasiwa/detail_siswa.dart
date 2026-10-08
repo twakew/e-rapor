@@ -845,6 +845,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
             _dataRow('Nama Lengkap', _student['name']),
             _dataRow('Nama Panggilan', _student['nickname'] ?? '-'),
             _dataRow('NIS', _student['nis']),
+            _dataRow('NIK', _student['nik']),
             _dataRow('Jenis Kelamin', _student['gender'] == 'L' ? 'Laki-laki' : 'Perempuan'),
             _dataRow('Tempat, Tgl Lahir', '${_student['birth_place'] ?? '-'}, ${_student['birth_date'] ?? '-'}'),
             _dataRow('Agama', _student['religion']),
@@ -877,6 +878,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
             _dataRow('Nama Lengkap', _student['name']),
             _dataRow('Nama Panggilan', _student['nickname'] ?? '-'),
             _dataRow('NIS', _student['nis']),
+            _dataRow('NIK', _student['nik']),
             _dataRow('Jenis Kelamin', _student['gender'] == 'L' ? 'Laki-laki' : 'Perempuan'),
             _dataRow('Tempat, Tgl Lahir', '${_student['birth_place'] ?? '-'}, ${_student['birth_date'] ?? '-'}'),
             _dataRow('Agama', _student['religion']),
@@ -939,6 +941,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
           case 'nama lengkap': return Icons.person_outline_rounded;
           case 'nama panggilan': return Icons.face_outlined;
           case 'nis': return Icons.badge_outlined;
+      case 'nik': return Icons.assignment_ind_outlined;
           case 'jenis kelamin': return Icons.wc_rounded;
           case 'tempat, tgl lahir': return Icons.cake_outlined;
           case 'agama': return Icons.auto_awesome_outlined;

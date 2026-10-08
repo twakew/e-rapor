@@ -126,9 +126,10 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
         final query = _searchController.text.toLowerCase();
         final name = (s['name'] ?? '').toString().toLowerCase();
         final nis = (s['nis'] ?? '').toString().toLowerCase();
+        final nik = (s['nik'] ?? '').toString().toLowerCase();
         final parent = (s['father_name'] ?? s['mother_name'] ?? '').toString().toLowerCase();
         
-        final matchesSearch = name.contains(query) || nis.contains(query) || parent.contains(query);
+        final matchesSearch = name.contains(query) || nis.contains(query) || nik.contains(query) || parent.contains(query);
         final matchesBatch = _selectedBatch == 'Angkatan' || s['batch'] == _selectedBatch;
         final matchesClass = _selectedClass == 'Kelas' || s['class'] == _selectedClass;
         final matchesRombel = _selectedRombel == 'Nama Kelas' || s['rombel'] == _selectedRombel;
@@ -440,7 +441,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
                         child: TextField(
                           controller: _searchController,
                           decoration: InputDecoration(
-                            hintText: isMobile ? 'Cari...' : 'Cari nama siswa, NIS, atau nama orang tua...',
+                            hintText: isMobile ? 'Cari...' : 'Cari nama siswa, NIS, NIK, atau nama orang tua...',
                             hintStyle: TextStyle(fontSize: 13, color: AppColors.textMuted),
                             border: InputBorder.none,
                             isDense: true,
@@ -696,7 +697,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
                             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textDark),
                           ),
                           Text(
-                            'NIS: ${s['nis'] ?? '-'}',
+                            (s['nik'] ?? '').toString().trim().isNotEmpty
+                                ? 'NIS: ${s['nis'] ?? '-'}  •  NIK: ${s['nik']}'
+                                : 'NIS: ${s['nis'] ?? '-'}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 11, color: textMuted),

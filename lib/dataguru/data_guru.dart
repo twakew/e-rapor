@@ -106,9 +106,10 @@ class _DataGuruPageState extends State<DataGuruPage> with LocaleAwareState {
         final query = _searchController.text.toLowerCase();
         final name = (t['name'] ?? '').toString().toLowerCase();
         final nip = (t['nip'] ?? '').toString().toLowerCase();
+        final nik = (t['nik'] ?? '').toString().toLowerCase();
         final subject = (t['subject'] ?? '').toString().toLowerCase();
 
-        final matchesSearch = name.contains(query) || nip.contains(query) || subject.contains(query);
+        final matchesSearch = name.contains(query) || nip.contains(query) || nik.contains(query) || subject.contains(query);
         
         // Handle gender mapping if DB stores L/P
         final genderValue = t['gender'] == 'L' ? 'Laki-laki' : (t['gender'] == 'P' ? 'Perempuan' : t['gender']);
@@ -403,7 +404,7 @@ class _DataGuruPageState extends State<DataGuruPage> with LocaleAwareState {
                         child: TextField(
                           controller: _searchController,
                           decoration: InputDecoration(
-                            hintText: isMobile ? 'Cari...' : 'Cari nama guru, NIP, atau mata pelajaran...',
+                            hintText: isMobile ? 'Cari...' : 'Cari nama guru, NIP, NIK, atau mata pelajaran...',
                             hintStyle: TextStyle(fontSize: 13, color: AppColors.textMuted),
                             border: InputBorder.none,
                             isDense: true,
@@ -627,7 +628,9 @@ class _DataGuruPageState extends State<DataGuruPage> with LocaleAwareState {
                             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textDark),
                           ),
                           Text(
-                            'NIP: ${t['nip'] ?? '-'}',
+                            (t['nik'] ?? '').toString().trim().isNotEmpty
+                                ? 'NIP: ${t['nip'] ?? '-'}  •  NIK: ${t['nik']}'
+                                : 'NIP: ${t['nip'] ?? '-'}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 11, color: textMuted),
