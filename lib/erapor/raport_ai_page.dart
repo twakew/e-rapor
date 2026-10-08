@@ -516,10 +516,38 @@ class _RaportAiPageState extends State<RaportAiPage> {
             style: TextStyle(fontSize: 11, color: AppColors.textMuted),
           ),
           const SizedBox(height: 8),
-          SelectableText(
-            teks.isEmpty ? (s.nilai.isEmpty ? '(tidak ada deskripsi)' : s.nilai.toString()) : teks,
-            style: TextStyle(fontSize: 13.5, height: 1.6, color: AppColors.textDark),
-          ),
+          if (teks.isNotEmpty)
+            SelectableText(
+              teks,
+              style: TextStyle(fontSize: 13.5, height: 1.6, color: AppColors.textDark),
+            )
+          else if (s.nilai.isNotEmpty)
+            // Deskripsi AI kosong (server sedang rate-limit) -> tampilkan nilai apa adanya.
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: s.nilai.entries
+                  .map((e) => Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('• ',
+                                style: TextStyle(fontSize: 13, color: AppColors.brand)),
+                            Expanded(
+                              child: Text(
+                                '${e.key}: ${e.value}',
+                                style: TextStyle(
+                                    fontSize: 12.5, height: 1.5, color: AppColors.textDark),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ))
+                  .toList(),
+            )
+          else
+            Text('(tidak ada deskripsi)',
+                style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
         ],
       ),
     );
