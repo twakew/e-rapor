@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
 import '../config/app_strings.dart';
 import '../services/api_service.dart';
 import '../services/realtime_service.dart';
@@ -22,7 +23,7 @@ class DataSiswaPage extends StatefulWidget {
   State<DataSiswaPage> createState() => _DataSiswaPageState();
 }
 
-class _DataSiswaPageState extends State<DataSiswaPage> {
+class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
   // --- Color Palette ---
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
   // Transparan HANYA saat embedded di dashboard (agar aurora tembus).
@@ -145,14 +146,14 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus Data'),
+        title: Text(AppStrings.tr('Hapus Data')),
         content: Text('Apakah Anda yakin ingin menghapus data siswa ${student['name']}?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppStrings.tr('Batal'))),
           TextButton(
             onPressed: () => Navigator.pop(context, true), 
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Hapus'),
+            child: Text(AppStrings.tr('Hapus')),
           ),
         ],
       ),
@@ -308,7 +309,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                     }
                   },
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Tambah Siswa', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: Text(AppStrings.tr('Tambah Siswa'), style: TextStyle(fontWeight: FontWeight.bold)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryTeal,
                     foregroundColor: Colors.white,

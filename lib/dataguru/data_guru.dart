@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../config/locale_controller.dart';
 import '../config/app_strings.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
@@ -19,7 +20,7 @@ class DataGuruPage extends StatefulWidget {
   State<DataGuruPage> createState() => _DataGuruPageState();
 }
 
-class _DataGuruPageState extends State<DataGuruPage> {
+class _DataGuruPageState extends State<DataGuruPage> with LocaleAwareState {
   // --- Color Palette ---
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary; 
   // Transparan HANYA saat embedded di dashboard (agar aurora tembus).
@@ -128,14 +129,14 @@ class _DataGuruPageState extends State<DataGuruPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus Data'),
+        title: Text(AppStrings.tr('Hapus Data')),
         content: Text('Apakah Anda yakin ingin menghapus data guru ${teacher['name']}?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppStrings.tr('Batal'))),
           TextButton(
             onPressed: () => Navigator.pop(context, true), 
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Hapus'),
+            child: Text(AppStrings.tr('Hapus')),
           ),
         ],
       ),
@@ -295,7 +296,7 @@ class _DataGuruPageState extends State<DataGuruPage> {
                   }
                 },
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('Tambah Guru', style: TextStyle(fontWeight: FontWeight.bold)),
+                label: Text(AppStrings.tr('Tambah Guru'), style: TextStyle(fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primaryTeal,
                   foregroundColor: Colors.white,

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../datasiwa/detail_siswa.dart';
 import '../utils/notification_helper.dart';
@@ -21,7 +23,7 @@ class DetailAngkatanPage extends StatefulWidget {
   State<DetailAngkatanPage> createState() => _DetailAngkatanPageState();
 }
 
-class _DetailAngkatanPageState extends State<DetailAngkatanPage> {
+class _DetailAngkatanPageState extends State<DetailAngkatanPage> with LocaleAwareState {
   String _selectedFilter = 'Semua';
   final TextEditingController _searchController = TextEditingController();
   List<dynamic> _allStudents = [];
@@ -119,7 +121,7 @@ class _DetailAngkatanPageState extends State<DetailAngkatanPage> {
               }
             },
             icon: Icon(Icons.arrow_back, size: 16, color: textDark),
-            label: Text('Kembali', style: TextStyle(color: textDark, fontWeight: FontWeight.w500, fontSize: 13)),
+            label: Text(AppStrings.tr('Kembali'), style: TextStyle(color: textDark, fontWeight: FontWeight.w500, fontSize: 13)),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -241,7 +243,7 @@ class _DetailAngkatanPageState extends State<DetailAngkatanPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Daftar Siswa', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textDark)),
+                    Text(AppStrings.tr('Daftar Siswa'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textDark)),
                     _statusBadge('${_filteredStudents.length} Siswa'),
                   ],
                 ),
@@ -252,7 +254,7 @@ class _DetailAngkatanPageState extends State<DetailAngkatanPage> {
                       child: TextField(
                         controller: _searchController,
                         decoration: InputDecoration(
-                          hintText: 'Cari nama siswa...',
+                          hintText: AppStrings.tr('Cari nama siswa...'),
                           prefixIcon: const Icon(Icons.search_rounded, size: 20),
                           filled: true,
                           fillColor: backgroundColor,
@@ -324,7 +326,7 @@ class _DetailAngkatanPageState extends State<DetailAngkatanPage> {
             children: [
               Icon(Icons.person_off_outlined, size: 48, color: textMuted),
               const SizedBox(height: 12),
-              Text('Tidak ada siswa ditemukan', style: TextStyle(color: textSecondary)),
+              Text(AppStrings.tr('Tidak ada siswa ditemukan'), style: TextStyle(color: textSecondary)),
             ],
           ),
         ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../config/locale_controller.dart';
 import '../config/app_strings.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
@@ -22,7 +23,7 @@ class DataKelasPage extends StatefulWidget {
   State<DataKelasPage> createState() => _DataKelasPageState();
 }
 
-class _DataKelasPageState extends State<DataKelasPage> {
+class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
   // Colors
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
   // Transparan HANYA saat embedded di dashboard (agar aurora tembus).
@@ -389,7 +390,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
                   child: ElevatedButton.icon(
                     onPressed: () => _openTambahKelas(),
                     icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Tambah Kelas', style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: Text(AppStrings.tr('Tambah Kelas'), style: TextStyle(fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: primaryTeal,
                       foregroundColor: Colors.white,
@@ -427,7 +428,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
                 child: TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: 'Cari kelas, nama kelas, angkatan atau wali...',
+                    hintText: AppStrings.tr('Cari kelas, nama kelas, angkatan atau wali...'),
                     hintStyle: TextStyle(fontSize: 13, color: textMuted),
                     prefixIcon: Icon(Icons.search_rounded, color: textMuted, size: 20),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.borderColor)),
@@ -722,7 +723,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
             child: Row(children: [
               Icon(Icons.edit_outlined, size: 18, color: textDark),
               const SizedBox(width: 10),
-              const Text('Edit Kelas'),
+              Text(AppStrings.tr('Edit Kelas')),
             ]),
           ),
           PopupMenuItem(
@@ -730,7 +731,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
             child: Row(children: [
               Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.errorRed),
               const SizedBox(width: 10),
-              Text('Hapus Kelas', style: TextStyle(color: AppColors.errorRed)),
+              Text(AppStrings.tr('Hapus Kelas'), style: TextStyle(color: AppColors.errorRed)),
             ]),
           ),
         ],
@@ -746,14 +747,14 @@ class _DataKelasPageState extends State<DataKelasPage> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Hapus Kelas', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(AppStrings.tr('Hapus Kelas'), style: TextStyle(fontWeight: FontWeight.bold)),
         content: Text('Yakin ingin menghapus kelas "${item['kelas']} ${item['rombel']} ${item['angkatan']}"?\n\nData siswa di dalamnya tidak ikut terhapus.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppStrings.tr('Batal'))),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.errorRed),
-            child: const Text('Hapus', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(AppStrings.tr('Hapus'), style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -796,7 +797,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
         context: context,
         builder: (context) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Pilih Wali Kelas', style: TextStyle(fontWeight: FontWeight.bold)),
+          title: Text(AppStrings.tr('Pilih Wali Kelas'), style: TextStyle(fontWeight: FontWeight.bold)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: list.map((t) => ListTile(

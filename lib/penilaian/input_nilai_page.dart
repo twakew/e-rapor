@@ -1,4 +1,6 @@
 import 'dart:io';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart' as fp;
@@ -28,7 +30,7 @@ class InputNilaiPage extends StatefulWidget {
   State<InputNilaiPage> createState() => _InputNilaiPageState();
 }
 
-class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProviderStateMixin {
+class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, SingleTickerProviderStateMixin {
   final apiService = ApiService();
   bool _isLoading = false;
   late TabController _mainTabController;
@@ -215,7 +217,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
-                Text('Pilih Sumber Foto', 
+                Text(AppStrings.tr('Pilih Sumber Foto'), 
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: darkNavy, letterSpacing: -0.5)
                 ),
                 const SizedBox(height: 24),
@@ -226,8 +228,8 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                     decoration: BoxDecoration(color: primaryGreen.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
                     child: Icon(Icons.photo_library_rounded, color: primaryInk, size: 26),
                   ),
-                  title: Text('Ambil dari Galeri', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: darkNavy)),
-                  subtitle: Text('Pilih foto yang sudah ada di galeri', style: TextStyle(color: textSecondary, fontSize: 12)),
+                  title: Text(AppStrings.tr('Ambil dari Galeri'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: darkNavy)),
+                  subtitle: Text(AppStrings.tr('Pilih foto yang sudah ada di galeri'), style: TextStyle(color: textSecondary, fontSize: 12)),
                   onTap: () => Navigator.pop(context, ImageSource.gallery),
                 ),
                 const SizedBox(height: 8),
@@ -239,7 +241,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                     child: const Icon(Icons.camera_alt_rounded, color: Colors.blue, size: 26),
                   ),
                   title: Text('Gunakan Kamera', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: darkNavy)),
-                  subtitle: Text('Ambil foto baru secara langsung', style: TextStyle(color: textSecondary, fontSize: 12)),
+                  subtitle: Text(AppStrings.tr('Ambil foto baru secara langsung'), style: TextStyle(color: textSecondary, fontSize: 12)),
                   onTap: () => Navigator.pop(context, ImageSource.camera),
                 ),
                 const SizedBox(height: 8),
@@ -323,7 +325,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
     if (widget.userRole == 'User') {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Akun siswa tidak memiliki izin mengubah nilai.')),
+          SnackBar(content: Text(AppStrings.tr('Akun siswa tidak memiliki izin mengubah nilai.'))),
         );
       }
       return;
@@ -479,7 +481,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
       floatingActionButton: (_isMobile && widget.userRole != 'User') ? FloatingActionButton.extended(
         onPressed: _saveGrades,
         backgroundColor: primaryGreen,
-        label: const Text('Simpan', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: Text(AppStrings.tr('Simpan'), style: TextStyle(fontWeight: FontWeight.bold)),
         icon: const Icon(Icons.save_rounded),
       ) : null,
     );
@@ -578,7 +580,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
         children: [
           Row(
             children: [
-              Text('Input Penilaian Rapor', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: darkNavy)),
+              Text(AppStrings.tr('Input Penilaian Rapor'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: darkNavy)),
             ],
           ),
         ],
@@ -741,7 +743,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
         children: [
           Padding(
             padding: const EdgeInsets.all(20), 
-            child: Text('PILIH ASPEK', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: textMuted, letterSpacing: 1.2))
+            child: Text(AppStrings.tr('PILIH ASPEK'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: textMuted, letterSpacing: 1.2))
           ),
           ...list.map((e) {
             bool active = _activeCategory == e['t'];
@@ -983,7 +985,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
               controller: _materialControllers[category],
               maxLines: 2,
               decoration: InputDecoration(
-                hintText: 'Tulis materi yang diajarkan...',
+                hintText: AppStrings.tr('Tulis materi yang diajarkan...'),
                 filled: true,
                 fillColor: bgLight,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -1012,7 +1014,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
           
           if (!isNumeric && ['Nilai Agama dan Budi Pekerti', 'Jati Diri', 'Dasar Literasi, Sains, Teknologi, Rekayasa, & Seni', 'Projek Penguatan Profil Lulusan'].contains(category)) ...[
             const SizedBox(height: 24),
-            Text('Dokumentasi (Maks 3)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textMuted, letterSpacing: 0.5)),
+            Text(AppStrings.tr('Dokumentasi (Maks 3)'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textMuted, letterSpacing: 0.5)),
             const SizedBox(height: 12),
             _buildImagePickerSection(category),
           ],
@@ -1031,7 +1033,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
                 children: [
                   Icon(Icons.info_outline_rounded, size: 18, color: primaryInk),
                   const SizedBox(width: 10),
-                  Expanded(child: Text('Catatan ini akan muncul otomatis di laporan PDF rapor.', style: TextStyle(fontSize: 12, color: primaryInk, fontWeight: FontWeight.w600, height: 1.4))),
+                  Expanded(child: Text(AppStrings.tr('Catatan ini akan muncul otomatis di laporan PDF rapor.'), style: TextStyle(fontSize: 12, color: primaryInk, fontWeight: FontWeight.w600, height: 1.4))),
                 ],
               ),
             ),
@@ -1168,10 +1170,10 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
         controller: _notesControllers[category],
         maxLines: 8,
         style: TextStyle(fontSize: 14, height: 1.6, color: darkNavy),
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           contentPadding: EdgeInsets.all(16),
           border: InputBorder.none, 
-          hintText: 'Tulis deskripsi di sini...'
+          hintText: AppStrings.tr('Tulis deskripsi di sini...')
         ),
         onChanged: (v) => setState(() {}),
       ),
@@ -1191,14 +1193,14 @@ class _InputNilaiPageState extends State<InputNilaiPage> with SingleTickerProvid
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
-            child: const Text('Batal', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(AppStrings.tr('Batal'), style: TextStyle(fontWeight: FontWeight.bold)),
           ),
           const SizedBox(width: 12),
           if (widget.userRole != 'User')
             ElevatedButton.icon(
               onPressed: _saveGrades,
               icon: const Icon(Icons.save_rounded, size: 18),
-              label: const Text('Simpan Penilaian', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: Text(AppStrings.tr('Simpan Penilaian'), style: TextStyle(fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryGreen, 
                 foregroundColor: Colors.white, 

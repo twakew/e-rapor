@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../widgets/glass_card.dart';
@@ -12,7 +14,7 @@ class RegisterPage extends StatefulWidget {
   State<RegisterPage> createState() => _RegisterPageState();
 }
 
-class _RegisterPageState extends State<RegisterPage> {
+class _RegisterPageState extends State<RegisterPage> with LocaleAwareState {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -189,8 +191,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                       ),
                                     ),
                                     const SizedBox(width: 16),
-                                    const Text(
-                                      'Kembali ke Login',
+                                    Text(
+                                      AppStrings.tr('Kembali ke Login'),
                                       style: TextStyle(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w600,
@@ -241,7 +243,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
-                                      'Daftarkan akun Guru Anda untuk kemudahan input nilai, manajemen absensi siswa, dan pencetakan rapor digital.',
+                                      AppStrings.tr('Daftarkan akun Guru Anda untuk kemudahan input nilai, manajemen absensi siswa, dan pencetakan rapor digital.'),
                                       style: TextStyle(
                                         color: Colors.white.withValues(alpha: 0.85),
                                         fontSize: 12.5,
@@ -253,20 +255,20 @@ class _RegisterPageState extends State<RegisterPage> {
                                     // Steps Info Cards
                                     _buildDesktopFeatureCard(
                                       icon: Icons.assignment_ind_rounded,
-                                      title: '1. Isi Form Pendaftaran',
-                                      subtitle: 'Gunakan nama lengkap dan email resmi sekolah Anda.',
+                                      title: AppStrings.tr('1. Isi Form Pendaftaran'),
+                                      subtitle: AppStrings.tr('Gunakan nama lengkap dan email resmi sekolah Anda.'),
                                     ),
                                     const SizedBox(height: 8),
                                     _buildDesktopFeatureCard(
                                       icon: Icons.admin_panel_settings_rounded,
                                       title: '2. Verifikasi oleh Admin',
-                                      subtitle: 'Notifikasi otomatis terkirim ke Admin Sekolah untuk persetujuan.',
+                                      subtitle: AppStrings.tr('Notifikasi otomatis terkirim ke Admin Sekolah untuk persetujuan.'),
                                     ),
                                     const SizedBox(height: 8),
                                     _buildDesktopFeatureCard(
                                       icon: Icons.login_rounded,
-                                      title: '3. Masuk & Mulai Mengajar',
-                                      subtitle: 'Setelah disetujui, login dengan email dan kata sandi Anda.',
+                                      title: AppStrings.tr('3. Masuk & Mulai Mengajar'),
+                                      subtitle: AppStrings.tr('Setelah disetujui, login dengan email dan kata sandi Anda.'),
                                     ),
                                   ],
                                 ),
@@ -395,7 +397,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     const SizedBox(width: 16),
                     Text(
-                      'Pendaftaran Guru',
+                      AppStrings.tr('Pendaftaran Guru'),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -522,7 +524,7 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Buat Akun Baru',
+            AppStrings.tr('Buat Akun Baru'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 26,
@@ -583,7 +585,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Setelah mendaftar, akun Guru memerlukan verifikasi persetujuan dari Admin Sekolah.',
+                    AppStrings.tr('Setelah mendaftar, akun Guru memerlukan verifikasi persetujuan dari Admin Sekolah.'),
                     style: TextStyle(
                       fontSize: 11.5,
                       color: AppColors.brandInk,
@@ -600,15 +602,15 @@ class _RegisterPageState extends State<RegisterPage> {
           // Form Input Fields
           _buildTextField(
             controller: _nameController,
-            label: 'Nama Lengkap',
-            hint: 'Masukkan nama lengkap Anda',
+            label: AppStrings.tr('Nama Lengkap'),
+            hint: AppStrings.tr('Masukkan nama lengkap Anda'),
             icon: Icons.person_outline_rounded,
           ),
           const SizedBox(height: 16),
           _buildTextField(
             controller: _emailController,
-            label: 'Alamat Email',
-            hint: 'Contoh: nama@sekolah.sch.id',
+            label: AppStrings.tr('Alamat Email'),
+            hint: AppStrings.tr('Contoh: nama@sekolah.sch.id'),
             icon: Icons.email_outlined,
             keyboardType: TextInputType.emailAddress,
           ),
@@ -627,8 +629,8 @@ class _RegisterPageState extends State<RegisterPage> {
           const SizedBox(height: 16),
           _buildTextField(
             controller: _confirmPasswordController,
-            label: 'Konfirmasi Kata Sandi',
-            hint: 'Ulangi kata sandi Anda',
+            label: AppStrings.tr('Konfirmasi Kata Sandi'),
+            hint: AppStrings.tr('Ulangi kata sandi Anda'),
             icon: Icons.lock_reset_rounded,
             isPassword: true,
             isObscured: !_isConfirmPasswordVisible,
@@ -678,11 +680,11 @@ class _RegisterPageState extends State<RegisterPage> {
                         strokeWidth: 2.5,
                       ),
                     )
-                  : const Row(
+                  : Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'DAFTAR AKUN GURU',
+                          AppStrings.tr('DAFTAR AKUN GURU'),
                           style: TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w800,
@@ -705,7 +707,7 @@ class _RegisterPageState extends State<RegisterPage> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          'Sudah memiliki akun?',
+          AppStrings.tr('Sudah memiliki akun?'),
           style: TextStyle(
             color: AppColors.textSecondary,
             fontSize: 12.5,
@@ -718,8 +720,8 @@ class _RegisterPageState extends State<RegisterPage> {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             visualDensity: VisualDensity.compact,
           ),
-          child: const Text(
-            'Masuk Di Sini',
+          child: Text(
+            AppStrings.tr('Masuk Di Sini'),
             style: TextStyle(
               color: AppColors.brand,
               fontWeight: FontWeight.w900,

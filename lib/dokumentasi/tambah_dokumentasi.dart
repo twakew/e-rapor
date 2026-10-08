@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:file_picker/file_picker.dart';
@@ -17,7 +19,7 @@ class TambahDokumentasiPage extends StatefulWidget {
   State<TambahDokumentasiPage> createState() => _TambahDokumentasiPageState();
 }
 
-class _TambahDokumentasiPageState extends State<TambahDokumentasiPage> {
+class _TambahDokumentasiPageState extends State<TambahDokumentasiPage> with LocaleAwareState {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descController = TextEditingController();
@@ -110,7 +112,7 @@ class _TambahDokumentasiPageState extends State<TambahDokumentasiPage> {
       try {
         await PushNotificationService.sendNotification(
           userId: null,
-          title: 'DOKUMENTASI BARU 📸',
+          title: AppStrings.tr('DOKUMENTASI BARU 📸'),
           message: '${_titleController.text} Telah Tersedia, AYO LIHAT',
           data: {
             'is_broadcast': true,
@@ -165,23 +167,23 @@ class _TambahDokumentasiPageState extends State<TambahDokumentasiPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Foto / Video Dokumentasi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkNavy)),
+                        Text(AppStrings.tr('Foto / Video Dokumentasi'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkNavy)),
                         const SizedBox(height: 16),
                         _buildImagePicker(),
                         const SizedBox(height: 32),
                         _buildTextField(
-                          label: 'Judul Kegiatan',
+                          label: AppStrings.tr('Judul Kegiatan'),
                           controller: _titleController,
                           icon: Icons.add_photo_alternate_rounded,
-                          hint: 'Masukkan judul dokumentasi...',
+                          hint: AppStrings.tr('Masukkan judul dokumentasi...'),
                           validator: (v) => v == null || v.isEmpty ? 'Judul tidak boleh kosong' : null,
                         ),
                         const SizedBox(height: 24),
                         _buildTextField(
-                          label: 'Deskripsi Kegiatan',
+                          label: AppStrings.tr('Deskripsi Kegiatan'),
                           controller: _descController,
                           icon: Icons.description_rounded,
-                          hint: 'Berikan deskripsi singkat tentang kegiatan ini...',
+                          hint: AppStrings.tr('Berikan deskripsi singkat tentang kegiatan ini...'),
                           maxLines: 5,
                         ),
                         const SizedBox(height: 32),
@@ -199,7 +201,7 @@ class _TambahDokumentasiPageState extends State<TambahDokumentasiPage> {
                                   side: BorderSide(color: borderColor),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
-                                child: Text('Batal', style: TextStyle(color: textSecondary, fontWeight: FontWeight.bold, fontSize: _isMobile ? 13 : 15)),
+                                child: Text(AppStrings.tr('Batal'), style: TextStyle(color: textSecondary, fontWeight: FontWeight.bold, fontSize: _isMobile ? 13 : 15)),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -240,7 +242,7 @@ class _TambahDokumentasiPageState extends State<TambahDokumentasiPage> {
     return Container(
       padding: EdgeInsets.fromLTRB(_isMobile ? 16 : 40, _isMobile ? 48 : 60, _isMobile ? 16 : 40, _isMobile ? 12 : 24),
       alignment: Alignment.centerLeft,
-      child: Text('Tambah Dokumentasi', 
+      child: Text(AppStrings.tr('Tambah Dokumentasi'), 
         style: TextStyle(fontSize: _isMobile ? 22 : 26, fontWeight: FontWeight.bold, color: darkNavy)
       ),
     );
@@ -268,7 +270,7 @@ class _TambahDokumentasiPageState extends State<TambahDokumentasiPage> {
                   children: [
                     Icon(Icons.add_photo_alternate_outlined, size: _isMobile ? 32 : 48, color: textMuted),
                     const SizedBox(height: 12),
-                    Text('Ketuk untuk memilih foto atau video kegiatan', style: TextStyle(color: textSecondary, fontSize: _isMobile ? 12 : 14)),
+                    Text(AppStrings.tr('Ketuk untuk memilih foto atau video kegiatan'), style: TextStyle(color: textSecondary, fontSize: _isMobile ? 12 : 14)),
                     const SizedBox(height: 4),
                     Text('Format: JPG, PNG, MP4, MOV, WEBM (Maks 100MB)', style: TextStyle(color: textMuted, fontSize: _isMobile ? 10 : 12)),
                   ],

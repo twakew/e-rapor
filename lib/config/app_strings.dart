@@ -1,9 +1,14 @@
 import 'locale_controller.dart';
+import 'app_dict.dart';
 
 /// Kamus teks dua bahasa (Indonesia / Inggris).
 ///
 /// Pakai: `AppStrings.t('simpan')` — otomatis mengikuti bahasa aktif dari
 /// [LocaleController]. Untuk teks berparameter pakai [AppStrings.tp].
+///
+/// Untuk teks yang ditulis LANGSUNG di widget (belum berkunci), pakai
+/// [AppStrings.tr] / helper `T('Teks Indonesia')`: saat bahasa Inggris, teks
+/// diterjemahkan lewat [kUiDict]; saat Indonesia, dikembalikan apa adanya.
 ///
 /// CATATAN: kunci yang belum ada di kamus akan dikembalikan apa adanya,
 /// sehingga aman ditambah bertahap tanpa merusak tampilan.
@@ -11,6 +16,25 @@ class AppStrings {
   static String t(String key) {
     final map = LocaleController.instance.isIndonesian ? _id : _en;
     return map[key] ?? _id[key] ?? key;
+  }
+
+  /// Terjemahkan teks literal UI (Indonesia -> Inggris) memakai [kUiDict].
+  /// Saat bahasa Indonesia, teks dikembalikan apa adanya.
+  static String tr(String text) {
+    if (LocaleController.instance.isIndonesian) return text;
+    return kUiDict[text] ?? text;
+  }
+
+  /// Cari terjemahan dengan mencocokkan awalan (untuk teks berparameter seperti
+  /// 'Angkatan 2024'). Mengembalikan null bila tidak ada pola yang cocok.
+  static String? trPrefix(String text) {
+    if (LocaleController.instance.isIndonesian) return null;
+    for (final e in kUiDict.entries) {
+      if (text.startsWith(e.key) && text.length > e.key.length) {
+        return e.value + text.substring(e.key.length);
+      }
+    }
+    return null;
   }
 
   /// Teks berparameter: `tp('halo', {'nama': 'Budi'})` dengan template
@@ -219,13 +243,19 @@ class AppStrings {
     'simpan_perubahan': 'Simpan Perubahan',
     'hapus_data': 'Hapus Data',
     'edit_data': 'Edit Data',
+    'sistem_informasi_erapor': 'Sistem Informasi & E-Rapor',
+    'kelola_akademik_efisien': 'Kelola data akademik dengan efisien',
+    'perbandingan_statistik': 'Perbandingan statistik sekolah',
+    'lihat_semua': 'Lihat Semua',
+    'belum_ada_pengumuman_titik': 'Belum ada pengumuman.',
+    'input_cetak_nilai': 'Input & cetak nilai',
+    'scan_qr_code': 'Scan QR Code',
   };
 
   // ---------------------------------------------------------------------------
   // ENGLISH
   // ---------------------------------------------------------------------------
   static const Map<String, String> _en = {
-    // General
     'simpan': 'Save',
     'batal': 'Cancel',
     'hapus': 'Delete',
@@ -419,5 +449,12 @@ class AppStrings {
     'simpan_perubahan': 'Save Changes',
     'hapus_data': 'Delete Data',
     'edit_data': 'Edit Data',
+    'sistem_informasi_erapor': 'Information System & E-Report',
+    'kelola_akademik_efisien': 'Manage academic data efficiently',
+    'perbandingan_statistik': 'School statistics comparison',
+    'lihat_semua': 'View All',
+    'belum_ada_pengumuman_titik': 'No announcements yet.',
+    'input_cetak_nilai': 'Input & print grades',
+    'scan_qr_code': 'Scan QR Code',
   };
 }

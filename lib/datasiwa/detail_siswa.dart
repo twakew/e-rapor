@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -32,7 +34,7 @@ class DetailSiswaPage extends StatefulWidget {
   State<DetailSiswaPage> createState() => _DetailSiswaPageState();
 }
 
-class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProviderStateMixin {
+class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState, SingleTickerProviderStateMixin {
   // --- Color Palette ---
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary; 
   // Transparan HANYA saat embedded di dashboard (agar aurora tembus).
@@ -192,7 +194,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     if (_student == null) {
-      return const Center(child: Text('Data siswa tidak ditemukan'));
+      return Center(child: Text(AppStrings.tr('Data siswa tidak ditemukan')));
     }
 
     Widget content = _buildBody();
@@ -233,7 +235,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Detail Siswa', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textDark)),
+            Text(AppStrings.tr('Detail Siswa'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textDark)),
           ],
         ),
         OutlinedButton.icon(
@@ -245,7 +247,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
             }
           },
           icon: Icon(Icons.arrow_back, size: 16, color: textDark),
-          label: Text('Kembali', style: TextStyle(color: textDark, fontWeight: FontWeight.w500, fontSize: 13)),
+          label: Text(AppStrings.tr('Kembali'), style: TextStyle(color: textDark, fontWeight: FontWeight.w500, fontSize: 13)),
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -337,7 +339,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
                         }
                       },
                       icon: const Icon(Icons.edit_outlined, size: 16),
-                      label: const Text('Edit Data'),
+                      label: Text(AppStrings.tr('Edit Data')),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryTeal,
                         foregroundColor: Colors.white,
@@ -439,7 +441,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
                     }
                   },
                   icon: const Icon(Icons.edit_outlined, size: 14),
-                  label: const Text('Edit Data', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  label: Text(AppStrings.tr('Edit Data'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -593,11 +595,11 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
       items: [
         PopupMenuItem(
           onTap: () => _deleteStudent(),
-          child: const Row(
+          child: Row(
             children: [
               Icon(Icons.delete_outline, color: Colors.red, size: 20),
               SizedBox(width: 12),
-              Text('Hapus Siswa', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w500)),
+              Text(AppStrings.tr('Hapus Siswa'), style: TextStyle(color: Colors.red, fontWeight: FontWeight.w500)),
             ],
           ),
         ),
@@ -610,17 +612,17 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus Data'),
+        title: Text(AppStrings.tr('Hapus Data')),
         content: Text('Apakah Anda yakin ingin menghapus data siswa ${_student['name']}? Tindakan ini tidak dapat dibatalkan.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: Text(AppStrings.tr('Batal')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Hapus'),
+            child: Text(AppStrings.tr('Hapus')),
           ),
         ],
       ),
@@ -652,7 +654,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('QR Code Siswa', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(AppStrings.tr('QR Code Siswa'), textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -695,7 +697,7 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
             ElevatedButton.icon(
               onPressed: _downloadQRCode,
               icon: const Icon(Icons.download_rounded),
-              label: const Text('Simpan ke Galeri', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: Text(AppStrings.tr('Simpan ke Galeri'), style: TextStyle(fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryTeal,
                 foregroundColor: Colors.white,
@@ -748,9 +750,9 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with SingleTickerProv
             labelPadding: const EdgeInsets.symmetric(horizontal: 20),
             labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, letterSpacing: 0.3),
             unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
-            tabs: const [
-              Tab(height: 45, child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.person_outline, size: 18), SizedBox(width: 8), Text('Data Pribadi')])),
-              Tab(height: 45, child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.group_outlined, size: 18), SizedBox(width: 8), Text('Orang Tua / Wali')])),
+            tabs: [
+              Tab(height: 45, child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.person_outline, size: 18), const SizedBox(width: 8), Text(AppStrings.tr('Data Pribadi'))])),
+              Tab(height: 45, child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.group_outlined, size: 18), SizedBox(width: 8), Text(AppStrings.tr('Orang Tua / Wali'))])),
             ],
           ),
         ),

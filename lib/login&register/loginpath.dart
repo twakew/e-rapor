@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
 import '../config/app_strings.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/services/realtime_service.dart';
@@ -20,7 +21,7 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends State<LoginPage> with LocaleAwareState {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
@@ -125,7 +126,7 @@ class _LoginPageState extends State<LoginPage> {
                             side: BorderSide(color: AppColors.borderColor),
                             foregroundColor: AppColors.textSecondary,
                           ),
-                          child: const Text('Batal', style: TextStyle(fontWeight: FontWeight.w600)),
+                          child: Text(AppStrings.tr('Batal'), style: TextStyle(fontWeight: FontWeight.w600)),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -385,8 +386,8 @@ class _LoginPageState extends State<LoginPage> {
                                     Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
-                                          'e-Rapor Mobile',
+                                        Text(
+                                          AppStrings.tr('e-Rapor Mobile'),
                                           style: TextStyle(
                                             color: Colors.white,
                                             fontWeight: FontWeight.w900,

@@ -1,4 +1,6 @@
 import '../config/app_colors.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import 'package:gal/gal.dart';
@@ -19,7 +21,7 @@ class DetailDokumentasiPage extends StatefulWidget {
   State<DetailDokumentasiPage> createState() => _DetailDokumentasiPageState();
 }
 
-class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> {
+class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> with LocaleAwareState {
   int _currentPage = 0;
   late List<String> _images;
   bool _isDownloading = false;
@@ -311,10 +313,10 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> {
           children: [
             const Icon(Icons.videocam_off_rounded, size: 64, color: Colors.white38),
             const SizedBox(height: 12),
-            const Text('Video tidak dapat diputar',
+            Text(AppStrings.tr('Video tidak dapat diputar'),
                 style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            const Text('Pastikan server sekolah menyala & HP di WiFi yang sama.',
+            Text(AppStrings.tr('Pastikan server sekolah menyala & HP di WiFi yang sama.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white38, fontSize: 12)),
           ],

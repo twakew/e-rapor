@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
@@ -15,7 +17,7 @@ class VerifikasiAkunPage extends StatefulWidget {
   State<VerifikasiAkunPage> createState() => _VerifikasiAkunPageState();
 }
 
-class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
+class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> with LocaleAwareState {
   final apiService = ApiService();
   List<Map<String, dynamic>> _pendingUsers = [];
   bool _isLoading = true;
@@ -104,7 +106,7 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
       try {
         await PushNotificationService.sendNotification(
           userId: userId,
-          title: 'AKUN AKTIF',
+          title: AppStrings.tr('AKUN AKTIF'),
           message: 'Telah diverifikasi sebagai $role $fullName, silakan login.',
           data: {'include_staff': false},
         );
@@ -128,7 +130,7 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Verifikasi Akun'),
+        title: Text(AppStrings.tr('Verifikasi Akun')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,7 +138,7 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
             Text('Nama: ${userData['full_name']}'),
             Text('Email: ${userData['email']}'),
             const SizedBox(height: 20),
-            const Text('Tentukan akses untuk akun ini:', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(AppStrings.tr('Tentukan akses untuk akun ini:'), style: TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             _buildRoleButton(userData, 'Guru', Colors.blue.shade800, 'GURU'),
             const SizedBox(height: 8),
@@ -146,7 +148,7 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Batal'),
+            child: Text(AppStrings.tr('Batal')),
           ),
         ],
       ),
@@ -234,7 +236,7 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
           ),
           const SizedBox(height: 24),
           Text(
-            'Tidak ada antrean verifikasi',
+            AppStrings.tr('Tidak ada antrean verifikasi'),
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
@@ -243,7 +245,7 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Semua akun pendaftar telah diverifikasi.',
+            AppStrings.tr('Semua akun pendaftar telah diverifikasi.'),
             style: TextStyle(
               fontSize: 13,
               color: AppColors.textMuted,
@@ -328,19 +330,19 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Tolak & Hapus Pendaftaran?'),
+        title: Text(AppStrings.tr('Tolak & Hapus Pendaftaran?')),
         content: Text('Apakah Anda yakin ingin menolak pendaftaran ${userData['full_name']}? Akun ini akan dihapus permanen.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Batal'),
+            child: Text(AppStrings.tr('Batal')),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(context);
               _rejectUser(userData['id']);
             },
-            child: const Text('Ya, Hapus', style: TextStyle(color: Colors.redAccent)),
+            child: Text(AppStrings.tr('Ya, Hapus'), style: TextStyle(color: Colors.redAccent)),
           ),
         ],
       ),

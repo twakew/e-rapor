@@ -10,6 +10,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Lokalisasi bawaan Flutter (mendukung 'id' & 'en' untuk widget Material/
+  # Cupertino: tooltip, tombol dialog, dll). WAJIB ada supaya ganti bahasa ke
+  # Indonesia tidak memicu error "no MaterialLocalizations found" (layar merah).
+  flutter_localizations:
+    sdk: flutter
 
   dio: ^5.4.0
   shared_preferences: ^2.3.2
@@ -19,7 +24,7 @@ dependencies:
   file_picker: ^11.0.2
   # Excel library community fork
   excel_community: ^2.1.4
-  intl: ^0.20.3
+  intl: ^0.20.2
   image: ^4.5.2
   pdf: ^3.13.0
   printing: ^5.15.0

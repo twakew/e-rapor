@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../login&register/loginpath.dart';
@@ -13,7 +15,7 @@ class GantiPasswordPage extends StatefulWidget {
   State<GantiPasswordPage> createState() => _GantiPasswordPageState();
 }
 
-class _GantiPasswordPageState extends State<GantiPasswordPage> {
+class _GantiPasswordPageState extends State<GantiPasswordPage> with LocaleAwareState {
   final _formKey = GlobalKey<FormState>();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -95,7 +97,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
                 ),
               ),
               Text(
-                'Masukkan kata sandi baru Anda di bawah ini.',
+                AppStrings.tr('Masukkan kata sandi baru Anda di bawah ini.'),
                 style: TextStyle(color: AppColors.textMuted, fontSize: 14),
               ),
               const SizedBox(height: 32),
@@ -107,7 +109,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
               const SizedBox(height: 20),
               _buildPasswordField(
                 controller: _confirmPasswordController,
-                label: 'Konfirmasi Kata Sandi Baru',
+                label: AppStrings.tr('Konfirmasi Kata Sandi Baru'),
                 hint: 'Ulangi kata sandi baru',
                 isConfirm: true,
               ),
@@ -124,7 +126,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
                   ),
                   child: _isLoading
                       ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text('Simpan Perubahan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      : Text(AppStrings.tr('Simpan Perubahan'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],

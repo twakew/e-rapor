@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
@@ -13,7 +15,7 @@ class EditSekolahPage extends StatefulWidget {
   State<EditSekolahPage> createState() => _EditSekolahPageState();
 }
 
-class _EditSekolahPageState extends State<EditSekolahPage> {
+class _EditSekolahPageState extends State<EditSekolahPage> with LocaleAwareState {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _npsnController;
@@ -117,7 +119,7 @@ class _EditSekolahPageState extends State<EditSekolahPage> {
       appBar: widget.isEmbedded 
         ? null 
         : AppBar(
-            title: const Text('Edit Profil Sekolah', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            title: Text(AppStrings.tr('Edit Profil Sekolah'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
             backgroundColor: AppColors.cardWhite,
             foregroundColor: primaryTeal,
             elevation: 0,
@@ -127,7 +129,7 @@ class _EditSekolahPageState extends State<EditSekolahPage> {
                 IconButton(
                   onPressed: _saveData,
                   icon: const Icon(Icons.check_rounded),
-                  tooltip: 'Simpan',
+                  tooltip: AppStrings.tr('Simpan'),
                 ),
               const SizedBox(width: 8),
             ],
@@ -157,7 +159,7 @@ class _EditSekolahPageState extends State<EditSekolahPage> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Edit Profil Sekolah',
+                                  AppStrings.tr('Edit Profil Sekolah'),
                                   style: TextStyle(
                                     fontSize: constraints.maxWidth < 600 ? 18 : 24, 
                                     fontWeight: FontWeight.bold, 
@@ -178,13 +180,13 @@ class _EditSekolahPageState extends State<EditSekolahPage> {
                                       onPressed: _saveData,
                                       icon: const Icon(Icons.check_rounded, color: Colors.white),
                                       visualDensity: VisualDensity.compact,
-                                      tooltip: 'Simpan',
+                                      tooltip: AppStrings.tr('Simpan'),
                                     ),
                                   )
                                 : ElevatedButton.icon(
                                     onPressed: _saveData,
                                     icon: const Icon(Icons.check_rounded, size: 18),
-                                    label: const Text('Simpan'),
+                                    label: Text(AppStrings.tr('Simpan')),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: primaryTeal,
                                       foregroundColor: Colors.white,
@@ -258,7 +260,7 @@ class _EditSekolahPageState extends State<EditSekolahPage> {
                               child: ElevatedButton.icon(
                                 onPressed: _saveData,
                                 icon: const Icon(Icons.save_rounded),
-                                label: const Text('Simpan Perubahan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                label: Text(AppStrings.tr('Simpan Perubahan'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: primaryTeal,
                                   foregroundColor: Colors.white,

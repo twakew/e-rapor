@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
@@ -14,7 +16,7 @@ class TambahKelasPage extends StatefulWidget {
   State<TambahKelasPage> createState() => _TambahKelasPageState();
 }
 
-class _TambahKelasPageState extends State<TambahKelasPage> {
+class _TambahKelasPageState extends State<TambahKelasPage> with LocaleAwareState {
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
   final apiService = ApiService();
@@ -187,14 +189,14 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus Kelas'),
-        content: const Text('Apakah Anda yakin ingin menghapus data kelas ini?'),
+        title: Text(AppStrings.tr('Hapus Kelas')),
+        content: Text(AppStrings.tr('Apakah Anda yakin ingin menghapus data kelas ini?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppStrings.tr('Batal'))),
           TextButton(
             onPressed: () => Navigator.pop(context, true), 
             style: TextButton.styleFrom(foregroundColor: errorRed),
-            child: const Text('Hapus'),
+            child: Text(AppStrings.tr('Hapus')),
           ),
         ],
       ),
@@ -259,11 +261,11 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _field('Kelas', _nameCtrl, 'Contoh: TKA', required: true, icon: Icons.meeting_room_rounded),
+                    _field(AppStrings.tr('Kelas'), _nameCtrl, 'Contoh: TKA', required: true, icon: Icons.meeting_room_rounded),
                     const SizedBox(height: 20),
-                    _field('Nama Kelas', _rombelCtrl, 'Contoh: A', required: true, icon: Icons.groups_3_rounded),
+                    _field(AppStrings.tr('Nama Kelas'), _rombelCtrl, 'Contoh: A', required: true, icon: Icons.groups_3_rounded),
                     const SizedBox(height: 20),
-                    _field('Angkatan / Tahun Ajaran', _batchCtrl, 'Contoh: 2024/2025', required: true, icon: Icons.calendar_today_rounded),
+                    _field(AppStrings.tr('Angkatan / Tahun Ajaran'), _batchCtrl, 'Contoh: 2024/2025', required: true, icon: Icons.calendar_today_rounded),
                     const SizedBox(height: 20),
                     _teacherDropdown(),
                     const SizedBox(height: 32),
@@ -315,14 +317,14 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
                 IconButton(
                   onPressed: _deleteClass,
                   icon: Icon(Icons.delete_outline_rounded, color: errorRed),
-                  tooltip: 'Hapus Kelas',
+                  tooltip: AppStrings.tr('Hapus Kelas'),
                 ),
                 const SizedBox(width: 8),
               ],
               OutlinedButton.icon(
                 onPressed: () => widget.onBack != null ? widget.onBack!() : Navigator.pop(context),
                 icon: const Icon(Icons.arrow_back, size: 16),
-                label: const Text('Batal'),
+                label: Text(AppStrings.tr('Batal')),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: textDark,
                   side: BorderSide(color: borderColor),
@@ -340,7 +342,7 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Wali Kelas', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textDark)),
+        Text(AppStrings.tr('Wali Kelas'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textDark)),
         const SizedBox(height: 8),
         DropdownButtonFormField<Map<String, dynamic>>(
           initialValue: _selectedTeacher,
@@ -355,9 +357,9 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           ),
           items: [
-            const DropdownMenuItem<Map<String, dynamic>>(
+            DropdownMenuItem<Map<String, dynamic>>(
               value: null,
-              child: Text('Belum ada wali kelas', style: TextStyle(fontSize: 14)),
+              child: Text(AppStrings.tr('Belum ada wali kelas'), style: const TextStyle(fontSize: 14)),
             ),
             ..._teachers.map((t) => DropdownMenuItem(
               value: t,

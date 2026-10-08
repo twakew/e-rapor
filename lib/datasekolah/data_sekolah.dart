@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/realtime_service.dart';
@@ -17,7 +19,7 @@ class DataSekolahPage extends StatefulWidget {
   State<DataSekolahPage> createState() => _DataSekolahPageState();
 }
 
-class _DataSekolahPageState extends State<DataSekolahPage> {
+class _DataSekolahPageState extends State<DataSekolahPage> with LocaleAwareState {
   final apiService = ApiService();
   Timer? _refreshTimer;
   Map<String, dynamic>? _schoolData;
@@ -129,7 +131,7 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
               backgroundColor: primaryTeal,
               elevation: 4,
               icon: const Icon(Icons.edit_document, color: Colors.white),
-              label: const Text('Edit Profil', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              label: Text(AppStrings.tr('Edit Profil'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
             )
           : null,
     );
@@ -254,7 +256,7 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
           IconButton(
             onPressed: _fetchData,
             icon: Icon(Icons.refresh_rounded, color: primaryTeal, size: 20),
-            tooltip: 'Refresh Data',
+            tooltip: AppStrings.tr('Refresh Data'),
           ),
         ],
       ),
@@ -356,7 +358,7 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
           children: [
             Icon(Icons.school_outlined, size: 80, color: textDim.withValues(alpha: 0.2)),
             const SizedBox(height: 16),
-            Text('Data sekolah belum diatur', style: TextStyle(color: textDim, fontWeight: FontWeight.w500)),
+            Text(AppStrings.tr('Data sekolah belum diatur'), style: TextStyle(color: textDim, fontWeight: FontWeight.w500)),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: _fetchData,
@@ -378,7 +380,7 @@ class _DataSekolahPageState extends State<DataSekolahPage> {
                     if (res == true) _fetchData();
                   }
                 },
-                child: const Text('Atur Profil Sekarang'),
+                child: Text(AppStrings.tr('Atur Profil Sekarang')),
               ),
             ],
           ],

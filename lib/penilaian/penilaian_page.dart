@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/realtime_service.dart';
@@ -23,7 +25,7 @@ class PenilaianPage extends StatefulWidget {
   State<PenilaianPage> createState() => _PenilaianPageState();
 }
 
-class _PenilaianPageState extends State<PenilaianPage> {
+class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
   final apiService = ApiService();
   bool _isLoading = true;
   List<dynamic> _students = [];
@@ -184,7 +186,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
       child: Row(
         children: [
           Text(
-            'Penilaian Rapor',
+            AppStrings.tr('Penilaian Rapor'),
             style: TextStyle(
               fontSize: _isMobile ? 20 : 26,
               fontWeight: FontWeight.bold,
@@ -500,7 +502,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
                   // --- AVATAR & NAME (Primary Info) ---
                   Expanded(
                     child: PopupMenuButton<int>(
-                      tooltip: 'Pilih Semester',
+                      tooltip: AppStrings.tr('Pilih Semester'),
                       offset: const Offset(0, 45),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       onSelected: (semester) => _handleSemesterSelection(student, semester),
@@ -640,7 +642,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
   Widget _actionIcon({required IconData icon, required Color color, required VoidCallback onTap, bool isMenu = false, dynamic student, bool s1 = false, bool s2 = false}) {
     if (isMenu) {
       return PopupMenuButton<int>(
-        tooltip: 'Pilih Semester',
+        tooltip: AppStrings.tr('Pilih Semester'),
         offset: const Offset(0, 40),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         onSelected: (semester) => _handleSemesterSelection(student, semester),
@@ -702,8 +704,8 @@ class _PenilaianPageState extends State<PenilaianPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.delete_sweep_rounded, color: Colors.red),
-              title: const Text('Hapus Seluruh Rapor Siswa', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-              subtitle: const Text('Menghapus semua penilaian (Smtr 1 & 2)'),
+              title: Text(AppStrings.tr('Hapus Seluruh Rapor Siswa'), style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+              subtitle: Text(AppStrings.tr('Menghapus semua penilaian (Smtr 1 & 2)')),
               onTap: () {
                 Navigator.pop(context);
                 _confirmDelete(student, null);
@@ -711,7 +713,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline_rounded, color: Colors.orange),
-              title: const Text('Hapus Semester 1'),
+              title: Text(AppStrings.tr('Hapus Semester 1')),
               onTap: () {
                 Navigator.pop(context);
                 _confirmDelete(student, 1);
@@ -719,7 +721,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline_rounded, color: Colors.blue),
-              title: const Text('Hapus Semester 2'),
+              title: Text(AppStrings.tr('Hapus Semester 2')),
               onTap: () {
                 Navigator.pop(context);
                 _confirmDelete(student, 2);
@@ -743,8 +745,8 @@ class _PenilaianPageState extends State<PenilaianPage> {
         title: Text(title),
         content: Text('Apakah Anda yakin ingin menghapus data penilaian $name?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus', style: TextStyle(color: Colors.red))),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppStrings.tr('Batal'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(AppStrings.tr('Hapus'), style: TextStyle(color: Colors.red))),
         ],
       ),
     );
@@ -757,7 +759,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
         await apiService.deleteBulk('assessments', where);
         
         await _fetchData();
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Data berhasil dihapus')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.tr('Data berhasil dihapus'))));
       } catch (e) {
         if (mounted) {
           setState(() => _isLoading = false);
@@ -842,7 +844,7 @@ class _PenilaianPageState extends State<PenilaianPage> {
         children: [
           Icon(Icons.search_off_rounded, size: 64, color: textMuted),
           const SizedBox(height: 16),
-          Text('Siswa tidak ditemukan', style: TextStyle(color: textMuted, fontWeight: FontWeight.bold)),
+          Text(AppStrings.tr('Siswa tidak ditemukan'), style: TextStyle(color: textMuted, fontWeight: FontWeight.bold)),
         ],
       ),
     );

@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
@@ -17,7 +19,7 @@ class DokumentasiPage extends StatefulWidget {
   State<DokumentasiPage> createState() => _DokumentasiPageState();
 }
 
-class _DokumentasiPageState extends State<DokumentasiPage> {
+class _DokumentasiPageState extends State<DokumentasiPage> with LocaleAwareState {
   final apiService = ApiService();
   Timer? _refreshTimer;
   bool _isLoading = true;
@@ -139,7 +141,7 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
             backgroundColor: primaryBlue,
             elevation: 4,
             icon: const Icon(Icons.add_a_photo_rounded, color: Colors.white),
-            label: const Text('Tambah Dokumentasi', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            label: Text(AppStrings.tr('Tambah Dokumentasi'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           )
         : null,
     );
@@ -150,7 +152,7 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
       padding: EdgeInsets.fromLTRB(_isMobile ? 16 : 40, _isMobile ? 12 : 48, _isMobile ? 16 : 40, _isMobile ? 16 : 24),
       color: Colors.transparent,
       alignment: Alignment.centerLeft,
-      child: Text('Dokumentasi Kegiatan', 
+      child: Text(AppStrings.tr('Dokumentasi Kegiatan'), 
         style: TextStyle(fontSize: _isMobile ? 20 : 26, fontWeight: FontWeight.bold, color: darkNavy)
       ),
     );
@@ -180,7 +182,7 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
                         _filterData();
                       },
                       decoration: InputDecoration(
-                        hintText: 'Cari judul...',
+                        hintText: AppStrings.tr('Cari judul...'),
                         hintStyle: TextStyle(fontSize: 12, color: textMuted),
                         border: InputBorder.none,
                         isDense: true,
@@ -232,7 +234,7 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
                       _filterData();
                     },
                     decoration: InputDecoration(
-                      hintText: 'Cari judul atau deskripsi kegiatan...',
+                      hintText: AppStrings.tr('Cari judul atau deskripsi kegiatan...'),
                       hintStyle: TextStyle(fontSize: 14, color: textMuted),
                       border: InputBorder.none,
                       isDense: true,
@@ -269,7 +271,7 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
             const SizedBox(height: 100),
             Icon(Icons.collections_outlined, size: 80, color: textMuted.withValues(alpha: 0.3)),
             const SizedBox(height: 16),
-            Text('Dokumentasi tidak ditemukan', style: TextStyle(color: textSecondary, fontSize: 16, fontWeight: FontWeight.w500)),
+            Text(AppStrings.tr('Dokumentasi tidak ditemukan'), style: TextStyle(color: textSecondary, fontSize: 16, fontWeight: FontWeight.w500)),
           ],
         ),
       );
@@ -475,12 +477,12 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Hapus Dokumentasi?', style: TextStyle(fontWeight: FontWeight.bold, color: darkNavy)),
-        content: const Text('Data ini akan dihapus permanen dari sistem.'),
+        title: Text(AppStrings.tr('Hapus Dokumentasi?'), style: TextStyle(fontWeight: FontWeight.bold, color: darkNavy)),
+        content: Text(AppStrings.tr('Data ini akan dihapus permanen dari sistem.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text('Batal', style: TextStyle(color: textSecondary)),
+            child: Text(AppStrings.tr('Batal'), style: TextStyle(color: textSecondary)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
@@ -490,7 +492,7 @@ class _DokumentasiPageState extends State<DokumentasiPage> {
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
-            child: const Text('Hapus'),
+            child: Text(AppStrings.tr('Hapus')),
           ),
         ],
       ),

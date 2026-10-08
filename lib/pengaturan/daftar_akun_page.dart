@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
@@ -14,7 +16,7 @@ class DaftarAkunPage extends StatefulWidget {
   State<DaftarAkunPage> createState() => _DaftarAkunPageState();
 }
 
-class _DaftarAkunPageState extends State<DaftarAkunPage> {
+class _DaftarAkunPageState extends State<DaftarAkunPage> with LocaleAwareState {
   final apiService = ApiService();
   List<Map<String, dynamic>> _users = [];
   List<Map<String, dynamic>> _filteredUsers = [];
@@ -173,18 +175,18 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.warning_amber_rounded, color: Colors.red),
             SizedBox(width: 10),
-            Text('Hapus Akun'),
+            Text(AppStrings.tr('Hapus Akun')),
           ],
         ),
         content: Text('Apakah Anda yakin ingin menghapus akun ${userData['full_name']}?\n\nSemua data login dan profil akan dihapus permanen.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Batal', style: TextStyle(color: AppColors.textMuted)),
+            child: Text(AppStrings.tr('Batal'), style: TextStyle(color: AppColors.textMuted)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -197,7 +199,7 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> {
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
-            child: Text('Ya, Hapus'),
+            child: Text(AppStrings.tr('Ya, Hapus')),
           ),
         ],
       ),
@@ -225,7 +227,7 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> {
                   ),
                 const SizedBox(width: 8),
                 Text(
-                  'Daftar Akun',
+                  AppStrings.tr('Daftar Akun'),
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
@@ -349,7 +351,7 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> {
         onChanged: _filterUsers,
         style: const TextStyle(fontSize: 14),
         decoration: InputDecoration(
-          hintText: 'Cari nama atau email...',
+          hintText: AppStrings.tr('Cari nama atau email...'),
           hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14),
           prefixIcon: Icon(Icons.search_rounded, color: AppColors.textMuted, size: 20),
           filled: true,
@@ -380,7 +382,7 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> {
           Icon(Icons.person_search_rounded, size: 80, color: AppColors.textMuted),
           const SizedBox(height: 16),
           Text(
-            'Akun tidak ditemukan',
+            AppStrings.tr('Akun tidak ditemukan'),
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textMuted),
           ),
         ],

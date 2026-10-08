@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:flutter/services.dart';
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
@@ -27,7 +29,7 @@ class DetailRaporPage extends StatefulWidget {
   State<DetailRaporPage> createState() => _DetailRaporPageState();
 }
 
-class _DetailRaporPageState extends State<DetailRaporPage> {
+class _DetailRaporPageState extends State<DetailRaporPage> with LocaleAwareState {
   bool _isPrinting = false;
   DateTime? _reportDate;
   final apiService = ApiService();
@@ -158,11 +160,11 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus Rapor'),
+        title: Text(AppStrings.tr('Hapus Rapor')),
         content: Text('Hapus seluruh penilaian ${widget.student['name']} Semester ${widget.semester}?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus', style: TextStyle(color: Colors.red))),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppStrings.tr('Batal'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(AppStrings.tr('Hapus'), style: TextStyle(color: Colors.red))),
         ],
       ),
     );
@@ -284,7 +286,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
     return Scaffold(
       backgroundColor: bgLight,
       appBar: AppBar(
-        title: Text('Detail Rapor', style: TextStyle(fontWeight: FontWeight.bold, color: darkNavy, fontSize: 18)),
+        title: Text(AppStrings.tr('Detail Rapor'), style: TextStyle(fontWeight: FontWeight.bold, color: darkNavy, fontSize: 18)),
         backgroundColor: AppColors.cardWhite,
         elevation: 0,
         leading: IconButton(
@@ -317,10 +319,10 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
                 }
               },
               itemBuilder: (context) => [
-                const PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit_outlined, size: 18), SizedBox(width: 12), Text('Edit Data Nilai')])),
-                const PopupMenuItem(value: 'date', child: Row(children: [Icon(Icons.calendar_month_outlined, size: 18), SizedBox(width: 12), Text('Edit Tanggal Rapor')])),
-                const PopupMenuItem(value: 'publish', child: Row(children: [Icon(Icons.send_rounded, size: 18), SizedBox(width: 12), Text('Bagikan ke Siswa')])),
-                const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red), SizedBox(width: 12), Text('Hapus Rapor', style: TextStyle(color: Colors.red))])),
+                PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit_outlined, size: 18), SizedBox(width: 12), Text(AppStrings.tr('Edit Data Nilai'))])),
+                PopupMenuItem(value: 'date', child: Row(children: [Icon(Icons.calendar_month_outlined, size: 18), SizedBox(width: 12), Text(AppStrings.tr('Edit Tanggal Rapor'))])),
+                PopupMenuItem(value: 'publish', child: Row(children: [Icon(Icons.send_rounded, size: 18), SizedBox(width: 12), Text(AppStrings.tr('Bagikan ke Siswa'))])),
+                PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red), SizedBox(width: 12), Text(AppStrings.tr('Hapus Rapor'), style: TextStyle(color: Colors.red))])),
               ],
             ),
           if (_isPrinting)
@@ -332,7 +334,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> {
             IconButton(
               icon: Icon(Icons.print_rounded, color: primaryInk),
               onPressed: _generateAndPrintPDF,
-              tooltip: 'Cetak PDF',
+              tooltip: AppStrings.tr('Cetak PDF'),
             ),
         ],
       ),

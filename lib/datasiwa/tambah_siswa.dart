@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
@@ -15,7 +17,7 @@ class TambahSiswaPage extends StatefulWidget {
   State<TambahSiswaPage> createState() => _TambahSiswaPageState();
 }
 
-class _TambahSiswaPageState extends State<TambahSiswaPage> {
+class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState {
   final _formKey = GlobalKey<FormState>();
   int _activeStep = 0;
 
@@ -210,7 +212,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
         try {
           PushNotificationService.sendNotification(
             userId: null,
-            title: 'DATA SISWA BARU 🎓',
+            title: AppStrings.tr('DATA SISWA BARU 🎓'),
             message: 'Data Siswa-Siswi Telah Ditambahkan ${_selectedClass ?? "-"} ${_batchController.text.trim()} 1 Siswa',
             data: {'include_staff': true},
           );
@@ -415,7 +417,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
           icon: Icons.info_outline,
           title: 'Informasi Dasar',
           children: [
-            _field('Nama Lengkap', _nameController, 'Masukkan nama lengkap', required: true, prefixIcon: Icons.person_outline),
+            _field(AppStrings.tr('Nama Lengkap'), _nameController, 'Masukkan nama lengkap', required: true, prefixIcon: Icons.person_outline),
             const SizedBox(height: 24),
             _field('NIS', _nisController, 'Masukkan NIS', required: true, prefixIcon: Icons.badge_outlined),
             const SizedBox(height: 24),
@@ -445,15 +447,15 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                 ],
               ),
             const SizedBox(height: 24),
-            _field('Anak Ke-', _childNumberController, 'Contoh: 1', prefixIcon: Icons.tag, keyboardType: TextInputType.number),
+            _field(AppStrings.tr('Anak Ke-'), _childNumberController, 'Contoh: 1', prefixIcon: Icons.tag, keyboardType: TextInputType.number),
           ],
         ),
         const SizedBox(height: 24),
         _formSection(
           icon: Icons.home_outlined,
-          title: 'Alamat',
+          title: AppStrings.tr('Alamat'),
           children: [
-            _field('Jalan / Nama Tempat', _addressController, 'Masukkan nama jalan atau tempat', required: true, prefixIcon: Icons.home_outlined),
+            _field(AppStrings.tr('Jalan / Nama Tempat'), _addressController, 'Masukkan nama jalan atau tempat', required: true, prefixIcon: Icons.home_outlined),
             const SizedBox(height: 24),
             Row(
               children: [
@@ -496,19 +498,19 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
               ),
             const SizedBox(height: 24),
             if (isMobile) ...[
-              _field('Angkatan', _batchController, 'Contoh: 2024', prefixIcon: Icons.calendar_today_outlined),
+              _field(AppStrings.tr('Angkatan'), _batchController, 'Contoh: 2024', prefixIcon: Icons.calendar_today_outlined),
               const SizedBox(height: 24),
               _field('Kurikulum', _curriculumController, 'Contoh: Merdeka', prefixIcon: Icons.subject_outlined),
             ] else 
               Row(
                 children: [
-                  Expanded(child: _field('Angkatan', _batchController, 'Contoh: 2024', prefixIcon: Icons.calendar_today_outlined)),
+                  Expanded(child: _field(AppStrings.tr('Angkatan'), _batchController, 'Contoh: 2024', prefixIcon: Icons.calendar_today_outlined)),
                   const SizedBox(width: 24),
                   Expanded(child: _field('Kurikulum', _curriculumController, 'Contoh: Merdeka', prefixIcon: Icons.subject_outlined)),
                 ],
               ),
             const SizedBox(height: 24),
-            _field('Asal Sekolah', _schoolOfOriginController, 'Nama sekolah sebelumnya (jika pindahan)', prefixIcon: Icons.apartment_outlined),
+            _field(AppStrings.tr('Asal Sekolah'), _schoolOfOriginController, 'Nama sekolah sebelumnya (jika pindahan)', prefixIcon: Icons.apartment_outlined),
             const SizedBox(height: 24),
             _dropdownField('Status', _selectedStatus, ['Aktif', 'Lulus', 'Keluar'], (v) => setState(() => _selectedStatus = v!), required: true, prefixIcon: Icons.info_outline),
           ],
@@ -524,19 +526,19 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
       children: [
         _formSection(
           icon: Icons.group_outlined,
-          title: 'Orang Tua',
+          title: AppStrings.tr('Orang Tua'),
           children: [
-            _field('Nama Ayah', _fatherNameController, 'Masukkan nama ayah', required: true, prefixIcon: Icons.person_outline),
+            _field(AppStrings.tr('Nama Ayah'), _fatherNameController, 'Masukkan nama ayah', required: true, prefixIcon: Icons.person_outline),
             const SizedBox(height: 24),
-            _field('Pekerjaan Ayah', _fatherJobController, 'Masukkan pekerjaan ayah', prefixIcon: Icons.subject_outlined),
+            _field(AppStrings.tr('Pekerjaan Ayah'), _fatherJobController, 'Masukkan pekerjaan ayah', prefixIcon: Icons.subject_outlined),
             const SizedBox(height: 24),
-            _field('Nama Ibu', _motherNameController, 'Masukkan nama ibu', required: true, prefixIcon: Icons.person_outline),
+            _field(AppStrings.tr('Nama Ibu'), _motherNameController, 'Masukkan nama ibu', required: true, prefixIcon: Icons.person_outline),
             const SizedBox(height: 24),
-            _field('Pekerjaan Ibu', _motherJobController, 'Masukkan pekerjaan ibu', prefixIcon: Icons.subject_outlined),
+            _field(AppStrings.tr('Pekerjaan Ibu'), _motherJobController, 'Masukkan pekerjaan ibu', prefixIcon: Icons.subject_outlined),
             const SizedBox(height: 24),
-            _field('No. HP Orang Tua', _fatherPhoneController, 'Masukkan nomor HP', prefixIcon: Icons.smartphone_outlined, keyboardType: TextInputType.phone),
+            _field(AppStrings.tr('No. HP Orang Tua'), _fatherPhoneController, 'Masukkan nomor HP', prefixIcon: Icons.smartphone_outlined, keyboardType: TextInputType.phone),
             const SizedBox(height: 24),
-            _field('Alamat Orang Tua', _fatherAddressController, 'Masukkan alamat orang tua', prefixIcon: Icons.home_work_outlined, maxLines: 2),
+            _field(AppStrings.tr('Alamat Orang Tua'), _fatherAddressController, 'Masukkan alamat orang tua', prefixIcon: Icons.home_work_outlined, maxLines: 2),
             const SizedBox(height: 24),
             _field('Kecamatan', _parentDistrictController, 'Masukkan kecamatan', prefixIcon: Icons.map_outlined),
             const SizedBox(height: 24),
@@ -556,7 +558,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
       children: [
         _formSection(
           icon: Icons.check_circle_outline,
-          title: 'Konfirmasi Data',
+          title: AppStrings.tr('Konfirmasi Data'),
           children: [
             _confirmDataHeader('Informasi Pribadi'),
             _confirmDataRow('Nama Lengkap', _nameController.text),
@@ -589,7 +591,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
             _confirmDataRow('Provinsi', _parentProvinceController.text),
             
             const Divider(height: 32),
-            const Text('Pastikan data yang dimasukkan sudah benar sebelum menekan tombol simpan.', style: TextStyle(fontStyle: FontStyle.italic, color: Colors.orange, fontSize: 13)),
+            Text(AppStrings.tr('Pastikan data yang dimasukkan sudah benar sebelum menekan tombol simpan.'), style: TextStyle(fontStyle: FontStyle.italic, color: Colors.orange, fontSize: 13)),
           ],
         ),
       ],

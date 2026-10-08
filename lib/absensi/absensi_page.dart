@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
 import '../config/app_strings.dart';
 import 'dart:async';
 import '../services/api_service.dart';
@@ -22,7 +23,7 @@ class AbsensiPage extends StatefulWidget {
   State<AbsensiPage> createState() => _AbsensiPageState();
 }
 
-class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStateMixin {
+class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, SingleTickerProviderStateMixin {
   late TabController _tabController;
   final apiService = ApiService();
   Timer? _refreshTimer;
@@ -578,7 +579,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                   pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
-                      pw.Text('LAPORAN REKAPITULASI ABSENSI SISWA', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900)),
+                      pw.Text(AppStrings.tr('LAPORAN REKAPITULASI ABSENSI SISWA'), style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900)),
                       pw.SizedBox(height: 4),
                       pw.Row(children: [
                         pw.Text('$titleSuffix  |  ', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
@@ -701,7 +702,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                       pw.Column(
                         children: [
                           pw.Text('Mengetahui,', style: const pw.TextStyle(fontSize: 9)),
-                          pw.Text('Kepala Sekolah', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10)),
+                          pw.Text(AppStrings.tr('Kepala Sekolah'), style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10)),
                           pw.SizedBox(height: 40),
                           pw.Text(headmasterName, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10)),
                           pw.Container(width: 140, decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: 0.8)))),
@@ -712,7 +713,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                       pw.Column(
                         children: [
                           pw.Text(_formatDate(now.toString()), style: const pw.TextStyle(fontSize: 9)),
-                          pw.Text('Wali Kelas', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10)),
+                          pw.Text(AppStrings.tr('Wali Kelas'), style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10)),
                           pw.SizedBox(height: 40),
                           pw.Text(teacherName, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10)),
                           pw.Container(width: 140, decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: 0.8)))),
@@ -938,7 +939,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
         title: Padding(
           padding: const EdgeInsets.only(left: 4),
           child: Text(
-            'Absensi Siswa', 
+            AppStrings.tr('Absensi Siswa'), 
             style: TextStyle(color: textDark, fontWeight: FontWeight.w900, fontSize: 24, letterSpacing: -1.0)
           ),
         ),
@@ -1322,7 +1323,7 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
                       dataRowMaxHeight: 50,
                       headingRowColor: WidgetStateProperty.all(Colors.transparent),
                       columns: [
-                        DataColumn(label: SizedBox(width: 120, child: Text('Nama Siswa', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.textDark)))),
+                        DataColumn(label: SizedBox(width: 120, child: Text(AppStrings.tr('Nama Siswa'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.textDark)))),
                         ...List.generate(daysInMonth, (index) {
                           final day = index + 1;
                           final date = DateTime(_monitoringYear, _monitoringMonth, day);

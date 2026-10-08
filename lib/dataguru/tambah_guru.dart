@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
@@ -14,7 +16,7 @@ class TambahGuruPage extends StatefulWidget {
   State<TambahGuruPage> createState() => _TambahGuruPageState();
 }
 
-class _TambahGuruPageState extends State<TambahGuruPage> {
+class _TambahGuruPageState extends State<TambahGuruPage> with LocaleAwareState {
   final _formKey = GlobalKey<FormState>();
   int _activeStep = 0;
   bool _isLoading = false;
@@ -235,14 +237,14 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus Data Guru'),
+        title: Text(AppStrings.tr('Hapus Data Guru')),
         content: Text('Apakah Anda yakin ingin menghapus data guru ${_nameCtrl.text}? Tindakan ini tidak dapat dibatalkan.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppStrings.tr('Batal'))),
           TextButton(
             onPressed: () => Navigator.pop(context, true), 
             style: TextButton.styleFrom(foregroundColor: errorRed),
-            child: const Text('Hapus'),
+            child: Text(AppStrings.tr('Hapus')),
           ),
         ],
       ),
@@ -310,7 +312,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
         try {
           PushNotificationService.sendNotification(
             userId: null,
-            title: 'DATA GURU BARU 👨‍🏫',
+            title: AppStrings.tr('DATA GURU BARU 👨‍🏫'),
             message: 'Tenaga Pendidik Baru Telah Ditambahkan: ${_nameCtrl.text} sebagai ${_selectedRole ?? "-"}',
             data: {'include_staff': true},
           );
@@ -532,12 +534,12 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
           icon: Icons.person_outline_rounded,
           title: 'Informasi Pribadi',
           children: [
-            _field('NIP / NUPTK', _nipCtrl, 'Masukkan NIP', required: true, prefixIcon: Icons.tag_rounded),
+            _field(AppStrings.tr('NIP / NUPTK'), _nipCtrl, 'Masukkan NIP', required: true, prefixIcon: Icons.tag_rounded),
             const SizedBox(height: 20),
-            _field('Nama Lengkap', _nameCtrl, 'Nama Sesuai Ijazah', required: true, prefixIcon: Icons.person_outline),
+            _field(AppStrings.tr('Nama Lengkap'), _nameCtrl, 'Nama Sesuai Ijazah', required: true, prefixIcon: Icons.person_outline),
             const SizedBox(height: 20),
             if (isMobile) ...[
-              _dropdownField('Jenis Kelamin', _selectedGender, ['Laki-laki', 'Perempuan'], (v) => setState(() => _selectedGender = v), required: true, prefixIcon: Icons.help_outline_rounded, hint: 'Pilih'),
+              _dropdownField('Jenis Kelamin', _selectedGender, ['Laki-laki', 'Perempuan'], (v) => setState(() => _selectedGender = v), required: true, prefixIcon: Icons.help_outline_rounded, hint: AppStrings.tr('Pilih')),
               const SizedBox(height: 20),
               _field('Tempat Lahir', _birthPlaceCtrl, 'Kota', required: true, prefixIcon: Icons.apartment_rounded),
             ] else 
@@ -545,7 +547,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: _dropdownField('Jenis Kelamin', _selectedGender, ['Laki-laki', 'Perempuan'], (v) => setState(() => _selectedGender = v), required: true, prefixIcon: Icons.help_outline_rounded, hint: 'Pilih'),
+                    child: _dropdownField('Jenis Kelamin', _selectedGender, ['Laki-laki', 'Perempuan'], (v) => setState(() => _selectedGender = v), required: true, prefixIcon: Icons.help_outline_rounded, hint: AppStrings.tr('Pilih')),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
@@ -554,13 +556,13 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
                 ],
               ),
             const SizedBox(height: 20),
-            _dateField('Tanggal Lahir', _birthDateCtrl, required: true, prefixIcon: Icons.calendar_today_outlined, hint: 'Pilih Tanggal'),
+            _dateField('Tanggal Lahir', _birthDateCtrl, required: true, prefixIcon: Icons.calendar_today_outlined, hint: AppStrings.tr('Pilih Tanggal')),
             const SizedBox(height: 20),
-            _dropdownField('Agama', _selectedReligion, ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Budha', 'Lainnya'], (v) => setState(() => _selectedReligion = v), required: true, prefixIcon: Icons.help_outline_rounded, hint: 'Pilih'),
+            _dropdownField('Agama', _selectedReligion, ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Budha', 'Lainnya'], (v) => setState(() => _selectedReligion = v), required: true, prefixIcon: Icons.help_outline_rounded, hint: AppStrings.tr('Pilih')),
             const SizedBox(height: 20),
-            _dropdownField('Pendidikan Terakhir', _selectedEducation, ['SMA', 'D3', 'S1', 'S2', 'S3'], (v) => setState(() => _selectedEducation = v), required: true, prefixIcon: Icons.school_rounded, hint: 'Pilih'),
+            _dropdownField('Pendidikan Terakhir', _selectedEducation, ['SMA', 'D3', 'S1', 'S2', 'S3'], (v) => setState(() => _selectedEducation = v), required: true, prefixIcon: Icons.school_rounded, hint: AppStrings.tr('Pilih')),
             const SizedBox(height: 20),
-            _field('Jurusan', _majorCtrl, 'Contoh: Pend. Guru PAUD', required: true, prefixIcon: Icons.book_rounded),
+            _field(AppStrings.tr('Jurusan'), _majorCtrl, 'Contoh: Pend. Guru PAUD', required: true, prefixIcon: Icons.book_rounded),
             const SizedBox(height: 20),
             _field('Universitas / Instansi', _univCtrl, 'Nama Kampus', required: true, prefixIcon: Icons.account_balance_rounded),
           ],
@@ -580,28 +582,28 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
           icon: Icons.work_outline_rounded,
           title: 'Kepegawaian',
           children: [
-            _dropdownField('Jabatan', _selectedRole, ['Kepala Sekolah', 'Guru Kelas', 'Guru Mapel', 'Staff TU'], (v) => setState(() => _selectedRole = v), required: true, prefixIcon: Icons.help_outline_rounded, hint: 'Pilih'),
+            _dropdownField('Jabatan', _selectedRole, ['Kepala Sekolah', 'Guru Kelas', 'Guru Mapel', 'Staff TU'], (v) => setState(() => _selectedRole = v), required: true, prefixIcon: Icons.help_outline_rounded, hint: AppStrings.tr('Pilih')),
             const SizedBox(height: 20),
-            _field('Mata Pelajaran', _subjectCtrl, 'Mapel yang diampu', prefixIcon: Icons.book_rounded),
+            _field(AppStrings.tr('Mata Pelajaran'), _subjectCtrl, 'Mapel yang diampu', prefixIcon: Icons.book_rounded),
             const SizedBox(height: 20),
             _field('NIK / KTP', _nikCtrl, '16 Digit NIK', required: true, prefixIcon: Icons.assignment_ind_outlined),
             const SizedBox(height: 20),
-            _dateField('Tanggal Mulai Mengajar', _startDateCtrl, prefixIcon: Icons.calendar_today_outlined, hint: 'Pilih Tanggal'),
+            _dateField('Tanggal Mulai Mengajar', _startDateCtrl, prefixIcon: Icons.calendar_today_outlined, hint: AppStrings.tr('Pilih Tanggal')),
             const SizedBox(height: 20),
             if (isMobile) ...[
-              _dropdownField('Status Utama', _selectedEmploymentStatus, ['PNS', 'HONORER', 'KONTRAK'], (v) => setState(() => _selectedEmploymentStatus = v!), required: true, prefixIcon: Icons.badge_outlined, hint: 'Pilih'),
+              _dropdownField('Status Utama', _selectedEmploymentStatus, ['PNS', 'HONORER', 'KONTRAK'], (v) => setState(() => _selectedEmploymentStatus = v!), required: true, prefixIcon: Icons.badge_outlined, hint: AppStrings.tr('Pilih')),
               const SizedBox(height: 20),
-              _field('Golongan', _rankCtrl, 'Khusus PNS', prefixIcon: Icons.layers_outlined),
+              _field(AppStrings.tr('Golongan'), _rankCtrl, 'Khusus PNS', prefixIcon: Icons.layers_outlined),
             ] else 
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: _dropdownField('Status Utama', _selectedEmploymentStatus, ['PNS', 'HONORER', 'KONTRAK'], (v) => setState(() => _selectedEmploymentStatus = v!), required: true, prefixIcon: Icons.badge_outlined, hint: 'Pilih'),
+                    child: _dropdownField('Status Utama', _selectedEmploymentStatus, ['PNS', 'HONORER', 'KONTRAK'], (v) => setState(() => _selectedEmploymentStatus = v!), required: true, prefixIcon: Icons.badge_outlined, hint: AppStrings.tr('Pilih')),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
-                    child: _field('Golongan', _rankCtrl, 'Khusus PNS', prefixIcon: Icons.layers_outlined),
+                    child: _field(AppStrings.tr('Golongan'), _rankCtrl, 'Khusus PNS', prefixIcon: Icons.layers_outlined),
                   ),
                 ],
               ),
@@ -612,7 +614,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
               children: [
                 Icon(Icons.school_rounded, color: primaryTeal, size: 20),
                 const SizedBox(width: 12),
-                Text('Status Wali Kelas', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textDark)),
+                Text(AppStrings.tr('Status Wali Kelas'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textDark)),
               ],
             ),
             const SizedBox(height: 16),
@@ -620,17 +622,17 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
               _dropdownField('Wali Kelas', _selectedWaliKelas, _classList, (v) {
                 _selectedWaliKelas = v!;
                 _updateAvailableOptions();
-              }, prefixIcon: Icons.meeting_room_rounded, hint: 'Pilih Kelas'),
+              }, prefixIcon: Icons.meeting_room_rounded, hint: AppStrings.tr('Pilih Kelas')),
               const SizedBox(height: 20),
               _dropdownField('Nama Kelas Wali', _selectedRombelWali, _rombelList, (v) {
                 _selectedRombelWali = v!;
                 _updateAvailableOptions();
-              }, prefixIcon: Icons.groups_3_rounded, hint: 'Pilih Nama Kelas'),
+              }, prefixIcon: Icons.groups_3_rounded, hint: AppStrings.tr('Pilih Nama Kelas')),
               const SizedBox(height: 20),
               _dropdownField('Angkatan Wali', _selectedAngkatanWali, _batchList, (v) {
                 _selectedAngkatanWali = v!;
                 _updateAvailableOptions();
-              }, prefixIcon: Icons.calendar_today_rounded, hint: 'Pilih Angkatan'),
+              }, prefixIcon: Icons.calendar_today_rounded, hint: AppStrings.tr('Pilih Angkatan')),
             ] else 
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -639,21 +641,21 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
                     child: _dropdownField('Wali Kelas', _selectedWaliKelas, _classList, (v) {
                       _selectedWaliKelas = v!;
                       _updateAvailableOptions();
-                    }, prefixIcon: Icons.meeting_room_rounded, hint: 'Pilih Kelas'),
+                    }, prefixIcon: Icons.meeting_room_rounded, hint: AppStrings.tr('Pilih Kelas')),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
                     child: _dropdownField('Nama Kelas Wali', _selectedRombelWali, _rombelList, (v) {
                       _selectedRombelWali = v!;
                       _updateAvailableOptions();
-                    }, prefixIcon: Icons.groups_3_rounded, hint: 'Pilih Nama Kelas'),
+                    }, prefixIcon: Icons.groups_3_rounded, hint: AppStrings.tr('Pilih Nama Kelas')),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
                     child: _dropdownField('Angkatan Wali', _selectedAngkatanWali, _batchList, (v) {
                       _selectedAngkatanWali = v!;
                       _updateAvailableOptions();
-                    }, prefixIcon: Icons.calendar_today_rounded, hint: 'Pilih Angkatan'),
+                    }, prefixIcon: Icons.calendar_today_rounded, hint: AppStrings.tr('Pilih Angkatan')),
                   ),
                 ],
               ),
@@ -667,7 +669,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
             _field('NPWP', _npwpCtrl, 'Nomor NPWP', prefixIcon: Icons.description_outlined),
             const SizedBox(height: 20),
             if (isMobile) ...[
-              _dropdownField('Status Nikah', _selectedMaritalStatus, ['Belum Menikah', 'Menikah', 'Cerai Hidup', 'Cerai Mati'], (v) => setState(() => _selectedMaritalStatus = v), prefixIcon: Icons.help_outline_rounded, hint: 'Pilih'),
+              _dropdownField('Status Nikah', _selectedMaritalStatus, ['Belum Menikah', 'Menikah', 'Cerai Hidup', 'Cerai Mati'], (v) => setState(() => _selectedMaritalStatus = v), prefixIcon: Icons.help_outline_rounded, hint: AppStrings.tr('Pilih')),
               const SizedBox(height: 20),
               _field('Jml Tanggungan', _dependentsCtrl, 'Anak/Istri', prefixIcon: Icons.group_outlined, keyboardType: TextInputType.number),
             ] else 
@@ -675,7 +677,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: _dropdownField('Status Nikah', _selectedMaritalStatus, ['Belum Menikah', 'Menikah', 'Cerai Hidup', 'Cerai Mati'], (v) => setState(() => _selectedMaritalStatus = v), prefixIcon: Icons.help_outline_rounded, hint: 'Pilih'),
+                    child: _dropdownField('Status Nikah', _selectedMaritalStatus, ['Belum Menikah', 'Menikah', 'Cerai Hidup', 'Cerai Mati'], (v) => setState(() => _selectedMaritalStatus = v), prefixIcon: Icons.help_outline_rounded, hint: AppStrings.tr('Pilih')),
                   ),
                   const SizedBox(width: 20),
                   Expanded(
@@ -695,13 +697,13 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
       children: [
         _formSection(
           icon: Icons.contact_page_outlined,
-          title: 'Kontak & Alamat',
+          title: AppStrings.tr('Kontak & Alamat'),
           children: [
-            _field('No. HP / WhatsApp', _phoneCtrl, '0812...', required: true, prefixIcon: Icons.phone_outlined, keyboardType: TextInputType.phone),
+            _field(AppStrings.tr('No. HP / WhatsApp'), _phoneCtrl, '0812...', required: true, prefixIcon: Icons.phone_outlined, keyboardType: TextInputType.phone),
             const SizedBox(height: 24),
-            _field('Email Aktif', _emailCtrl, 'contoh@mail.com', prefixIcon: Icons.email_outlined, keyboardType: TextInputType.emailAddress),
+            _field(AppStrings.tr('Email Aktif'), _emailCtrl, 'contoh@mail.com', prefixIcon: Icons.email_outlined, keyboardType: TextInputType.emailAddress),
             const SizedBox(height: 24),
-            _field('Alamat Lengkap', _addressCtrl, 'Jalan, RT/RW, Desa', required: true, prefixIcon: Icons.home_outlined, maxLines: 2),
+            _field(AppStrings.tr('Alamat Lengkap'), _addressCtrl, 'Jalan, RT/RW, Desa', required: true, prefixIcon: Icons.home_outlined, maxLines: 2),
           ],
         ),
       ],
@@ -714,7 +716,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
       children: [
         _formSection(
           icon: Icons.check_circle_outline,
-          title: 'Konfirmasi Data',
+          title: AppStrings.tr('Konfirmasi Data'),
           children: [
             _confirmDataHeader('Informasi Pribadi'),
             _confirmDataRow('Nama Lengkap', _nameCtrl.text),
@@ -750,7 +752,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
             _confirmDataRow('Alamat', _addressCtrl.text),
             
             const Divider(height: 32),
-            const Text('Pastikan data yang dimasukkan sudah benar sebelum menekan tombol simpan.', style: TextStyle(fontStyle: FontStyle.italic, color: Colors.orange, fontSize: 13)),
+            Text(AppStrings.tr('Pastikan data yang dimasukkan sudah benar sebelum menekan tombol simpan.'), style: TextStyle(fontStyle: FontStyle.italic, color: Colors.orange, fontSize: 13)),
           ],
         ),
       ],

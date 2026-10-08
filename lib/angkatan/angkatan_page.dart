@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/realtime_service.dart';
@@ -17,7 +19,7 @@ class AngkatanPage extends StatefulWidget {
   State<AngkatanPage> createState() => _AngkatanPageState();
 }
 
-class _AngkatanPageState extends State<AngkatanPage> {
+class _AngkatanPageState extends State<AngkatanPage> with LocaleAwareState {
   final apiService = ApiService();
   bool _isLoading = true;
 
@@ -181,7 +183,7 @@ class _AngkatanPageState extends State<AngkatanPage> {
       padding: EdgeInsets.fromLTRB(_isMobile ? 16 : 40, _isMobile ? 12 : 48, _isMobile ? 16 : 40, _isMobile ? 16 : 24),
       color: Colors.transparent,
       alignment: Alignment.centerLeft,
-      child: Text('Data Angkatan', style: TextStyle(fontSize: _isMobile ? 20 : 26, fontWeight: FontWeight.bold, color: textDark)),
+      child: Text(AppStrings.tr('Data Angkatan'), style: TextStyle(fontSize: _isMobile ? 20 : 26, fontWeight: FontWeight.bold, color: textDark)),
     );
   }
 
@@ -207,7 +209,7 @@ class _AngkatanPageState extends State<AngkatanPage> {
                       _filterAngkatan();
                     },
                     decoration: InputDecoration(
-                      hintText: 'Cari angkatan...',
+                      hintText: AppStrings.tr('Cari angkatan...'),
                       hintStyle: TextStyle(fontSize: 14, color: textMuted),
                       border: InputBorder.none,
                       isDense: true,
@@ -246,7 +248,7 @@ class _AngkatanPageState extends State<AngkatanPage> {
                       _filterAngkatan();
                     },
                     decoration: InputDecoration(
-                      hintText: 'Cari tahun angkatan (contoh: 2025)',
+                      hintText: AppStrings.tr('Cari tahun angkatan (contoh: 2025)'),
                       hintStyle: TextStyle(fontSize: 14, color: textMuted),
                       border: InputBorder.none,
                       isDense: true,
@@ -300,7 +302,7 @@ class _AngkatanPageState extends State<AngkatanPage> {
             const SizedBox(height: 100),
             Icon(Icons.school_outlined, size: 80, color: textMuted.withValues(alpha: 0.3)),
             const SizedBox(height: 16),
-            Text('Data angkatan tidak ditemukan', style: TextStyle(color: textSecondary, fontSize: 16, fontWeight: FontWeight.w500)),
+            Text(AppStrings.tr('Data angkatan tidak ditemukan'), style: TextStyle(color: textSecondary, fontSize: 16, fontWeight: FontWeight.w500)),
           ],
         ),
       );
@@ -549,7 +551,7 @@ class _AngkatanDetailSheet extends StatefulWidget {
   State<_AngkatanDetailSheet> createState() => _AngkatanDetailSheetState();
 }
 
-class _AngkatanDetailSheetState extends State<_AngkatanDetailSheet> {
+class _AngkatanDetailSheetState extends State<_AngkatanDetailSheet> with LocaleAwareState {
   String _selectedFilter = 'Semua';
 
   @override
@@ -766,7 +768,7 @@ class _AngkatanDetailSheetState extends State<_AngkatanDetailSheet> {
         children: [
           Icon(Icons.person_off_outlined, size: 48, color: widget.textSecondary.withValues(alpha: 0.3)),
           const SizedBox(height: 12),
-          Text('Tidak ada siswa ditemukan', style: TextStyle(color: widget.textSecondary, fontWeight: FontWeight.w500)),
+          Text(AppStrings.tr('Tidak ada siswa ditemukan'), style: TextStyle(color: widget.textSecondary, fontWeight: FontWeight.w500)),
         ],
       ),
     );

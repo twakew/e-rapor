@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'config/app_strings.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:google_fonts/google_fonts.dart';
 import 'config/app_colors.dart';
@@ -6,6 +7,7 @@ import 'config/theme_controller.dart';
 import 'config/locale_controller.dart';
 import 'services/api_service.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'splash_screen.dart';
 import 'utils/push_notification_service.dart';
 import 'services/realtime_service.dart';
@@ -46,7 +48,7 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with LocaleAwareState {
   final _navigatorKey = GlobalKey<NavigatorState>();
 
   // Menandai perubahan brightness OS → memicu rebuild MaterialApp agar warna
@@ -252,7 +254,7 @@ class _MyAppState extends State<MyApp> {
           builder: (context, isDarkNow, _) {
             return MaterialApp(
               navigatorKey: _navigatorKey,
-              title: 'Lapor Sekola e-Rapor',
+              title: AppStrings.tr('Lapor Sekola e-Rapor'),
               theme: _buildTheme(
                 const ColorScheme.light(
                   primary: AppColors.brand,
@@ -292,9 +294,14 @@ class _MyAppState extends State<MyApp> {
               themeMode: ThemeController.instance.mode,
               locale: LocaleController.instance.locale,
               supportedLocales: LocaleController.supported,
+              // WAJIB pakai delegate Global* (bukan Default*) supaya bahasa
+              // Indonesia ('id') didukung. DefaultMaterialLocalizations hanya
+              // mengenal 'en' -> ganti ke 'id' memicu error
+              // "no MaterialLocalizations found" (layar merah sekejap).
               localizationsDelegates: const [
-                DefaultMaterialLocalizations.delegate,
-                DefaultWidgetsLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
               ],
               home: const SplashScreen(),
               debugShowCheckedModeBanner: false,

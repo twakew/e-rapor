@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config/app_strings.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 
 /// Standard white card with rounded corners, border, and shadow.
@@ -181,7 +182,7 @@ class AppBackButton extends StatelessWidget {
       onPressed: onPressed,
       icon: Icon(Icons.arrow_back, size: 16, color: AppColors.textDark),
       label: Text(
-        'Kembali',
+        AppStrings.tr('Kembali'),
         style: TextStyle(
           color: AppColors.textDark,
           fontWeight: FontWeight.w500,

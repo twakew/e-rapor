@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
@@ -26,7 +28,7 @@ class PengumumanPage extends StatefulWidget {
   State<PengumumanPage> createState() => _PengumumanPageState();
 }
 
-class _PengumumanPageState extends State<PengumumanPage> {
+class _PengumumanPageState extends State<PengumumanPage> with LocaleAwareState {
   final apiService = ApiService();
   List<Map<String, dynamic>> _items = [];
   bool _isLoading = true;
@@ -94,13 +96,13 @@ class _PengumumanPageState extends State<PengumumanPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hapus Pengumuman'),
+        title: Text(AppStrings.tr('Hapus Pengumuman')),
         content: Text('Hapus "${item['title']}"?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.tr('Batal'))),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Hapus', style: TextStyle(color: Color(0xFFEF4444))),
+            child: Text(AppStrings.tr('Hapus'), style: TextStyle(color: Color(0xFFEF4444))),
           ),
         ],
       ),
@@ -186,7 +188,7 @@ class _PengumumanPageState extends State<PengumumanPage> {
                     },
                   ),
                 Text(
-                  'Pengumuman',
+                  AppStrings.tr('Pengumuman'),
                   style: TextStyle(fontSize: isMobile ? 22 : 26, fontWeight: FontWeight.w900, color: textDark, letterSpacing: -0.6),
                 ),
                 const SizedBox(width: 10),
@@ -238,7 +240,7 @@ class _PengumumanPageState extends State<PengumumanPage> {
             child: Icon(Icons.campaign_outlined, size: 46, color: AppColors.brand),
           ),
           const SizedBox(height: 16),
-          Text('Belum ada pengumuman', style: TextStyle(color: textSecondary, fontWeight: FontWeight.w700, fontSize: 15)),
+          Text(AppStrings.tr('Belum ada pengumuman'), style: TextStyle(color: textSecondary, fontWeight: FontWeight.w700, fontSize: 15)),
           const SizedBox(height: 4),
           Text(
             _isAdmin ? 'Tekan "Buat" untuk menambah pengumuman.' : 'Pengumuman dari sekolah akan tampil di sini.',
@@ -341,9 +343,9 @@ class _PengumumanPageState extends State<PengumumanPage> {
                                 if (v == 'edit') _openForm(existing: item);
                                 if (v == 'delete') _delete(item);
                               },
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit_outlined, size: 18), SizedBox(width: 8), Text('Ubah')])),
-                                PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFEF4444)), SizedBox(width: 8), Text('Hapus', style: TextStyle(color: Color(0xFFEF4444)))])),
+                              itemBuilder: (_) => [
+                                const PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit_outlined, size: 18), SizedBox(width: 8), Text('Ubah')])),
+                                PopupMenuItem(value: 'delete', child: Row(children: [const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFEF4444)), SizedBox(width: 8), Text(AppStrings.tr('Hapus'), style: TextStyle(color: Color(0xFFEF4444)))])),
                               ],
                             ),
                         ],

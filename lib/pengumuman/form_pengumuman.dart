@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
@@ -16,7 +18,7 @@ class FormPengumumanPage extends StatefulWidget {
   State<FormPengumumanPage> createState() => _FormPengumumanPageState();
 }
 
-class _FormPengumumanPageState extends State<FormPengumumanPage> {
+class _FormPengumumanPageState extends State<FormPengumumanPage> with LocaleAwareState {
   final apiService = ApiService();
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
@@ -184,8 +186,8 @@ class _FormPengumumanPageState extends State<FormPengumumanPage> {
                   decoration: BoxDecoration(color: AppColors.brandSoft, borderRadius: BorderRadius.circular(11)),
                   child: Icon(Icons.push_pin_rounded, color: AppColors.brand, size: 20),
                 ),
-                title: Text('Sematkan di atas', style: TextStyle(color: textDark, fontWeight: FontWeight.w700, fontSize: 14)),
-                subtitle: Text('Pengumuman penting tampil paling atas', style: TextStyle(color: textSecondary, fontSize: 12)),
+                title: Text(AppStrings.tr('Sematkan di atas'), style: TextStyle(color: textDark, fontWeight: FontWeight.w700, fontSize: 14)),
+                subtitle: Text(AppStrings.tr('Pengumuman penting tampil paling atas'), style: TextStyle(color: textSecondary, fontSize: 12)),
               ),
             ),
             const SizedBox(height: 28),

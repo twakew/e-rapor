@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:file_picker/file_picker.dart';
@@ -17,7 +19,7 @@ class EditDokumentasiPage extends StatefulWidget {
   State<EditDokumentasiPage> createState() => _EditDokumentasiPageState();
 }
 
-class _EditDokumentasiPageState extends State<EditDokumentasiPage> {
+class _EditDokumentasiPageState extends State<EditDokumentasiPage> with LocaleAwareState {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _titleController;
   late TextEditingController _descController;
@@ -155,23 +157,23 @@ class _EditDokumentasiPageState extends State<EditDokumentasiPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Foto / Video Dokumentasi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkNavy)),
+                        Text(AppStrings.tr('Foto / Video Dokumentasi'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: darkNavy)),
                         const SizedBox(height: 16),
                         _buildImagePicker(),
                         const SizedBox(height: 32),
                         _buildTextField(
-                          label: 'Judul Kegiatan',
+                          label: AppStrings.tr('Judul Kegiatan'),
                           controller: _titleController,
                           icon: Icons.title_rounded,
-                          hint: 'Masukkan judul dokumentasi...',
+                          hint: AppStrings.tr('Masukkan judul dokumentasi...'),
                           validator: (v) => v == null || v.isEmpty ? 'Judul tidak boleh kosong' : null,
                         ),
                         const SizedBox(height: 24),
                         _buildTextField(
-                          label: 'Deskripsi Kegiatan',
+                          label: AppStrings.tr('Deskripsi Kegiatan'),
                           controller: _descController,
                           icon: Icons.description_rounded,
-                          hint: 'Berikan deskripsi singkat tentang kegiatan ini...',
+                          hint: AppStrings.tr('Berikan deskripsi singkat tentang kegiatan ini...'),
                           maxLines: 5,
                         ),
                         SizedBox(height: _isMobile ? 32 : 48),
@@ -194,7 +196,7 @@ class _EditDokumentasiPageState extends State<EditDokumentasiPage> {
                                   side: BorderSide(color: borderColor),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
-                                child: Text('Batal', style: TextStyle(color: textSecondary, fontWeight: FontWeight.bold, fontSize: _isMobile ? 13 : 15)),
+                                child: Text(AppStrings.tr('Batal'), style: TextStyle(color: textSecondary, fontWeight: FontWeight.bold, fontSize: _isMobile ? 13 : 15)),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -235,7 +237,7 @@ class _EditDokumentasiPageState extends State<EditDokumentasiPage> {
     return Container(
       padding: EdgeInsets.fromLTRB(_isMobile ? 16 : 40, _isMobile ? 48 : 60, _isMobile ? 16 : 40, _isMobile ? 12 : 24),
       alignment: Alignment.centerLeft,
-      child: Text('Edit Dokumentasi', 
+      child: Text(AppStrings.tr('Edit Dokumentasi'), 
         style: TextStyle(fontSize: _isMobile ? 22 : 26, fontWeight: FontWeight.bold, color: darkNavy)
       ),
     );
@@ -273,7 +275,7 @@ class _EditDokumentasiPageState extends State<EditDokumentasiPage> {
                       children: [
                         Icon(Icons.add_photo_alternate_outlined, size: _isMobile ? 32 : 48, color: textMuted),
                         const SizedBox(height: 12),
-                        Text('Ketuk untuk mengubah foto/video', style: TextStyle(color: textSecondary, fontSize: _isMobile ? 12 : 14)),
+                        Text(AppStrings.tr('Ketuk untuk mengubah foto/video'), style: TextStyle(color: textSecondary, fontSize: _isMobile ? 12 : 14)),
                       ],
                     ),
         ),
@@ -314,9 +316,9 @@ class _EditDokumentasiPageState extends State<EditDokumentasiPage> {
         children: [
           const Icon(Icons.play_circle_fill_rounded, size: 64, color: Colors.white),
           const SizedBox(height: 12),
-          const Text('Video saat ini', style: TextStyle(color: Colors.white70, fontSize: 13)),
+          Text(AppStrings.tr('Video saat ini'), style: TextStyle(color: Colors.white70, fontSize: 13)),
           const SizedBox(height: 4),
-          Text('Ketuk untuk mengganti', style: TextStyle(color: textMuted, fontSize: 11)),
+          Text(AppStrings.tr('Ketuk untuk mengganti'), style: TextStyle(color: textMuted, fontSize: 11)),
         ],
       ),
     );

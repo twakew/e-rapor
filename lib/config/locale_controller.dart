@@ -58,3 +58,29 @@ class LocaleController extends ChangeNotifier {
   static String displayName(String code) =>
       code == 'en' ? 'English' : 'Bahasa Indonesia';
 }
+
+/// Mixin untuk State yang menampilkan teks terjemahan: otomatis me-rebuild
+/// halaman saat bahasa diganti (tanpa perlu restart / buka ulang halaman).
+///
+/// Pakai: `class _FooState extends State<Foo> with LocaleAwareState { ... }`
+///
+/// Aman dipakai bersama override initState/dispose milik halaman: mixin ini
+/// memanggil super, jadi rantai super.initState()/super.dispose() halaman
+/// tetap menjalankannya.
+mixin LocaleAwareState<T extends StatefulWidget> on State<T> {
+  @override
+  void initState() {
+    super.initState();
+    LocaleController.instance.addListener(_onLocaleChanged);
+  }
+
+  void _onLocaleChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    LocaleController.instance.removeListener(_onLocaleChanged);
+    super.dispose();
+  }
+}

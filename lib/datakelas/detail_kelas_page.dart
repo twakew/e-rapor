@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../datasiwa/detail_siswa.dart';
@@ -18,7 +20,7 @@ class DetailKelasPage extends StatefulWidget {
   State<DetailKelasPage> createState() => _DetailKelasPageState();
 }
 
-class _DetailKelasPageState extends State<DetailKelasPage> {
+class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState {
   final apiService = ApiService();
   bool _loading = true;
 
@@ -260,7 +262,7 @@ class _DetailKelasPageState extends State<DetailKelasPage> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            'Detail Kelas',
+            AppStrings.tr('Detail Kelas'),
             style: TextStyle(
               fontSize: _isMobile ? 24 : 32,
               fontWeight: FontWeight.bold,
@@ -276,7 +278,7 @@ class _DetailKelasPageState extends State<DetailKelasPage> {
               }
             },
             icon: Icon(Icons.arrow_back, size: 16, color: textDark),
-            label: Text('Kembali', style: TextStyle(color: textDark, fontWeight: FontWeight.w500, fontSize: 13)),
+            label: Text(AppStrings.tr('Kembali'), style: TextStyle(color: textDark, fontWeight: FontWeight.w500, fontSize: 13)),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -458,7 +460,7 @@ class _DetailKelasPageState extends State<DetailKelasPage> {
                   TextField(
                     controller: _searchController,
                     decoration: InputDecoration(
-                      hintText: 'Cari siswa...',
+                      hintText: AppStrings.tr('Cari siswa...'),
                       hintStyle: const TextStyle(fontSize: 12),
                       prefixIcon: const Icon(Icons.search_rounded, size: 18),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
@@ -487,8 +489,8 @@ class _DetailKelasPageState extends State<DetailKelasPage> {
                             Expanded(
                               child: TextField(
                                 controller: _searchController,
-                                decoration: const InputDecoration(
-                                  hintText: 'Cari siswa...',
+                                decoration: InputDecoration(
+                                  hintText: AppStrings.tr('Cari siswa...'),
                                   hintStyle: TextStyle(fontSize: 12),
                                   border: InputBorder.none,
                                   isDense: true,
@@ -522,7 +524,7 @@ class _DetailKelasPageState extends State<DetailKelasPage> {
               Icon(Icons.person_off_rounded, size: 48, color: textMuted.withValues(alpha: 0.5)),
               const SizedBox(height: 12),
               Text(
-                'Tidak ada siswa ditemukan di kelas ini',
+                AppStrings.tr('Tidak ada siswa ditemukan di kelas ini'),
                 style: TextStyle(color: textSecondary, fontWeight: FontWeight.w500, fontSize: 13),
               ),
             ],

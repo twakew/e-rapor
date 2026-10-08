@@ -203,7 +203,7 @@ class _ProfilPageState extends State<ProfilPage> {
                     ),
                   SizedBox(width: 8),
                   Text(
-                    'Profil Saya',
+                    AppStrings.tr('Profil Saya'),
                     style: TextStyle(
                       fontSize: isMobile ? 20 : 26,
                       fontWeight: FontWeight.bold,
@@ -300,7 +300,7 @@ class _ProfilPageState extends State<ProfilPage> {
             'Atur pemberitahuan aplikasi',
             () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifikasi aktif otomatis mengikuti sistem.')),
+                SnackBar(content: Text(AppStrings.tr('Notifikasi aktif otomatis mengikuti sistem.'))),
               );
             },
           ),
@@ -403,7 +403,7 @@ class _ProfilPageState extends State<ProfilPage> {
                 const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 20),
                 const SizedBox(width: 10),
                 Text(
-                  AppStrings.t('keluar_akun'),
+                  AppStrings.tr('Keluar Akun'),
                   style: TextStyle(color: Color(0xFFEF4444), fontSize: 14.5, fontWeight: FontWeight.w800),
                 ),
               ],
@@ -418,13 +418,13 @@ class _ProfilPageState extends State<ProfilPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Keluar Akun'),
-        content: const Text('Apakah Anda yakin ingin keluar dari akun ini?'),
+        title: Text(AppStrings.tr('Keluar Akun')),
+        content: Text(AppStrings.tr('Apakah Anda yakin ingin keluar dari akun ini?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.tr('Batal'))),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Keluar', style: TextStyle(color: Color(0xFFEF4444))),
+            child: Text(AppStrings.tr('Keluar'), style: TextStyle(color: Color(0xFFEF4444))),
           ),
         ],
       ),

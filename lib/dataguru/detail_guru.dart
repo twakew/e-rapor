@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
@@ -22,7 +24,7 @@ class DetailGuruPage extends StatefulWidget {
   State<DetailGuruPage> createState() => _DetailGuruPageState();
 }
 
-class _DetailGuruPageState extends State<DetailGuruPage> with SingleTickerProviderStateMixin {
+class _DetailGuruPageState extends State<DetailGuruPage> with LocaleAwareState, SingleTickerProviderStateMixin {
   late dynamic _teacher;
   late TabController _tabController;
 
@@ -130,7 +132,7 @@ class _DetailGuruPageState extends State<DetailGuruPage> with SingleTickerProvid
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Detail Guru', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textDark)),
+            Text(AppStrings.tr('Detail Guru'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textDark)),
           ],
         ),
         _headerBackButton(),
@@ -148,7 +150,7 @@ class _DetailGuruPageState extends State<DetailGuruPage> with SingleTickerProvid
         }
       },
       icon: Icon(Icons.arrow_back, size: 16, color: textDark),
-      label: Text('Kembali', style: TextStyle(color: textDark, fontWeight: FontWeight.w500, fontSize: 13)),
+      label: Text(AppStrings.tr('Kembali'), style: TextStyle(color: textDark, fontWeight: FontWeight.w500, fontSize: 13)),
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -441,7 +443,7 @@ class _DetailGuruPageState extends State<DetailGuruPage> with SingleTickerProvid
     return Column(
       children: [
         _buildSectionCard(
-          title: 'Data Pribadi',
+          title: AppStrings.tr('Data Pribadi'),
           icon: Icons.person_outline,
           children: [
             _dataFieldRow('Nama Lengkap', _teacher['name']),
@@ -472,7 +474,7 @@ class _DetailGuruPageState extends State<DetailGuruPage> with SingleTickerProvid
     return Column(
       children: [
         _buildSectionCard(
-          title: 'Data Kepegawaian',
+          title: AppStrings.tr('Data Kepegawaian'),
           icon: Icons.work_outline,
           showEdit: (widget.userRole == 'Admin' || widget.userRole == 'Super Admin'),
           onEdit: () => _handleEdit(),
@@ -495,7 +497,7 @@ class _DetailGuruPageState extends State<DetailGuruPage> with SingleTickerProvid
     return Column(
       children: [
         _buildSectionCard(
-          title: 'Kontak & Alamat',
+          title: AppStrings.tr('Kontak & Alamat'),
           icon: Icons.contact_page_outlined,
           showEdit: (widget.userRole == 'Admin' || widget.userRole == 'Super Admin'),
           onEdit: () => _handleEdit(),
@@ -519,7 +521,7 @@ class _DetailGuruPageState extends State<DetailGuruPage> with SingleTickerProvid
     return Column(
       children: [
         _buildSectionCard(
-          title: 'Pendidikan Terakhir',
+          title: AppStrings.tr('Pendidikan Terakhir'),
           icon: Icons.school_outlined,
           children: [
             _buildEducationTable(),
@@ -540,7 +542,7 @@ class _DetailGuruPageState extends State<DetailGuruPage> with SingleTickerProvid
       return x.isEmpty ? '-' : x;
     }
     return _buildSectionCard(
-      title: 'Ringkasan Data Guru',
+      title: AppStrings.tr('Ringkasan Data Guru'),
       icon: Icons.badge_outlined,
       children: [
         _infoRow('NIP', v('nip')),
@@ -625,7 +627,7 @@ class _DetailGuruPageState extends State<DetailGuruPage> with SingleTickerProvid
                 TextButton.icon(
                   onPressed: onEdit,
                   icon: Icon(Icons.edit_outlined, size: 14, color: textSecondary),
-                  label: Text('Edit', style: TextStyle(fontSize: 12, color: textSecondary, fontWeight: FontWeight.bold)),
+                  label: Text(AppStrings.tr('Edit'), style: TextStyle(fontSize: 12, color: textSecondary, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: borderColor)),

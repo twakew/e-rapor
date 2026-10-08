@@ -1210,7 +1210,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
         Row(
           children: [
             Text(
-              'Pengumuman',
+              AppStrings.tr('Pengumuman'),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textDark, letterSpacing: -0.3),
             ),
             if (_announcementBaru > 0) ...[
@@ -1640,7 +1640,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                           border: Border.all(color: AppColors.brandSofter),
                         ),
                         child: Text(
-                          'Assalamu\'alaikum, $name',
+                          '${AppStrings.tr('Assalamu\'alaikum')}, $name',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
@@ -1677,14 +1677,14 @@ class _DasbhorPageState extends State<DasbhorPage> {
                           _heroInfoCard(
                             Icons.access_time_filled_rounded,
                             DateFormat('HH:mm', LocaleController.instance.isIndonesian ? 'id_ID' : 'en_US').format(_currentTime),
-                            'Waktu',
+                            AppStrings.tr('Waktu'),
                             AppColors.paleBlue
                           ),
                           SizedBox(width: 12),
                           _heroInfoCard(
                             Icons.calendar_month_rounded,
                             isMobile ? DateFormat('d MMM yy', LocaleController.instance.isIndonesian ? 'id_ID' : 'en_US').format(_currentTime) : DateFormat('EEEE, d MMMM yyyy', LocaleController.instance.isIndonesian ? 'id_ID' : 'en_US').format(_currentTime),
-                            'Tanggal',
+                            AppStrings.tr('Tanggal'),
                             AppColors.paleGreen
                           ),
                         ],
@@ -1700,7 +1700,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                       child: ElevatedButton.icon(
                         onPressed: () => _handleRestrictedAccess('Tambah Siswa', 10),
                         icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                        label: const Text('Tambah Siswa'),
+                        label: Text(AppStrings.tr('Tambah Siswa')),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.brand,
                           foregroundColor: Colors.white,

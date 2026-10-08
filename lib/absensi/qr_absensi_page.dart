@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
@@ -18,7 +20,7 @@ class QrAbsensiPage extends StatefulWidget {
   State<QrAbsensiPage> createState() => _QrAbsensiPageState();
 }
 
-class _QrAbsensiPageState extends State<QrAbsensiPage> with SingleTickerProviderStateMixin {
+class _QrAbsensiPageState extends State<QrAbsensiPage> with LocaleAwareState, SingleTickerProviderStateMixin {
   final apiService = ApiService();
   final MobileScannerController _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
@@ -185,7 +187,7 @@ class _QrAbsensiPageState extends State<QrAbsensiPage> with SingleTickerProvider
                       }),
                     Expanded(
                       child: Text(
-                        'Absensi QR Code',
+                        AppStrings.tr('Absensi QR Code'),
                         textAlign: widget.isEmbedded ? TextAlign.center : TextAlign.left,
                         style: TextStyle(
                           color: textDark,
@@ -214,7 +216,7 @@ class _QrAbsensiPageState extends State<QrAbsensiPage> with SingleTickerProvider
                 children: [
                   const SizedBox(height: 12),
                   Text(
-                    'Arahkan ke QR Siswa',
+                    AppStrings.tr('Arahkan ke QR Siswa'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: textDark,
@@ -225,7 +227,7 @@ class _QrAbsensiPageState extends State<QrAbsensiPage> with SingleTickerProvider
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Pastikan QR code dalam kotak untuk mencatat kehadiran',
+                    AppStrings.tr('Pastikan QR code dalam kotak untuk mencatat kehadiran'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: textSecondary,
@@ -253,7 +255,7 @@ class _QrAbsensiPageState extends State<QrAbsensiPage> with SingleTickerProvider
                         Icon(Icons.schedule_rounded, size: 15, color: accent),
                         const SizedBox(width: 8),
                         Text(
-                          'Sesi hari ini : 08:00 - 09:00 WIB',
+                          AppStrings.tr('Sesi hari ini : 08:00 - 09:00 WIB'),
                           style: TextStyle(
                             color: textDark,
                             fontSize: 12.5,

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 
 class PanduanPage extends StatefulWidget {
@@ -10,7 +12,7 @@ class PanduanPage extends StatefulWidget {
   State<PanduanPage> createState() => _PanduanPageState();
 }
 
-class _PanduanPageState extends State<PanduanPage> {
+class _PanduanPageState extends State<PanduanPage> with LocaleAwareState {
   // Clean Palette (Consistent with the project)
   Color get primaryGreen => AppColors.isDark ? AppColors.brand : AppColors.primary;
   Color get primaryBlue => AppColors.infoBlue;
@@ -141,7 +143,7 @@ class _PanduanPageState extends State<PanduanPage> {
           const Text('Halo, Butuh Bantuan?', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
           Text(
-            'Temukan panduan lengkap penggunaan aplikasi Lapor Sekolah E-Rapor di sini.',
+            AppStrings.tr('Temukan panduan lengkap penggunaan aplikasi Lapor Sekolah E-Rapor di sini.'),
             style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 14, height: 1.5),
           ),
         ],

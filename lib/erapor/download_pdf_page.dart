@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/file_save_service.dart';
@@ -17,7 +19,7 @@ class DownloadPdfPage extends StatefulWidget {
   State<DownloadPdfPage> createState() => _DownloadPdfPageState();
 }
 
-class _DownloadPdfPageState extends State<DownloadPdfPage> {
+class _DownloadPdfPageState extends State<DownloadPdfPage> with LocaleAwareState {
   final apiService = ApiService();
   Timer? _refreshTimer;
   bool _isLoading = true;
@@ -166,7 +168,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
     if (widget.userRole == 'User') {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Akun siswa tidak memiliki izin mengunduh rapor.')),
+          SnackBar(content: Text(AppStrings.tr('Akun siswa tidak memiliki izin mengunduh rapor.'))),
         );
       }
       return;
@@ -405,12 +407,12 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
                   IconButton(
                     onPressed: _showPublishSheet,
                     icon: Icon(Icons.send_rounded, color: primaryTeal, size: 24),
-                    tooltip: 'Kirim ke Akun User',
+                    tooltip: AppStrings.tr('Kirim ke Akun User'),
                   ),
                   IconButton(
                     onPressed: _showDownloadFilterSheet,
                     icon: Icon(Icons.download_for_offline_outlined, color: primaryTeal, size: 28),
-                    tooltip: 'Download Semua',
+                    tooltip: AppStrings.tr('Download Semua'),
                   ),
                 ],
               ],
@@ -451,9 +453,9 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
               children: [
                 Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.borderColor, borderRadius: BorderRadius.circular(12)))),
                 const SizedBox(height: 24),
-                Text('Kirim Rapor ke User', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryTeal)),
+                Text(AppStrings.tr('Kirim Rapor ke User'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryTeal)),
                 const SizedBox(height: 8),
-                Text('Rapor yang dikirim akan dapat dilihat oleh Siswa/Orang Tua.', style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
+                Text(AppStrings.tr('Rapor yang dikirim akan dapat dilihat oleh Siswa/Orang Tua.'), style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
                 const SizedBox(height: 24),
 
                 _dlLabel('Angkatan'),
@@ -525,8 +527,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Tanggal ini hanya menandai kapan rapor dibagikan ke akun siswa. '
-                  'Tanggal di kertas rapor tidak ikut berubah.',
+                  '${AppStrings.tr('Tanggal ini hanya menandai kapan rapor dibagikan ke akun siswa. ')}Tanggal di kertas rapor tidak ikut berubah.',
                   style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
                 ),
 
@@ -545,7 +546,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       elevation: 0,
                     ),
-                    child: const Text('PUBLIKASIKAN RAPOR', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+                    child: Text(AppStrings.tr('PUBLIKASIKAN RAPOR'), style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -592,8 +593,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Rapor dibagikan ke akun siswa ✨ '
-              '($published nilai dipublikasikan${notified > 0 ? ', $notified notifikasi terkirim' : ''})',
+              '${AppStrings.tr('Rapor dibagikan ke akun siswa ✨ ')}($published nilai dipublikasikan${notified > 0 ? ', $notified notifikasi terkirim' : ''})',
             ),
             backgroundColor: Colors.green,
           ),
@@ -648,9 +648,9 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> {
               children: [
                 Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.borderColor, borderRadius: BorderRadius.circular(12)))),
                 const SizedBox(height: 24),
-                Text('Pilih Kelompok Download', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryTeal)),
+                Text(AppStrings.tr('Pilih Kelompok Download'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryTeal)),
                 const SizedBox(height: 8),
-                Text('Download semua PDF rapor berdasarkan filter di bawah ini.', style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
+                Text(AppStrings.tr('Download semua PDF rapor berdasarkan filter di bawah ini.'), style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
                 const SizedBox(height: 24),
 
                 _dlLabel('Angkatan'),

@@ -304,7 +304,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                   applicationVersion: '1.0.0',
                   applicationIcon: Image.asset('assets/logo.png', width: 50, height: 50, errorBuilder: (c, e, s) => const Icon(Icons.school, size: 50)),
                   children: [
-                    const Text('Aplikasi pengelolaan administrasi sekolah TK-IT AL-HANIF.'),
+                    Text(AppStrings.tr('Aplikasi pengelolaan administrasi sekolah TK-IT AL-HANIF.')),
                   ],
                 );
               },
@@ -323,7 +323,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                   context: context,
                   builder: (context) => AlertDialog(
                     title: Text(AppStrings.t('keluar')),
-                    content: const Text('Apakah Anda yakin ingin keluar dari akun?'),
+                    content: Text(AppStrings.tr('Apakah Anda yakin ingin keluar dari akun?')),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),

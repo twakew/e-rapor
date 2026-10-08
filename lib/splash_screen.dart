@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import 'config/app_strings.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,7 +20,7 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen> with LocaleAwareState, TickerProviderStateMixin {
   late AnimationController _mainController;
   late AnimationController _ringController;
   late Animation<double> _fadeAnimation;
@@ -242,7 +244,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                           ),
                           const SizedBox(height: 9),
                           Text(
-                            'Lapor Sekolah · E-Rapor Digital',
+                            AppStrings.tr('Lapor Sekolah · E-Rapor Digital'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
