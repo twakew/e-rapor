@@ -448,7 +448,7 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
         children: [
           Expanded(child: head('SISWA')),
           const SizedBox(width: 24),
-          head('PROGRES', width: 150),
+          head('PROGRES', width: 210),
           const SizedBox(width: 16),
           head('STATUS', width: 70),
           head('', width: 90, right: true),
@@ -567,6 +567,8 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
                                   ],
                                 ),
                                 if (_isMobile) ...[
+                                  const SizedBox(height: 10),
+                                  _semesterBars(s1, s2, totalCategories, compact: true),
                                   const SizedBox(height: 8),
                                   _statusBadge(isDone),
                                 ],
@@ -585,24 +587,8 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
                       if (!_isMobile) ...[
                         const SizedBox(width: 24),
                         SizedBox(
-                          width: 150,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text('${(prog * 100).toInt()}% Selesai', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: textSecondary)),
-                              const SizedBox(height: 6),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: LinearProgressIndicator(
-                                  value: prog, 
-                                  backgroundColor: AppColors.trackColor, 
-                                  color: isDone ? colorBSB : primaryGreen, 
-                                  minHeight: 4
-                                ),
-                              ),
-                            ],
-                          ),
+                          width: 210,
+                          child: _semesterBars(s1, s2, totalCategories),
                         ),
                         const SizedBox(width: 16),
                         _statusBadge(isDone),
@@ -670,6 +656,69 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
           borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(icon, color: color, size: 24),
+      ),
+    );
+  }
+
+  /// Progres bertingkat per-semester: 2 kotak (Sem 1 & Sem 2).
+  /// Tiap kotak menunjukkan seberapa terisi semester itu (terisi = warna brand,
+  /// kosong = track abu). Angka "terisi/total" tampil di dalam kotak.
+  Widget _semesterBars(int s1, int s2, int total, {bool compact = false}) {
+    final int t = total <= 0 ? 1 : total;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _semesterBox('Sem 1', s1, t, compact),
+        SizedBox(width: compact ? 8 : 10),
+        _semesterBox('Sem 2', s2, t, compact),
+      ],
+    );
+  }
+
+  Widget _semesterBox(String label, int filled, int total, bool compact) {
+    final int f = filled.clamp(0, total);
+    final double ratio = f / total;
+    final bool done = f >= total;
+    final Color fill = done ? colorBSB : primaryGreen;
+
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: compact ? 10 : 11,
+                  fontWeight: FontWeight.w800,
+                  color: textSecondary,
+                  letterSpacing: 0.2,
+                ),
+              ),
+              Text(
+                '$f/$total',
+                style: TextStyle(
+                  fontSize: compact ? 10 : 11,
+                  fontWeight: FontWeight.w800,
+                  color: done ? colorBSB : textMuted,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: compact ? 6 : 8,
+              backgroundColor: AppColors.trackColor,
+              color: fill,
+            ),
+          ),
+        ],
       ),
     );
   }
