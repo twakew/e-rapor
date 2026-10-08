@@ -651,7 +651,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
           controller: ctrl,
           maxLines: maxLines,
           keyboardType: keyboardType,
-          style: TextStyle(fontSize: 14),
+          style: TextStyle(fontSize: 14, color: textDark),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(color: textMuted, fontSize: 13),
@@ -685,7 +685,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
           controller: ctrl,
           readOnly: true,
           onTap: () => _selectDate(context),
-          style: const TextStyle(fontSize: 14),
+          style: TextStyle(fontSize: 14, color: textDark),
           decoration: InputDecoration(
             hintText: 'Pilih $label',
             hintStyle: TextStyle(color: textMuted, fontSize: 13),
@@ -729,7 +729,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: primaryTeal, width: 1.5)),
           ),
-          items: items.map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 14)))).toList(),
+          items: items.map((e) => DropdownMenuItem(value: e, child: Text(e, style: TextStyle(fontSize: 14, color: textDark)))).toList(),
           onChanged: onChanged,
         ),
       ],

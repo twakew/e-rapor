@@ -97,7 +97,16 @@ class _MyAppState extends State<MyApp> with LocaleAwareState {
       // dulu semua widget Material bawaan berwarna ungu di tengah UI abu-abu.
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.backgroundColor,
-      textTheme: GoogleFonts.plusJakartaSansTextTheme(),
+      // WAJIB: beri textTheme dasar sesuai brightness, lalu apply warna teks
+      // adaptif. Tanpa ini, plusJakartaSansTextTheme() default-nya memakai
+      // ThemeData.light().textTheme (teks HITAM) -> di dark mode semua
+      // TextField/teks bawaan jadi hitam di atas latar gelap (tak terbaca).
+      textTheme: GoogleFonts.plusJakartaSansTextTheme(
+        ThemeData(brightness: scheme.brightness, useMaterial3: true).textTheme,
+      ).apply(
+        bodyColor: scheme.onSurface,
+        displayColor: scheme.onSurface,
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.cardWhite,
         foregroundColor: AppColors.textDark,
