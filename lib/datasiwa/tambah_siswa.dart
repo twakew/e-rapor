@@ -50,6 +50,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
   final TextEditingController _motherPhoneController = TextEditingController();
   final TextEditingController _motherAddressController = TextEditingController();
 
+  final TextEditingController _rombelController = TextEditingController();
   final TextEditingController _parentDistrictController = TextEditingController();
   final TextEditingController _parentCityController = TextEditingController();
   final TextEditingController _parentProvinceController = TextEditingController();
@@ -57,7 +58,6 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
   String? _selectedGender = 'Laki-laki'; // Default based on image
   String? _selectedReligion;
   String? _selectedClass;
-  String? _selectedRombel;
   String _selectedStatus = 'Aktif';
   String? _selectedCurriculum;
   bool _isLoading = false;
@@ -112,7 +112,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
       _selectedGender = s['gender'] == 'L' ? 'Laki-laki' : 'Perempuan';
       _selectedReligion = s['religion'];
       _selectedClass = s['class'];
-      _selectedRombel = s['rombel'];
+      _rombelController.text = s['rombel'] ?? '';
       _selectedStatus = s['status'] ?? 'Aktif';
       _selectedCurriculum = s['curriculum'];
     }
@@ -173,7 +173,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
         'nis': _nisController.text.trim(),
         'nik': _nikController.text.trim(),
         'class': _selectedClass,
-        'rombel': _selectedRombel,
+        'rombel': _rombelController.text.trim().isEmpty ? null : _rombelController.text.trim(),
         'batch': _batchController.text.trim(),
         'curriculum': _selectedCurriculum == 'Lainnya' 
             ? _curriculumController.text.trim() 
@@ -493,13 +493,13 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
             if (isMobile) ...[
               _dropdownField('Kelas', _selectedClass, ['TK A', 'TK B'], (v) => setState(() => _selectedClass = v), required: true, prefixIcon: Icons.menu_book_outlined),
               const SizedBox(height: 24),
-              _dropdownField('Nama Kelas', _selectedRombel, ['A', 'B'], (v) => setState(() => _selectedRombel = v), required: true, prefixIcon: Icons.category_outlined),
+              _field('Nama Kelas', _rombelController, 'Contoh: A / B / C', prefixIcon: Icons.category_outlined),
             ] else 
               Row(
                 children: [
                   Expanded(child: _dropdownField('Kelas', _selectedClass, ['TK A', 'TK B'], (v) => setState(() => _selectedClass = v), required: true, prefixIcon: Icons.menu_book_outlined)),
                   const SizedBox(width: 24),
-                  Expanded(child: _dropdownField('Nama Kelas', _selectedRombel, ['A', 'B'], (v) => setState(() => _selectedRombel = v), required: true, prefixIcon: Icons.category_outlined)),
+                  Expanded(child: _field('Nama Kelas', _rombelController, 'Contoh: A / B / C', prefixIcon: Icons.category_outlined)),
                 ],
               ),
             const SizedBox(height: 24),
@@ -579,7 +579,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
             const Divider(height: 32),
             _confirmDataHeader('Informasi Akademik'),
             _confirmDataRow('Kelas', _selectedClass ?? '-'),
-            _confirmDataRow('Nama Kelas', _selectedRombel ?? '-'),
+            _confirmDataRow('Nama Kelas', _rombelController.text.trim().isEmpty ? '-' : _rombelController.text.trim()),
             _confirmDataRow('Angkatan', _batchController.text),
             _confirmDataRow('Kurikulum', _curriculumController.text),
             _confirmDataRow('Asal Sekolah', _schoolOfOriginController.text),
