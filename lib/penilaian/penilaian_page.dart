@@ -677,48 +677,37 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
 
   Widget _semesterBox(String label, int filled, int total, bool compact) {
     final int f = filled.clamp(0, total);
-    final double ratio = f / total;
     final bool done = f >= total;
-    final Color fill = done ? colorBSB : primaryGreen;
+    final bool empty = f == 0;
+
+    final Color chipBg = done
+        ? colorBSB.withValues(alpha: 0.14)
+        : (empty ? AppColors.cardWhite : primaryGreen.withValues(alpha: 0.12));
+    final Color chipBorder = done
+        ? colorBSB.withValues(alpha: 0.4)
+        : (empty ? AppColors.borderColor : primaryGreen.withValues(alpha: 0.35));
+    final Color chipText = done
+        ? colorBSB
+        : (empty ? textMuted : primaryGreen);
 
     return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: compact ? 10 : 11,
-                  fontWeight: FontWeight.w800,
-                  color: textSecondary,
-                  letterSpacing: 0.2,
-                ),
-              ),
-              Text(
-                '$f/$total',
-                style: TextStyle(
-                  fontSize: compact ? 10 : 11,
-                  fontWeight: FontWeight.w800,
-                  color: done ? colorBSB : textMuted,
-                ),
-              ),
-            ],
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 6 : 7),
+        decoration: BoxDecoration(
+          color: chipBg,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: chipBorder, width: 1),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: compact ? 10 : 11,
+            fontWeight: FontWeight.w800,
+            color: chipText,
+            letterSpacing: 0.2,
           ),
-          const SizedBox(height: 5),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: ratio,
-              minHeight: compact ? 6 : 8,
-              backgroundColor: AppColors.trackColor,
-              color: fill,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -733,8 +722,8 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
       child: Text(
         isDone ? 'LENGKAP' : 'PROSES',
         style: TextStyle(
-          fontSize: 11, 
-          fontWeight: FontWeight.w800, 
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
           color: isDone ? colorBSB : colorMB.withValues(alpha: 0.9),
           letterSpacing: 0.5,
         ),
