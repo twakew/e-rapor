@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:google_fonts/google_fonts.dart';
 import 'config/app_colors.dart';
 import 'config/theme_controller.dart';
+import 'config/locale_controller.dart';
 import 'services/api_service.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'splash_screen.dart';
@@ -19,8 +20,12 @@ Future<void> main() async {
     debugPrint = (String? message, {int? wrapWidth}) {};
   }
 
-  // Inisialisasi localization
+  // Muat preferensi bahasa (Indonesia/Inggris) sebelum UI tampil.
+  await LocaleController.instance.load();
+
+  // Inisialisasi localization (Indonesia + Inggris untuk format tanggal).
   await initializeDateFormatting('id_ID', null);
+  await initializeDateFormatting('en_US', null);
 
   // Inisialisasi ApiService
   await ApiService().init();
@@ -240,7 +245,7 @@ class _MyAppState extends State<MyApp> {
     // AnimatedBuilder di luar menangkap perubahan ThemeController (toggle
     // mode gelap manual dari Pengaturan/Profil).
     return AnimatedBuilder(
-      animation: ThemeController.instance,
+      animation: Listenable.merge([ThemeController.instance, LocaleController.instance]),
       builder: (context, _) {
         return ValueListenableBuilder<bool>(
           valueListenable: _themeNotifier,
@@ -285,6 +290,12 @@ class _MyAppState extends State<MyApp> {
                 ),
               ),
               themeMode: ThemeController.instance.mode,
+              locale: LocaleController.instance.locale,
+              supportedLocales: LocaleController.supported,
+              localizationsDelegates: const [
+                DefaultMaterialLocalizations.delegate,
+                DefaultWidgetsLocalizations.delegate,
+              ],
               home: const SplashScreen(),
               debugShowCheckedModeBanner: false,
             );

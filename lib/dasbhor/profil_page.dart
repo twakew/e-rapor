@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../config/locale_controller.dart';
+import '../config/app_strings.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
@@ -66,6 +68,7 @@ class _ProfilPageState extends State<ProfilPage> {
   @override
   void initState() {
     super.initState();
+    LocaleController.instance.addListener(_onLocaleChanged);
     _role = widget.userRole;
     _fetchProfileData();
   }
@@ -161,6 +164,15 @@ class _ProfilPageState extends State<ProfilPage> {
     }
   }
 
+  void _onLocaleChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    LocaleController.instance.removeListener(_onLocaleChanged);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -385,13 +397,13 @@ class _ProfilPageState extends State<ProfilPage> {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.3)),
             ),
-            child: const Row(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 20),
-                SizedBox(width: 10),
+                const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 20),
+                const SizedBox(width: 10),
                 Text(
-                  'Keluar Akun',
+                  AppStrings.t('keluar_akun'),
                   style: TextStyle(color: Color(0xFFEF4444), fontSize: 14.5, fontWeight: FontWeight.w800),
                 ),
               ],
@@ -665,7 +677,7 @@ class _ProfilPageState extends State<ProfilPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Informasi Akun', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textDark)),
+          Text(AppStrings.t('akun'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textDark)),
           const SizedBox(height: 20),
           _infoTile(Icons.person_outline_rounded, 'Nama Lengkap', _userData?['name'] ?? '-'),
           const _DividerLight(),
@@ -697,7 +709,7 @@ class _ProfilPageState extends State<ProfilPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Informasi Sekolah', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textDark)),
+          Text(AppStrings.t('profil_sekolah'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textDark)),
           const SizedBox(height: 20),
           _infoTile(Icons.school_outlined, 'Nama Sekolah', _schoolData!['name'] ?? '-'),
           const _DividerLight(),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config/app_strings.dart';
 import 'dart:async';
 import '../services/api_service.dart';
 import '../services/realtime_service.dart';
@@ -994,13 +995,13 @@ class _AbsensiPageState extends State<AbsensiPage> with SingleTickerProviderStat
               labelPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 0.2),
               unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-              tabs: widget.userRole == 'User' 
-                  ? const [Tab(text: 'Monitoring')] 
-                  : const [
-                      Tab(text: 'Input Harian'),
-                      Tab(text: 'Riwayat'),
-                      Tab(text: 'Monitoring'),
-                      Tab(text: 'Rekap PDF'),
+              tabs: widget.userRole == 'User'
+                  ? [Tab(text: AppStrings.t('monitoring'))]
+                  : [
+                      Tab(text: AppStrings.t('input_harian')),
+                      Tab(text: AppStrings.t('riwayat')),
+                      Tab(text: AppStrings.t('monitoring')),
+                      Tab(text: AppStrings.t('rekap_pdf')),
                     ],
             ),
           ),

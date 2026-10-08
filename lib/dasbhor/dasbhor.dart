@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../config/app_strings.dart';
+import '../config/locale_controller.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -72,7 +74,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
   int _totalDokumentasi = 0;
   String _schoolName = 'LAPOR SEKOLAH';
   String _academicYear = DateTime.now().year.toString();
-  final String _schoolSub = 'Sistem Informasi & E-Rapor';
+  String get _schoolSub => AppStrings.t('sistem_informasi_erapor');
   late String _userRole;
   int _selectedIndex = 0;
   int _profileReturnIndex = 0;
@@ -101,6 +103,8 @@ class _DasbhorPageState extends State<DasbhorPage> {
   @override
   void initState() {
     super.initState();
+    // Ganti bahasa (Pengaturan) -> rebuild seluruh dashboard.
+    LocaleController.instance.addListener(_onLocaleChanged);
     initializeDateFormatting('id_ID', null);
     // Role selalu ditentukan dari hasil login/splash (role DB), bukan dari email.
     _userRole = widget.initialRole ?? 'User';
@@ -137,8 +141,13 @@ class _DasbhorPageState extends State<DasbhorPage> {
     });
   }
 
+  void _onLocaleChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    LocaleController.instance.removeListener(_onLocaleChanged);
     _timer.cancel();
     _refreshTimer?.cancel();
     _rtSub?.cancel();
@@ -577,25 +586,25 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 8),
-                  _sidebarItem(Icons.home_outlined, 'Dashboard', 0, isCollapsedOverride: effectivelyCollapsed),
+                  _sidebarItem(Icons.home_outlined, AppStrings.t('beranda'), 0, isCollapsedOverride: effectivelyCollapsed),
 
                   _sidebarGroupLabel('AKADEMIK', effectivelyCollapsed),
-                  _sidebarItem(Icons.fact_check_outlined, 'Absensi', 5, isCollapsedOverride: effectivelyCollapsed),
-                  if (_userRole != 'User') _sidebarItem(Icons.edit_note_outlined, 'Penilaian', 3, isCollapsedOverride: effectivelyCollapsed),
-                  _sidebarItem(Icons.picture_as_pdf_outlined, 'E-Rapor PDF', 13, isCollapsedOverride: effectivelyCollapsed),
+                  _sidebarItem(Icons.fact_check_outlined, AppStrings.t('absensi'), 5, isCollapsedOverride: effectivelyCollapsed),
+                  if (_userRole != 'User') _sidebarItem(Icons.edit_note_outlined, AppStrings.t('penilaian'), 3, isCollapsedOverride: effectivelyCollapsed),
+                  _sidebarItem(Icons.picture_as_pdf_outlined, AppStrings.t('e_rapor_pdf'), 13, isCollapsedOverride: effectivelyCollapsed),
 
                   _sidebarGroupLabel('DATA', effectivelyCollapsed),
-                  if (_userRole != 'User') _sidebarItem(Icons.group_outlined, 'Data Siswa', 1, isOtherActive: (_selectedIndex == 15 && _detailSiswaReturnIndex == 1) || _selectedIndex == 10, isCollapsedOverride: effectivelyCollapsed),
-                  _sidebarItem(Icons.person_outline, 'Data Guru', 28, isOtherActive: _selectedIndex == 16 || _selectedIndex == 11, isCollapsedOverride: effectivelyCollapsed),
-                  _sidebarItem(Icons.business_outlined, 'Data Kelas', 12, isOtherActive: _selectedIndex == 17 || (_selectedIndex == 15 && _detailSiswaReturnIndex == 17), isCollapsedOverride: effectivelyCollapsed),
-                  _sidebarItem(Icons.school_outlined, 'Data Angkatan', 6, isCollapsedOverride: effectivelyCollapsed),
+                  if (_userRole != 'User') _sidebarItem(Icons.group_outlined, AppStrings.t('data_siswa'), 1, isOtherActive: (_selectedIndex == 15 && _detailSiswaReturnIndex == 1) || _selectedIndex == 10, isCollapsedOverride: effectivelyCollapsed),
+                  _sidebarItem(Icons.person_outline, AppStrings.t('data_guru'), 28, isOtherActive: _selectedIndex == 16 || _selectedIndex == 11, isCollapsedOverride: effectivelyCollapsed),
+                  _sidebarItem(Icons.business_outlined, AppStrings.t('data_kelas'), 12, isOtherActive: _selectedIndex == 17 || (_selectedIndex == 15 && _detailSiswaReturnIndex == 17), isCollapsedOverride: effectivelyCollapsed),
+                  _sidebarItem(Icons.school_outlined, AppStrings.t('data_angkatan'), 6, isCollapsedOverride: effectivelyCollapsed),
 
                   _sidebarGroupLabel('KONTEN', effectivelyCollapsed),
-                  _sidebarItem(Icons.image_outlined, 'Dokumentasi', 4, isCollapsedOverride: effectivelyCollapsed),
-                  _sidebarItem(Icons.account_balance_outlined, 'Profil Sekolah', 7, isCollapsedOverride: effectivelyCollapsed),
+                  _sidebarItem(Icons.image_outlined, AppStrings.t('dokumentasi'), 4, isCollapsedOverride: effectivelyCollapsed),
+                  _sidebarItem(Icons.account_balance_outlined, AppStrings.t('profil_sekolah'), 7, isCollapsedOverride: effectivelyCollapsed),
 
                   _sidebarGroupLabel('SISTEM', effectivelyCollapsed),
-                  _sidebarItem(Icons.settings_outlined, 'Pengaturan', 8, isCollapsedOverride: effectivelyCollapsed),
+                  _sidebarItem(Icons.settings_outlined, AppStrings.t('pengaturan'), 8, isCollapsedOverride: effectivelyCollapsed),
                 ],
               ),
             ),
@@ -1060,21 +1069,21 @@ class _DasbhorPageState extends State<DasbhorPage> {
     bool isMobile = screenWidth < 600;
     
     final List<Map<String, dynamic>> menuItems = [
-      {'icon': Icons.fact_check_rounded, 'label': 'Absensi', 'index': 5, 'color': AppColors.paleBlue},
-      if (_userRole != 'User') {'icon': Icons.people_rounded, 'label': 'Data Siswa', 'index': 1, 'color': AppColors.paleGreen},
+      {'icon': Icons.fact_check_rounded, 'label': AppStrings.t('absensi'), 'index': 5, 'color': AppColors.paleBlue},
+      if (_userRole != 'User') {'icon': Icons.people_rounded, 'label': AppStrings.t('data_siswa'), 'index': 1, 'color': AppColors.paleGreen},
       // Data Guru tersedia untuk siswa (read-only: hanya lihat daftar guru).
-      {'icon': Icons.person_rounded, 'label': 'Data Guru', 'index': 28, 'color': AppColors.paleYellow},
+      {'icon': Icons.person_rounded, 'label': AppStrings.t('data_guru'), 'index': 28, 'color': AppColors.paleYellow},
       // Data Kelas & Data Angkatan tetap tersedia untuk siswa (read-only:
       // hanya kelas & angkatan miliknya sendiri).
-      {'icon': Icons.business_rounded, 'label': 'Data Kelas', 'index': 12, 'color': AppColors.paleRed},
-      if (_userRole != 'User') {'icon': Icons.edit_note_rounded, 'label': 'Penilaian', 'index': 3, 'color': AppColors.paleBlue},
-      {'icon': Icons.picture_as_pdf_rounded, 'label': 'E-Rapor PDF', 'index': 13, 'color': AppColors.paleGreen},
-      {'icon': Icons.school_rounded, 'label': 'Data Angkatan', 'index': 6, 'color': AppColors.paleYellow},
-      {'icon': Icons.collections_rounded, 'label': 'Dokumentasi', 'index': 4, 'color': AppColors.paleRed},
-      {'icon': Icons.account_balance_rounded, 'label': 'Profil Sekolah', 'index': 7, 'color': AppColors.accent},
-      {'icon': Icons.campaign_rounded, 'label': 'Pengumuman', 'index': 30, 'color': AppColors.paleBlue},
-      {'icon': Icons.menu_book_rounded, 'label': 'Pusat Panduan', 'index': 31, 'color': AppColors.paleYellow},
-      {'icon': Icons.settings_rounded, 'label': 'Pengaturan', 'index': 8, 'color': AppColors.accent},
+      {'icon': Icons.business_rounded, 'label': AppStrings.t('data_kelas'), 'index': 12, 'color': AppColors.paleRed},
+      if (_userRole != 'User') {'icon': Icons.edit_note_rounded, 'label': AppStrings.t('penilaian'), 'index': 3, 'color': AppColors.paleBlue},
+      {'icon': Icons.picture_as_pdf_rounded, 'label': AppStrings.t('e_rapor_pdf'), 'index': 13, 'color': AppColors.paleGreen},
+      {'icon': Icons.school_rounded, 'label': AppStrings.t('data_angkatan'), 'index': 6, 'color': AppColors.paleYellow},
+      {'icon': Icons.collections_rounded, 'label': AppStrings.t('dokumentasi'), 'index': 4, 'color': AppColors.paleRed},
+      {'icon': Icons.account_balance_rounded, 'label': AppStrings.t('profil_sekolah'), 'index': 7, 'color': AppColors.accent},
+      {'icon': Icons.campaign_rounded, 'label': AppStrings.t('pengumuman'), 'index': 30, 'color': AppColors.paleBlue},
+      {'icon': Icons.menu_book_rounded, 'label': AppStrings.t('pusat_panduan'), 'index': 31, 'color': AppColors.paleYellow},
+      {'icon': Icons.settings_rounded, 'label': AppStrings.t('pengaturan'), 'index': 8, 'color': AppColors.accent},
     ];
 
     return Container(
@@ -1212,7 +1221,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                   gradient: AppColors.brandGradient,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Text('$_announcementBaru BARU',
+                child: Text('$_announcementBaru ${AppStrings.t('baru')}',
                     style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: 0.3)),
               ),
             ],
@@ -1220,7 +1229,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
             TextButton(
               onPressed: () => _handleRestrictedAccess('Pengumuman', 30),
               style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), visualDensity: VisualDensity.compact),
-              child: Text('Lihat Semua',
+              child: Text(AppStrings.t('lihat_semua'),
                   style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w800, fontSize: 12.5)),
             ),
           ],
@@ -1239,7 +1248,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
               children: [
                 Icon(Icons.campaign_outlined, color: textMuted, size: 22),
                 const SizedBox(width: 12),
-                Expanded(child: Text('Belum ada pengumuman.', style: TextStyle(color: textSecondary, fontSize: 13))),
+                Expanded(child: Text(AppStrings.t('belum_ada_pengumuman_titik'), style: TextStyle(color: textSecondary, fontSize: 13))),
               ],
             ),
           )
@@ -1313,14 +1322,14 @@ class _DasbhorPageState extends State<DasbhorPage> {
       {
         'icon': Icons.description_rounded,
         'label': 'E-Rapor',
-        'sub': 'Input & cetak nilai',
+        'sub': AppStrings.t('input_cetak_nilai'),
         'index': _userRole == 'User' ? 13 : 3,
         'color': AppColors.sky,
       },
       {
         'icon': Icons.qr_code_scanner_rounded,
         'label': 'Absensi',
-        'sub': 'Scan QR Code',
+        'sub': AppStrings.t('scan_qr_code'),
         'index': 29,
         'color': AppColors.brand,
       },
@@ -1427,7 +1436,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Ringkasan Data",
+                    AppStrings.t('ringkasan_data'),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -1437,7 +1446,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    "Perbandingan statistik sekolah",
+                    AppStrings.t('perbandingan_statistik'),
                     style: TextStyle(
                       fontSize: 11.5,
                       color: textSecondary,
@@ -1642,7 +1651,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                       ),
                       SizedBox(height: 10),
                       Text(
-                        isMobile ? 'E-Rapor Digital' : 'E-Rapor $_schoolName',
+                        isMobile ? AppStrings.t('aplikasi_erapor_digital') : 'E-Rapor $_schoolName',
                         style: TextStyle(
                           fontSize: isDesktop ? 20 : 17,
                           fontWeight: FontWeight.w700,
@@ -1653,7 +1662,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                       ),
                       SizedBox(height: 6),
                       Text(
-                        'Kelola data akademik dengan efisien',
+                        AppStrings.t('kelola_akademik_efisien'),
                         style: TextStyle(
                           fontSize: 12,
                           color: AppColors.heroText.withValues(alpha: 0.7),
@@ -1667,14 +1676,14 @@ class _DasbhorPageState extends State<DasbhorPage> {
                         children: [
                           _heroInfoCard(
                             Icons.access_time_filled_rounded,
-                            DateFormat('HH:mm', 'id_ID').format(_currentTime),
+                            DateFormat('HH:mm', LocaleController.instance.isIndonesian ? 'id_ID' : 'en_US').format(_currentTime),
                             'Waktu',
                             AppColors.paleBlue
                           ),
                           SizedBox(width: 12),
                           _heroInfoCard(
                             Icons.calendar_month_rounded,
-                            isMobile ? DateFormat('d MMM yy', 'id_ID').format(_currentTime) : DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(_currentTime),
+                            isMobile ? DateFormat('d MMM yy', LocaleController.instance.isIndonesian ? 'id_ID' : 'en_US').format(_currentTime) : DateFormat('EEEE, d MMMM yyyy', LocaleController.instance.isIndonesian ? 'id_ID' : 'en_US').format(_currentTime),
                             'Tanggal',
                             AppColors.paleGreen
                           ),
@@ -1723,17 +1732,17 @@ class _DasbhorPageState extends State<DasbhorPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _bottomNavItem(Icons.home_rounded, 'Beranda', 0),
-              _bottomNavItem(Icons.people_rounded, 'Siswa', 1),
+              _bottomNavItem(Icons.home_rounded, AppStrings.t('beranda'), 0),
+              _bottomNavItem(Icons.people_rounded, AppStrings.t('siswa'), 1),
               const SizedBox(width: 60), // Space for the standout Menu button
-              if (_userRole == 'User') _bottomNavItem(Icons.fact_check_rounded, 'Absen', 5),
-              if (_userRole != 'User') _bottomNavItem(Icons.edit_note_rounded, 'Rapot', 3),
-              _bottomNavItem(Icons.person_rounded, 'Profil', 9),
+              if (_userRole == 'User') _bottomNavItem(Icons.fact_check_rounded, AppStrings.t('absensi'), 5),
+              if (_userRole != 'User') _bottomNavItem(Icons.edit_note_rounded, AppStrings.t('rapor'), 3),
+              _bottomNavItem(Icons.person_rounded, AppStrings.t('profil'), 9),
             ],
           ),
           Positioned(
             top: -20,
-            child: _buildStandoutNavItem(Icons.grid_view_rounded, 'Menu', 2),
+            child: _buildStandoutNavItem(Icons.grid_view_rounded, AppStrings.t('menu_cepat'), 2),
           ),
         ],
       ),

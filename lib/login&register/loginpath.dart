@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../config/app_strings.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/services/realtime_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -394,7 +395,7 @@ class _LoginPageState extends State<LoginPage> {
                                           ),
                                         ),
                                         Text(
-                                          'Sistem Informasi Akademik',
+                                          AppStrings.t('sistem_informasi_akademik'),
                                           style: TextStyle(
                                             color: Colors.white.withValues(alpha: 0.75),
                                             fontSize: 11,
@@ -418,13 +419,13 @@ class _LoginPageState extends State<LoginPage> {
                                         borderRadius: BorderRadius.circular(20),
                                         border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.star_rounded, color: Colors.amberAccent, size: 14),
-                                          SizedBox(width: 6),
+                                          const Icon(Icons.star_rounded, color: Colors.amberAccent, size: 14),
+                                          const SizedBox(width: 6),
                                           Text(
-                                            'Portal Digital Terpadu Sekolah',
+                                            AppStrings.t('badge_portal'),
                                             style: TextStyle(
                                               color: Colors.white,
                                               fontWeight: FontWeight.w700,
@@ -435,8 +436,8 @@ class _LoginPageState extends State<LoginPage> {
                                       ),
                                     ),
                                     const SizedBox(height: 14),
-                                    const Text(
-                                      'Kelola & Pantau Rapor\nSiswa Lebih Mudah',
+                                    Text(
+                                      AppStrings.t('hero_judul'),
                                       style: TextStyle(
                                         color: Colors.white,
                                         fontSize: 28,
@@ -447,7 +448,7 @@ class _LoginPageState extends State<LoginPage> {
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
-                                      'Platform digital modern untuk transparansi laporan hasil belajar, absensi, dan administrasi sekolah secara realtime.',
+                                      AppStrings.t('hero_sub'),
                                       style: TextStyle(
                                         color: Colors.white.withValues(alpha: 0.85),
                                         fontSize: 12.5,
@@ -459,20 +460,20 @@ class _LoginPageState extends State<LoginPage> {
                                     // Feature Cards List
                                     _buildDesktopFeatureCard(
                                       icon: Icons.analytics_rounded,
-                                      title: 'Manajemen Rapor Terpadu',
-                                      subtitle: 'Perhitungan nilai otomatis dan pembuatan dokumen PDF resmi.',
+                                      title: AppStrings.t('fitur_rapor_judul'),
+                                      subtitle: AppStrings.t('fitur_rapor_sub'),
                                     ),
                                     const SizedBox(height: 8),
                                     _buildDesktopFeatureCard(
                                       icon: Icons.shield_outlined,
-                                      title: 'Keamanan Akses Terjamin',
-                                      subtitle: 'Otentikasi terpisah untuk NIS Siswa/Ortu dan Email Guru.',
+                                      title: AppStrings.t('fitur_aman_judul'),
+                                      subtitle: AppStrings.t('fitur_aman_sub'),
                                     ),
                                     const SizedBox(height: 8),
                                     _buildDesktopFeatureCard(
                                       icon: Icons.bolt_rounded,
-                                      title: 'Akses Cepat & Realtime',
-                                      subtitle: 'Notifikasi langsung dan sinkronisasi data seketika.',
+                                      title: AppStrings.t('fitur_realtime_judul'),
+                                      subtitle: AppStrings.t('fitur_realtime_sub'),
                                     ),
                                   ],
                                 ),
@@ -712,7 +713,7 @@ class _LoginPageState extends State<LoginPage> {
               Icon(Icons.verified_user_rounded, size: 14, color: AppColors.brandInk),
               SizedBox(width: 6),
               Text(
-                'Aplikasi e-Rapor Digital',
+                AppStrings.t('aplikasi_erapor_digital'),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -725,7 +726,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: 10),
         Text(
-          'Selamat Datang 👋',
+          AppStrings.t('selamat_datang_emoji'),
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 26,
@@ -736,7 +737,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Masuk ke sistem informasi TK IT AL-HANIF LEDENG',
+          AppStrings.t('login_tagline'),
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13,
@@ -773,16 +774,16 @@ class _LoginPageState extends State<LoginPage> {
           // Input Fields
           _buildTextField(
             controller: _emailController,
-            label: 'NIS atau Alamat Email',
-            hint: 'Masukkan NIS atau Email Anda',
+            label: AppStrings.t('nis_atau_email'),
+            hint: AppStrings.t('nis_atau_email_hint'),
             icon: Icons.badge_outlined,
             keyboardType: TextInputType.emailAddress,
           ),
           const SizedBox(height: 16),
           _buildTextField(
             controller: _passwordController,
-            label: 'Kata Sandi',
-            hint: 'Masukkan kata sandi',
+            label: AppStrings.t('kata_sandi'),
+            hint: AppStrings.t('kata_sandi_hint'),
             icon: Icons.lock_outline_rounded,
             isPassword: true,
             isObscured: !_isPasswordVisible,
@@ -850,11 +851,11 @@ class _LoginPageState extends State<LoginPage> {
                             strokeWidth: 2.5,
                           ),
                         )
-                      : const Row(
+                      : Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              'Masuk Sekarang',
+                              AppStrings.t('masuk_sekarang'),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 14.5,
@@ -897,7 +898,7 @@ class _LoginPageState extends State<LoginPage> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'Belum punya akun?',
+                AppStrings.t('belum_punya_akun'),
                 style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12.5,
@@ -923,7 +924,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
           const SizedBox(height: 2),
           Text(
-            'Orang Tua/Siswa silakan masuk menggunakan NIS',
+            AppStrings.t('masuk_pakai_nis'),
             style: TextStyle(
               fontSize: 11.5,
               color: AppColors.textSecondary,

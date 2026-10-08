@@ -5,6 +5,8 @@ import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/services/realtime_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:laporsekolaherapor/config/theme_controller.dart';
+import 'package:laporsekolaherapor/config/locale_controller.dart';
+import 'package:laporsekolaherapor/config/app_strings.dart';
 import '../utils/push_notification_service.dart';
 import '../dasbhor/profil_page.dart';
 import '../login&register/loginpath.dart';
@@ -29,6 +31,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
 
   @override
   void dispose() {
+    LocaleController.instance.removeListener(_onLocaleChanged);
     _notifNotifier.dispose();
     super.dispose();
   }
@@ -36,7 +39,12 @@ class _PengaturanPageState extends State<PengaturanPage> {
   @override
   void initState() {
     super.initState();
+    LocaleController.instance.addListener(_onLocaleChanged);
     _fetchUserRole();
+  }
+
+  void _onLocaleChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _fetchUserRole() async {
@@ -108,7 +116,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                   SizedBox(width: 8),
                 ],
                 Text(
-                  'Pengaturan',
+                  AppStrings.t('pengaturan'),
                   style: TextStyle(
                     fontSize: isMobile ? 20 : 26,
                     fontWeight: FontWeight.bold,
@@ -119,13 +127,13 @@ class _PengaturanPageState extends State<PengaturanPage> {
             ),
           ),
           
-          _buildSectionTitle('Akun'),
+          _buildSectionTitle(AppStrings.t('akun')),
           const SizedBox(height: 12),
           _buildSettingsCard([
             _buildSettingsTile(
               icon: Icons.person_outline_rounded,
-              title: 'Profil Saya',
-              subtitle: 'Kelola informasi profil Anda',
+              title: AppStrings.t('profil_saya'),
+              subtitle: AppStrings.t('profil_saya_sub'),
               onTap: () {
                 if (widget.isEmbedded && widget.onNavigate != null) {
                   widget.onNavigate!(9); // Index untuk Profil Saya
@@ -141,8 +149,8 @@ class _PengaturanPageState extends State<PengaturanPage> {
               _buildDivider(),
               _buildSettingsTile(
                 icon: Icons.verified_user_outlined,
-                title: 'Verifikasi Pendaftaran',
-                subtitle: 'Setujui akun pendaftar baru',
+                title: AppStrings.t('verifikasi_pendaftaran'),
+                subtitle: AppStrings.t('verifikasi_sub'),
                 onTap: () {
                   if (widget.isEmbedded && widget.onNavigate != null) {
                     widget.onNavigate!(22);
@@ -157,8 +165,8 @@ class _PengaturanPageState extends State<PengaturanPage> {
               _buildDivider(),
               _buildSettingsTile(
                 icon: Icons.people_outline_rounded,
-                title: 'Daftar Akun Terdaftar',
-                subtitle: 'Lihat semua pengguna aplikasi',
+                title: AppStrings.t('daftar_akun'),
+                subtitle: AppStrings.t('daftar_akun_sub'),
                 onTap: () {
                   if (widget.isEmbedded && widget.onNavigate != null) {
                     widget.onNavigate!(23);
@@ -174,8 +182,8 @@ class _PengaturanPageState extends State<PengaturanPage> {
             _buildDivider(),
             _buildSettingsTile(
               icon: Icons.lock_outline_rounded,
-              title: 'Keamanan',
-              subtitle: 'Ganti kata sandi',
+              title: AppStrings.t('keamanan'),
+              subtitle: AppStrings.t('keamanan_sub'),
               onTap: () {
                 // Siswa kini bisa ganti kata sandi sendiri (endpoint backend
                 // memperbarui students.password_hash untuk token role 'User').
@@ -191,7 +199,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
             ),
           ]),
           const SizedBox(height: 24),
-          _buildSectionTitle('Aplikasi'),
+          _buildSectionTitle(AppStrings.t('aplikasi')),
           const SizedBox(height: 12),
           _buildSettingsCard([
             // Toggle Mode Gelap — fungsional, tersimpan di SharedPreferences.
@@ -219,11 +227,11 @@ class _PengaturanPageState extends State<PengaturanPage> {
                     ),
                   ),
                   title: Text(
-                    'Mode Gelap',
+                    AppStrings.t('mode_gelap'),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textDark),
                   ),
                   subtitle: Text(
-                    'Tampilan gelap ala vibe coding',
+                    AppStrings.t('mode_gelap_sub'),
                     style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                   ),
                 );
@@ -257,23 +265,38 @@ class _PengaturanPageState extends State<PengaturanPage> {
                     ),
                   ),
                   title: Text(
-                    'Notifikasi',
+                    AppStrings.t('notifikasi'),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textDark),
                   ),
                   subtitle: Text(
                     PushNotificationService.notifEnabled
-                        ? 'Notifikasi aktif'
-                        : 'Notifikasi dimatikan',
+                        ? AppStrings.t('notifikasi_aktif')
+                        : AppStrings.t('notifikasi_mati'),
                     style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                   ),
                 );
               },
             ),
             _buildDivider(),
+            // Menu Bahasa — fungsional. Membuka dialog pilihan Indonesia/Inggris.
+            // Bahasa disimpan di SharedPreferences lewat LocaleController.
+            ListenableBuilder(
+              listenable: LocaleController.instance,
+              builder: (context, _) {
+                final code = LocaleController.instance.code;
+                return _buildSettingsTile(
+                  icon: Icons.translate_rounded,
+                  title: AppStrings.t('bahasa'),
+                  subtitle: LocaleController.displayName(code),
+                  onTap: _showLanguageDialog,
+                );
+              },
+            ),
+            _buildDivider(),
             _buildSettingsTile(
               icon: Icons.info_outline_rounded,
-              title: 'Tentang Aplikasi',
-              subtitle: 'Versi 1.0.0',
+              title: AppStrings.t('tentang_aplikasi'),
+              subtitle: '${AppStrings.t('versi')} 1.0.0',
               onTap: () {
                 showAboutDialog(
                   context: context,
@@ -291,7 +314,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
           _buildSettingsCard([
             _buildSettingsTile(
               icon: Icons.logout_rounded,
-              title: 'Keluar',
+              title: AppStrings.t('keluar'),
               titleColor: Colors.redAccent,
               iconColor: Colors.redAccent,
               showTrailing: false,
@@ -299,19 +322,19 @@ class _PengaturanPageState extends State<PengaturanPage> {
                 showDialog(
                   context: context,
                   builder: (context) => AlertDialog(
-                    title: const Text('Keluar'),
+                    title: Text(AppStrings.t('keluar')),
                     content: const Text('Apakah Anda yakin ingin keluar dari akun?'),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: const Text('Batal'),
+                        child: Text(AppStrings.t('batal')),
                       ),
                       TextButton(
                         onPressed: () {
                           Navigator.pop(context);
                           _signOut();
                         },
-                        child: const Text('Keluar', style: TextStyle(color: Colors.redAccent)),
+                        child: Text(AppStrings.t('keluar'), style: const TextStyle(color: Colors.redAccent)),
                       ),
                     ],
                   ),
@@ -327,6 +350,82 @@ class _PengaturanPageState extends State<PengaturanPage> {
 
 
 
+
+  /// Dialog pilihan bahasa (Indonesia / Inggris). Pilihan langsung
+  /// diterapkan & disimpan; MaterialApp di-rebuild lewat LocaleController.
+  Future<void> _showLanguageDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        return ListenableBuilder(
+          listenable: LocaleController.instance,
+          builder: (ctx, _) {
+            final current = LocaleController.instance.code;
+            return AlertDialog(
+              title: Text(AppStrings.t('pilih_bahasa')),
+              contentPadding: const EdgeInsets.symmetric(vertical: 8),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildLanguageOption(
+                    ctx,
+                    code: 'id',
+                    label: 'Bahasa Indonesia',
+                    sub: 'Bahasa pengantar aplikasi dalam Bahasa Indonesia',
+                    selected: current == 'id',
+                  ),
+                  _buildLanguageOption(
+                    ctx,
+                    code: 'en',
+                    label: 'English',
+                    sub: 'App interface language in English',
+                    selected: current == 'en',
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(AppStrings.t('tutup')),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildLanguageOption(
+    BuildContext ctx, {
+    required String code,
+    required String label,
+    required String sub,
+    required bool selected,
+  }) {
+    final accent = AppColors.isDark ? AppColors.brand : AppColors.primary;
+    return ListTile(
+      onTap: () async {
+        await LocaleController.instance.setLanguage(code);
+        if (ctx.mounted) Navigator.pop(ctx);
+      },
+      leading: Icon(
+        selected ? Icons.radio_button_checked : Icons.radio_button_off,
+        color: selected ? accent : AppColors.textMuted,
+      ),
+      title: Text(
+        label,
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: selected ? accent : AppColors.textDark,
+        ),
+      ),
+      subtitle: Text(
+        sub,
+        style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+      ),
+    );
+  }
 
   Widget _buildSectionTitle(String title) {
     return Padding(

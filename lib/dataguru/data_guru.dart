@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../config/app_strings.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/realtime_service.dart';
@@ -187,7 +188,7 @@ class _DataGuruPageState extends State<DataGuruPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Data Guru',
+            AppStrings.t('data_guru'),
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: textDark, letterSpacing: -0.5),
           ),
           if (widget.userRole == 'Admin' || widget.userRole == 'Super Admin') ...[
@@ -240,7 +241,7 @@ class _DataGuruPageState extends State<DataGuruPage> {
       children: [
         Row(
           children: [
-            Flexible(child: Text('Data Guru', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: textDark))),
+            Flexible(child: Text(AppStrings.t('data_guru'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: textDark))),
             const SizedBox(width: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -521,7 +522,7 @@ class _DataGuruPageState extends State<DataGuruPage> {
           border: Border.all(color: AppColors.borderColor),
           boxShadow: AppColors.cardShadow,
         ),
-        child: Text('Belum ada data guru', style: TextStyle(color: textMuted, fontSize: 13, fontWeight: FontWeight.w600)),
+        child: Text(AppStrings.t('belum_ada_guru'), style: TextStyle(color: textMuted, fontSize: 13, fontWeight: FontWeight.w600)),
       );
     }
     return Container(
@@ -570,7 +571,7 @@ class _DataGuruPageState extends State<DataGuruPage> {
           Expanded(
             flex: 2,
             child: Text(
-              'AKSI',
+              AppStrings.t('aksi'),
               textAlign: TextAlign.right,
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: textMuted, letterSpacing: 0.6),
             ),

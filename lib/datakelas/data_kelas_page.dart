@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../config/app_strings.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/realtime_service.dart';
@@ -366,7 +367,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Data Kelas', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: textDark)),
+                  Text(AppStrings.t('data_kelas'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: textDark)),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
@@ -546,7 +547,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
             const SizedBox(height: 40),
             Icon(Icons.groups_rounded, size: 64, color: textMuted),
             const SizedBox(height: 16),
-            Text('Belum ada data kelas', style: TextStyle(color: textSecondary, fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(AppStrings.t('belum_ada_kelas'), style: TextStyle(color: textSecondary, fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 8),
             Text('Data akan muncul otomatis setelah Anda\nmenambahkan data siswa.', 
               textAlign: TextAlign.center,
