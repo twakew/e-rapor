@@ -91,7 +91,7 @@ class ApiService {
 
     // Load token
     final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString('jwt_token');
+    _token = prefs.getString('2Km73gVdOglvTO5nR5dhRrfuaLCBmGUZ9muusdccGYk');
 
     _dio.interceptors.add(
       InterceptorsWrapper(
