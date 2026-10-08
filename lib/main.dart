@@ -8,12 +8,15 @@ import 'config/locale_controller.dart';
 import 'services/api_service.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:media_kit/media_kit.dart';
 import 'splash_screen.dart';
 import 'utils/push_notification_service.dart';
 import 'services/realtime_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // media_kit: pemutar video lintas platform (termasuk Windows/Linux).
+  MediaKit.ensureInitialized();
 
   // Di build rilis, bisukan debugPrint secara global supaya tidak ada data
   // (nama siswa, params API, respons) yang bocor ke log perangkat.

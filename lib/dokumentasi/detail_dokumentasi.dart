@@ -8,7 +8,8 @@ import 'package:http/http.dart' as http;
 import 'dart:io';
 import 'dart:ui';
 import 'package:path_provider/path_provider.dart';
-import 'package:video_player/video_player.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 import '../utils/notification_helper.dart';
 import '../utils/media_helper.dart';
 
@@ -27,7 +28,9 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> with Loca
   bool _isDownloading = false;
   bool _showInfo = true;
   bool _videoError = false;
-  VideoPlayerController? _vc;
+  Player? _mkPlayer;
+  VideoController? _mkController;
+  double _mkAspect = 16 / 9;
 
   @override
   void initState() {
@@ -37,21 +40,32 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> with Loca
     // ponytail: mode video hanya untuk item tunggal; kalau nanti gallery
     // campur foto+video, pisah jadi list media bertipe.
     if (_images.isNotEmpty && isVideoUrl(_images.first)) {
-      _vc = VideoPlayerController.networkUrl(Uri.parse(_images.first.trim()));
-      _vc!.initialize().then((_) {
-        if (mounted) setState(() {});
-      }).catchError((e) {
-        // Video gagal (mis. server mati / format tak didukung) — jangan biarkan
-        // layar hitam kosong: tampilkan pesan yang bisa dimengerti pengguna.
+      // Pakai media_kit (mendukung Windows/Linux/macOS/Android/iOS).
+      try {
+        final player = Player();
+        _mkPlayer = player;
+        _mkController = VideoController(player);
+        player.stream.error.listen((e) {
+          debugPrint('Video gagal dimuat: $e');
+          if (mounted) setState(() => _videoError = true);
+        });
+        player.stream.width.listen((w) {
+          final h = player.state.height;
+          if (w != null && w > 0 && h != null && h > 0 && mounted) {
+            setState(() => _mkAspect = w / h);
+          }
+        });
+        player.open(Media(_images.first.trim()), play: false);
+      } catch (e) {
         debugPrint('Video gagal dimuat: $e');
         if (mounted) setState(() => _videoError = true);
-      });
+      }
     }
   }
 
   @override
   void dispose() {
-    _vc?.dispose();
+    _mkPlayer?.dispose();
     super.dispose();
   }
 
@@ -65,7 +79,7 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> with Loca
     setState(() => _isDownloading = true);
 
     try {
-      final bool isVideo = _vc != null;
+      final bool isVideo = _mkPlayer != null;
       final String url = (isVideo ? _images.first : _images[_currentPage]).trim();
       final response = await http.get(Uri.parse(url));
       if (response.statusCode != 200) throw Exception('Gagal mengunduh file');
@@ -130,7 +144,7 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> with Loca
           // 1. Full Image Gallery
           GestureDetector(
             onTap: () => setState(() => _showInfo = !_showInfo),
-            child: _vc != null
+            child: _mkPlayer != null
                 ? _buildVideoPlayer()
                 : _images.isEmpty
                     ? const Center(child: Icon(Icons.image_not_supported_outlined, size: 80, color: Colors.white24))
@@ -170,9 +184,9 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> with Loca
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 300),
               // Mode video: header (Kembali/Unduh) selalu tampil.
-              opacity: (_showInfo || _vc != null) ? 1.0 : 0.0,
+              opacity: (_showInfo || _mkPlayer != null) ? 1.0 : 0.0,
               child: IgnorePointer(
-                ignoring: !(_showInfo || _vc != null),
+                ignoring: !(_showInfo || _mkPlayer != null),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -188,7 +202,7 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> with Loca
                     ),
                     Row(
                       children: [
-                        if (_vc == null && _images.length > 1)
+                        if (_mkPlayer == null && _images.length > 1)
                           ClipRRect(
                             borderRadius: BorderRadius.circular(12),
                             child: BackdropFilter(
@@ -221,7 +235,7 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> with Loca
           ),
 
           // 3. Info Panel - Glassmorphism Effect
-          if (_vc == null)
+          if (_mkPlayer == null)
             Positioned(
             bottom: 24,
             left: 16,
@@ -314,59 +328,28 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> with Loca
             const Icon(Icons.videocam_off_rounded, size: 64, color: Colors.white38),
             const SizedBox(height: 12),
             Text(AppStrings.tr('Video tidak dapat diputar'),
-                style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold)),
+                style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             Text(AppStrings.tr('Pastikan server sekolah menyala & HP di WiFi yang sama.'),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white38, fontSize: 12)),
+                style: const TextStyle(color: Colors.white38, fontSize: 12)),
           ],
         ),
       );
     }
-    final vc = _vc!;
-    return GestureDetector(
-      onTap: () => vc.value.isPlaying ? vc.pause() : vc.play(),
-      child: Center(
-        child: AspectRatio(
-          aspectRatio: vc.value.isInitialized && vc.value.aspectRatio > 0 ? vc.value.aspectRatio : 16 / 9,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              VideoPlayer(vc),
-              ValueListenableBuilder<VideoPlayerValue>(
-                valueListenable: vc,
-                builder: (context, value, _) {
-                  return IgnorePointer(
-                    ignoring: !value.isInitialized || value.isPlaying,
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 200),
-                      opacity: value.isPlaying ? 0.0 : 1.0,
-                      child: const Icon(Icons.play_circle_fill_rounded, size: 72, color: Colors.white70),
-                    ),
-                  );
-                },
-              ),
-              Positioned(
-                left: 12,
-                right: 12,
-                bottom: 8,
-                child: ValueListenableBuilder<VideoPlayerValue>(
-                  valueListenable: vc,
-                  builder: (context, value, _) {
-                    final maxMs = value.duration.inMilliseconds <= 0
-                        ? 1
-                        : value.duration.inMilliseconds;
-                    final pos = value.position.inMilliseconds.clamp(0, maxMs);
-                    return Slider(
-                      value: pos.toDouble(),
-                      max: maxMs.toDouble(),
-                      onChanged: (v) => vc.seekTo(Duration(milliseconds: v.round())),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
+    // media_kit mendukung Windows/Linux/macOS/Android/iOS (video_player tidak
+    // punya plugin Windows -> video tidak bisa diputar di desktop).
+    final controller = _mkController;
+    if (controller == null) {
+      return const Center(child: CircularProgressIndicator(color: Colors.white));
+    }
+    return Center(
+      child: AspectRatio(
+        aspectRatio: _mkAspect > 0 ? _mkAspect : 16 / 9,
+        child: Video(
+          controller: controller,
+          controls: AdaptiveVideoControls,
+          fill: Colors.black,
         ),
       ),
     );
