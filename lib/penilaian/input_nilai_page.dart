@@ -890,6 +890,17 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
   }
 
 
+  /// Materi/Target yang dikirim ke AI. HANYA untuk aspek di bagian
+  /// "Projek Profil" + "Program Unggulan"; aspek lain mengembalikan ''.
+  String _materialForAi(String category) {
+    const materialCats = {
+      'Projek Penguatan Profil Lulusan',
+      'Qiro\'ati', 'Ibadah', 'Pendidikan Aqidah', 'Bahasa Arab',
+    };
+    if (!materialCats.contains(category)) return '';
+    return _materialControllers[category]?.text.trim() ?? '';
+  }
+
   /// Generate deskripsi rapor OTOMATIS via AI (n8n/bridge -> LLM).
   /// Dipicu saat guru memilih level (BSB/BSH/MB). Hasil ~100 kata.
   Future<void> _generateAiDescription(String category) async {
@@ -905,9 +916,11 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
         kategori: category,
         level: code,
         semester: widget.initialSemester ?? 1,
-        // Kirim Materi/Target yang diisi guru supaya AI membacanya
-        // (mis. Qiro'ati -> "Jilid Pra TK A").
-        materi: _materialControllers[category]?.text.trim() ?? '',
+        // Materi/Target hanya dipakai AI untuk "Projek Profil" dan
+        // "Program Unggulan" (Qiro'ati, Ibadah, Pendidikan Aqidah, Bahasa
+        // Arab) — sesuai permintaan user. Aspek lain dikirim kosong agar AI
+        // tidak memakai materi yang tak relevan.
+        materi: _materialForAi(category),
       );
       final teks = (res['deskripsi'] ?? '').toString().trim();
       if (!mounted) return;
@@ -937,10 +950,14 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
   Widget _buildEditorContent(String category) {
     final numericCats = ['Berat Badan', 'Tinggi Badan', 'Lingkar Kepala', 'Hadir', 'Sakit', 'Izin', 'Tanpa Keterangan'];
     bool isNumeric = numericCats.contains(category);
-    // Materi/Target tampil untuk SEMUA aspek non-numerik (kecuali Refleksi),
-    // supaya guru/admin bisa mengisi materi apa pun yang akan dibaca AI
-    // saat membuat deskripsi (mis. Qiro'ati: "Jilid Pra TK A").
-    bool hasMaterial = !isNumeric && category != 'Refleksi Orang Tua';
+    // Materi/Target HANYA di dua bagian yang punya target materi (permintaan
+    // user): "Projek Profil" + "Program Unggulan" (Qiro'ati, Ibadah,
+    // Pendidikan Aqidah, Bahasa Arab). Aspek lain tidak menampilkan kolom ini.
+    const materialCats = [
+      'Projek Penguatan Profil Lulusan',
+      'Qiro\'ati', 'Ibadah', 'Pendidikan Aqidah', 'Bahasa Arab',
+    ];
+    bool hasMaterial = materialCats.contains(category);
 
     return Container(
       padding: _isMobile ? EdgeInsets.zero : const EdgeInsets.all(32),
