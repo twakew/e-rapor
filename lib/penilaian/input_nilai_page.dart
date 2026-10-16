@@ -455,14 +455,12 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
                       if (!_isMobile) _buildInfoCards(),
                       if (_isMobile) ...[
                         _buildMobileStudentHeader(),
-                        const SizedBox(height: 16),
-                      ],
-                      const SizedBox(height: 24),
-                      _buildHorizontalTabs(),
-                      const SizedBox(height: 24),
-                      if (_isMobile)
-                        _buildMobileContent()
-                      else
+                        const SizedBox(height: 18),
+                        _buildMobileAllAspects(),
+                      ] else ...[
+                        const SizedBox(height: 24),
+                        _buildHorizontalTabs(),
+                        const SizedBox(height: 24),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -471,6 +469,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
                             Expanded(flex: 7, child: _buildEditorContent(_activeCategory)),
                           ],
                         ),
+                      ],
                       // Ruang bawah ekstra di HP supaya konten terakhir tidak
                       // tertutup tombol 'Simpan' (FAB) + bottom nav dashboard.
                       SizedBox(height: _isMobile ? 200 : 40),
@@ -702,34 +701,115 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
     );
   }
 
-  Widget _buildMobileContent() {
-    List<Map<String, dynamic>> aspects = _getAspectsForActiveTab();
+  /// Apakah satu aspek sudah punya isian (nilai / catatan / materi / foto)?
+  bool _isAspectFilled(String cat) {
+    final score = _grades[cat] ?? '';
+    final notes = _notesControllers[cat]?.text.trim() ?? '';
+    final material = _materialControllers[cat]?.text.trim() ?? '';
+    final hasImg = (_selectedImages[cat]?.isNotEmpty ?? false);
+    return score.isNotEmpty || notes.isNotEmpty || material.isNotEmpty || hasImg;
+  }
+
+  /// Daftar bagian (grup) penilaian — semua ditampilkan sebagai chip.
+  static const List<Map<String, dynamic>> _groupTabs = [
+    {'t': 'Capaian Pembelajaran', 'i': Icons.school_rounded},
+    {'t': 'Projek Profil', 'i': Icons.stars_rounded},
+    {'t': 'Program Unggulan', 'i': Icons.workspace_premium_rounded},
+    {'t': 'Tahfidz', 'i': Icons.menu_book_rounded},
+    {'t': 'Pertumbuhan & Kehadiran', 'i': Icons.monitor_heart_rounded},
+    {'t': 'Refleksi', 'i': Icons.chat_bubble_rounded},
+  ];
+
+  /// Mobile: SEMUA aspek ditampilkan memanjang ke bawah — cukup scroll & isi.
+  Widget _buildMobileAllAspects() {
     return Column(
-      children: aspects.map((e) {
-        bool active = _activeCategory == e['t'];
-        return Container(
-          margin: const EdgeInsets.only(bottom: 12),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (int gi = 0; gi < _groupTabs.length; gi++) ...[
+          _buildGroupHeader(gi),
+          const SizedBox(height: 12),
+          for (final e in _aspectsForTab(gi)) ...[
+            _buildAspectCard(e['t'] as String, e['i'] as IconData),
+            const SizedBox(height: 14),
+          ],
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+
+  /// Judul grup + progres (mis. "Capaian Pembelajaran  1/3 terisi").
+  Widget _buildGroupHeader(int gi) {
+    final g = _groupTabs[gi];
+    final aspects = _aspectsForTab(gi);
+    final filled = aspects.where((e) => _isAspectFilled(e['t'] as String)).length;
+    final total = aspects.length;
+    final allDone = filled == total;
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(7),
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: active ? primaryInk : AppColors.borderColor),
+            color: AppColors.iconTileBg,
+            borderRadius: BorderRadius.circular(9),
           ),
-          child: ExpansionTile(
-            initiallyExpanded: active,
-            onExpansionChanged: (val) {
-              if (val) setState(() => _activeCategory = e['t']);
-            },
-            leading: Icon(e['i'] as IconData, color: active ? primaryInk : textMuted),
-            title: Text(e['t'] as String, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: active ? primaryInk : darkNavy)),
+          child: Icon(g['i'] as IconData, size: 15, color: AppColors.iconTileFg),
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Text(g['t'] as String,
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900,
+                  color: darkNavy, letterSpacing: 0.2)),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+          decoration: BoxDecoration(
+            color: allDone ? colorBSB.withValues(alpha: 0.12) : AppColors.paleYellow,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text('$filled/$total',
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold,
+                  color: allDone ? colorBSB : AppColors.paleYellowText)),
+        ),
+      ],
+    );
+  }
+
+  /// Satu kartu aspek: judul + status terisi + seluruh form penilaiannya.
+  Widget _buildAspectCard(String cat, IconData icon) {
+    final done = _isAspectFilled(cat);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+            color: done ? colorBSB.withValues(alpha: 0.45) : AppColors.borderColor,
+            width: done ? 1.4 : 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: _buildEditorContent(e['t'] as String),
-              )
+              Icon(icon, size: 17, color: textMuted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(cat,
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold,
+                        color: darkNavy)),
+              ),
+              Icon(
+                done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                size: 18,
+                color: done ? colorBSB : AppColors.borderColor,
+              ),
             ],
           ),
-        );
-      }).toList(),
+          const SizedBox(height: 16),
+          _buildEditorContent(cat),
+        ],
+      ),
     );
   }
 
@@ -774,8 +854,11 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
     );
   }
 
-  List<Map<String, dynamic>> _getAspectsForActiveTab() {
-    switch (_mainTabController.index) {
+  List<Map<String, dynamic>> _getAspectsForActiveTab() => _aspectsForTab(_mainTabController.index);
+
+  /// Daftar aspek untuk satu grup/bagian (index 0..5).
+  List<Map<String, dynamic>> _aspectsForTab(int tabIndex) {
+    switch (tabIndex) {
       case 0: return [
         {'t': 'Nilai Agama dan Budi Pekerti', 'i': Icons.church_outlined}, 
         {'t': 'Jati Diri', 'i': Icons.person_outline}, 
