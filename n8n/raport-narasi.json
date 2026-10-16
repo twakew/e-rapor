@@ -12,22 +12,34 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "id": "n1",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
-      "webhookId": "raport-narasi"
+      "position": [
+        220,
+        300
+      ],
+      "webhookId": "raport-narasi",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "webhookauth00001",
+          "name": "Raport Webhook Auth"
+        }
+      }
     },
     {
       "parameters": {
-        "jsCode": "\nconst body = ($json.body && typeof $json.body === 'object') ? $json.body : $json;\nconst nama = (body.nama || body.name || 'Ananda').toString();\nconst nis = (body.nis || '').toString();\nconst kelas = (body.kelas || body.class || '').toString();\nconst kategori = (body.kategori || body.category || 'Perkembangan Anak').toString();\nconst kode = (body.level || body.kode || 'BSH').toString().toUpperCase();\nconst semester = body.semester || 1;\n\nconst map = {\n  BSB: 'Berkembang Sangat Baik',\n  BSH: 'Berkembang Sesuai Harapan',\n  MB:  'Mulai Berkembang',\n  BB:  'Belum Berkembang',\n};\nconst label = map[kode] || body.level || kode;\n\n// Permintaan user: klik level (BSB/BSH/MB) -> AI generate deskripsi ~100 KATA.\nconst prompt =\n  'Kamu guru wali kelas TK (Kurikulum Merdeka). Buatkan SATU paragraf ' +\n  'DESKRIPSI CAPAIAN RAPORT yang mengalir untuk satu siswa pada satu aspek ' +\n  'perkembangan saja, SEKITAR 100 KATA (minimal 90, maksimal 110 kata). ' +\n  'Bahasa Indonesia positif, membangun, baku khas raport TK. ' +\n  'Sebut nama anak, gambarkan capaian pada aspek tersebut sesuai tingkatannya, ' +\n  'sertakan kalimat tentang sikap/kebiasaan anak sehari-hari, ' +\n  'dan tutup dengan kalimat harapan/motivasi singkat. ' +\n  'Balas HANYA paragraf deskripsinya saja, tanpa judul, tanpa tanda kutip, ' +\n  'tanpa penomoran, tanpa baris kosong.\\n\\n' +\n  '--- DATA ---\\n' +\n  'Nama: ' + nama + '\\n' +\n  'NIS: ' + nis + '\\n' +\n  'Kelas: ' + kelas + '\\n' +\n  'Semester: ' + semester + '\\n' +\n  'Aspek/Kategori: ' + kategori + '\\n' +\n  'Capaian: ' + kode + ' (' + label + ')';\n\nreturn [{ json: { request: { prompt: prompt, timeout: 120, max_tokens: 400 } } }];\n"
+        "jsCode": "\nconst body = ($json.body && typeof $json.body === 'object') ? $json.body : $json;\nconst nama = (body.nama || body.name || 'Ananda').toString();\nconst nis = (body.nis || '').toString();\nconst kelas = (body.kelas || body.class || '').toString();\nconst kategori = (body.kategori || body.category || 'Perkembangan Anak').toString();\nconst kode = (body.level || body.kode || 'BSH').toString().toUpperCase();\nconst semester = body.semester || 1;\n\nconst INFO = {\n  BSB: { label: 'Berkembang Sangat Baik',\n         nada: 'anak SUDAH SANGAT UNGGUL: konsisten, mandiri tanpa perlu diingatkan, dapat menjadi TELADAN' },\n  BSH: { label: 'Berkembang Sesuai Harapan',\n         nada: 'anak SUDAH BERKEMBANG BAIK sesuai harapan usianya: mampu dengan sedikit arahan, ada kemajuan positif' },\n  MB:  { label: 'Mulai Berkembang',\n         nada: 'anak BARU MULAI menunjukkan kemampuan tersebut: masih PERLU BIMBINGAN, dorongan, dan contoh' },\n  BB:  { label: 'Belum Berkembang',\n         nada: 'anak MASIH SANGAT MEMERLUKAN bimbingan dan pendampingan intensif' },\n};\nconst info = INFO[kode] || { label: body.level || kode, nada: 'sesuai tingkat capaian ' + kode };\n\nconst prompt =\n  'Kamu guru wali kelas TK (Kurikulum Merdeka) yang menulis rapor resmi sekolah Islam. ' +\n  'Buatkan SATU paragraf DESKRIPSI CAPAIAN untuk satu siswa pada SATU aspek perkembangan. ' +\n  'PANJANG WAJIB SEKITAR 100 KATA (minimal 90, maksimal 110 kata).\\n\\n' +\n  'DATA:\\n' +\n  'Nama anak: ' + nama + '\\n' +\n  'Aspek: ' + kategori + '\\n' +\n  'Tingkat capaian: ' + kode + ' (' + info.label + ')\\n\\n' +\n  'ATURAN ISI (WAJIB):\\n' +\n  '1. Nada HARUS mencerminkan tingkat ' + kode + ': ' + info.nada + '.\\n' +\n  '2. Struktur: (a) pembuka menyebut nama anak + tingkat capaian; ' +\n  '(b) 2-3 kalimat kemampuan/kebiasaan nyata pada aspek ini; ' +\n  '(c) satu kalimat sikap sosial/karakter; (d) penutup harapan/motivasi.\\n' +\n  '3. Bahasa Indonesia baku, positif, membangun, sopan, khas rapor TK.\\n' +\n  '4. Balas HANYA paragraf deskripsinya - tanpa judul, tanpa tanda kutip, tanpa penomoran.\\n\\n' +\n  'LARANGAN KERAS (tidak boleh dilanggar):\\n' +\n  '- DILARANG KERAS memuat kata/konten PORNOGRAFI, seksual, atau vulgar dalam bentuk apa pun.\\n' +\n  '- DILARANG KERAS memuat kata/konten KEKERASAN, darah, senjata, atau ancaman.\\n' +\n  '- DILARANG KERAS memuat ujaran kebencian, SARA, menghina agama/ras/golongan.\\n' +\n  '- DILARANG memuat kata KASAR, umpatan, atau makian.\\n' +\n  '- DILARANG menulis kalimat yang menjelekkan, merendahkan, atau menyakiti perasaan anak/orang tua.\\n' +\n  '- DILARANG mengarang data sensitif (alamat, nomor, riwayat medis, dll).\\n' +\n  'Jika ragu, gunakan kata yang aman dan umum saja.';\n\nreturn [{ json: {\n  request: { prompt: prompt, model: 'opencode/deepseek-v4.1-flash-free', timeout: 180, max_tokens: 4000 },\n  nama: nama, nis: nis, kelas: kelas, kategori: kategori, kode: kode, semester: semester\n} }];\n"
       },
-      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "id": "n2",
       "name": "Susun Prompt",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [220, 0]
+      "position": [
+        440,
+        300
+      ]
     },
     {
       "parameters": {
@@ -38,42 +50,107 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "Content-Type", "value": "application/json" }
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.request) }}",
-        "options": { "timeout": 150000 }
+        "options": {
+          "timeout": 150000
+        }
       },
-      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "id": "n3",
       "name": "Panggil AI",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [440, 0]
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hermesbridgetok01",
+          "name": "Hermes Bridge Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== jsCode: Filter & Validasi Konten =====\n// Tujuan: JAMIN tidak ada kata porno / SARA / kekerasan / kasar yang lolos ke aplikasi.\n// Kalau hasil AI kotor / terlalu pendek / ngawur -> GANTI dengan teks aman.\n\nconst raw = ($json.output || $json.deskripsi || '').toString();\n\n// Ambil data siswa dari node sebelumnya (untuk fallback yang tetap personal)\nlet d = {};\ntry { d = $('Susun Prompt').first().json || {}; } catch (e) { d = {}; }\nconst nama = (d.nama || 'Ananda').toString();\nconst kategori = (d.kategori || 'aspek perkembangan').toString();\nconst kode = (d.kode || 'BSH').toString().toUpperCase();\n\n// ---------- 1) Bersihkan ----------\nlet teks = raw.replace(/\\r/g, ' ').replace(/\\s+/g, ' ').trim();\n// buang karakter aneh / simbol tak perlu\nteks = teks.replace(/[^\\p{L}\\p{N}\\s.,;:!?'\"()%\\-–—\\/]/gu, '');\n// buang tanda kutip & bullet di awal/akhir\nteks = teks.replace(/^[\"'\\-\\*\\s]+|[\"'\\s]+$/g, '').trim();\n\n// ---------- 2) Daftar kata TERLARANG ----------\n// porno/ seksual, SARA, kekerasan, dan kata kasar umum (ID + sedikit EN)\nconst TERLARANG = [\n  // seksual / porno\n  'sex','seks','sexy','porno','pornografi','bugil','telanjang','vulgar','cabul','mesum',\n  'ereksi','orgasme','kelamin','penis','vagina','payudara','tetek','kontol','memek','pepek',\n  'ngentot','entot','ngentod','sange','bokep','colmek','masturbasi','onani','bokong','pantat',\n  'kimpoi','kawin','nikah siri','pelacur','pelacuran','lendir','sperma','syahwat','nafsu birahi',\n  // kekerasan / huru-hara\n  'bunuh','membunuh','pembunuhan','bantai','membantai','sadis','torture','penyiksaan','menyiksa',\n  'tawuran','kerusuhan','huru-hara','huruhara','pembantaian','teror','teroris','bom','peledak',\n  'senjata','pistol','membakar','pembakaran','darah','berdarah','mayat','bangkai','aniaya',\n  // SARA / ujaran kebencian\n  'kafir','sesat','bidah','bidah','murtad','haram jadah','bangsat','biadab','primitive','primitif',\n  'rasis','diskriminasi','hina','menghina','penghinaan','fitnah','memfitnah','dusta besar',\n  // kasar / umpatan\n  'anjing','babi','monyet','setan','iblis','keparat','sialan','brengsek','bajingan','goblok',\n  'goblog','tolol','bego','dungu','idiot','bodoh sekali','sampah masyarakat','tai','tahi',\n  'kntl','mmk','anjg','bgsd','gblk','tll','sial','jahanam','laknat','mampus','matilah',\n];\n\nconst lower = ' ' + teks.toLowerCase().replace(/[^a-z\\s]/g, ' ') + ' ';\nconst kena = [];\nfor (const w of TERLARANG) {\n  const ww = w.toLowerCase().trim();\n  if (!ww) continue;\n  // cocok sebagai kata utuh (hindari salah tangkap bagian kata)\n  const re = new RegExp('(^|\\\\s)' + ww.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '(\\\\s|$)', 'i');\n  if (re.test(lower)) kena.push(w);\n}\n\n// ---------- 3) Validasi kualitas ----------\nconst jumlahKata = teks.split(/\\s+/).filter(Boolean).length;\nconst terlaluPendek = jumlahKata < 55;\nconst terlaluPanjang = jumlahKata > 160;\n// huruf acak: rasio kata yang sangat panjang tanpa vokal\nconst ngawur = /\\b[bcdfghjklmnpqrstvwxyz]{7,}\\b/i.test(teks);\n\nconst aman = (kena.length === 0) && !terlaluPendek && !terlaluPanjang && !ngawur;\n\nif (aman) {\n  return [{ json: { deskripsi: teks, aman: true, alasan: '' } }];\n}\n\n// ---------- 4) FALLBACK AMAN (tetap personal, nada sesuai level) ----------\nconst NADA = {\n  BSB: nama + ' menunjukkan capaian yang sangat baik dan membanggakan pada aspek ' + kategori +\n       '. Ia sudah konsisten melakukan kegiatan dengan mandiri tanpa perlu banyak diingatkan, ' +\n       'serta menunjukkan sikap santun, jujur, dan suka menolong kepada guru maupun teman. ' +\n       'Kemandirian dan kebiasaan baiknya menjadikan ' + nama + ' teladan bagi teman sekelas. ' +\n       'Semoga ' + nama + ' terus tumbuh menjadi anak yang berakhlak mulia dan membanggakan.',\n  BSH: nama + ' menunjukkan perkembangan yang baik dan sesuai harapan pada aspek ' + kategori +\n       '. Ia sudah mampu mengikuti kegiatan dengan sedikit arahan, menunjukkan sikap sopan, ' +\n       'jujur, serta mau berbagi dan menghormati guru maupun teman. Kemajuan yang ditunjukkan ' +\n       'menjadi bekal baik untuk perkembangan selanjutnya. Semoga ' + nama +\n       ' terus menjaga kebiasaan baik ini dan tumbuh menjadi anak yang mandiri serta berkarakter.',\n  MB:  nama + ' mulai menunjukkan perkembangan pada aspek ' + kategori +\n       '. Ia mulai mampu mengikuti kegiatan sederhana, meskipun masih perlu bimbingan, dorongan, ' +\n       'dan contoh dari guru serta orang tua agar kebiasaan baik tumbuh lebih konsisten. ' +\n       'Dengan pendampingan yang sabar, kemampuan ' + nama + ' akan berkembang lebih optimal. ' +\n       'Semoga ' + nama + ' semakin bersemangat belajar dan tumbuh menjadi anak yang baik.',\n};\nconst fb = NADA[kode] || NADA.BSH;\n\nreturn [{ json: { deskripsi: fb, aman: false, alasan: 'difilter:' + kena.join(',') + (terlaluPendek?',pendek':'') + (ngawur?',ngawur':'') } }];\n"
+      },
+      "id": "a42b9139-3b52-44b5-abb3-0b44e3ed8caa",
+      "name": "Filter Konten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ success: true, kategori: $('Susun Prompt').first().json.request.prompt, deskripsi: ($json.output || $json.deskripsi || '').trim() }) }}",
+        "responseBody": "={{ JSON.stringify({ success: true, deskripsi: (($json.deskripsi || '') + '').trim() }) }}",
         "options": {}
       },
-      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "id": "n4",
       "name": "Balas ke Aplikasi",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1,
-      "position": [660, 0]
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        300
+      ]
     }
   ],
   "connections": {
     "Webhook": {
-      "main": [[{ "node": "Susun Prompt", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Susun Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Susun Prompt": {
-      "main": [[{ "node": "Panggil AI", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Panggil AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Panggil AI": {
-      "main": [[{ "node": "Balas ke Aplikasi", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Filter Konten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Konten": {
+      "main": [
+        [
+          {
+            "node": "Balas ke Aplikasi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   }
 }
