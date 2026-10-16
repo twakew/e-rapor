@@ -29,7 +29,7 @@ class ApiService {
     // Kalau IP PC berubah (ganti WiFi/router restart), ganti nilai di bawah
     // ATAU build ulang dengan: --dart-define=API_BASE_URL=http://<IP>:3000
     // Emulator Android tetap pakai 10.0.2.2.
-    return 'http://192.168.1.28:3000';
+    return 'http://192.168.1.13:3000';
   }
 
   static String get baseUrl => _getBaseUrl();
@@ -91,7 +91,7 @@ class ApiService {
 
     // Load token
     final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString('2Km73gVdOglvTO5nR5dhRrfuaLCBmGUZ9muusdccGYk');
+    _token = prefs.getString('jwt_token');
 
     _dio.interceptors.add(
       InterceptorsWrapper(

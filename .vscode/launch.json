@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Lapor Sekolah (dengan Raport AI)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": [
+        "--dart-define=RAPORT_TOKEN=ISI_TOKEN_DI_SINI",
+        "--dart-define=RAPORT_HOST=https://api.dreandre.web.id"
+      ]
+    },
+    {
+      "name": "Lapor Sekolah (tanpa Raport AI)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
+    }
+  ]
+}

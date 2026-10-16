@@ -31,15 +31,15 @@ class RaportConfig {
 
   /// Token dari laptop server: ~/n8n/bridge/webhook_token.txt
   ///
-  /// Cara lebih aman (tidak ikut ke Git): jangan isi defaultValue,
-  /// jalankan dengan `flutter run --dart-define=RAPORT_TOKEN=<token>`.
-  static const String token = String.fromEnvironment(
-    'RAPORT_TOKEN',
-    defaultValue: '2Km73gVdOglvTO5nR5dhRrfuaLCBmGUZ9muusdccGYk',
-  );
+  /// JANGAN hardcode token di sini — repo ini PUBLIK, token akan bocor.
+  /// Isi lewat --dart-define saat run/build, contoh:
+  ///   `flutter run   --dart-define=RAPORT_TOKEN=<token>`
+  ///   `flutter build apk --dart-define=RAPORT_TOKEN=<token>`
+  /// (Lihat `.vscode/launch.json` untuk konfigurasi VS Code.)
+  static const String token = String.fromEnvironment('RAPORT_TOKEN');
 
   /// Token sudah diisi?
-  static bool get hasToken => token.isNotEmpty;
+  static bool get hasToken => token.trim().isNotEmpty;
 
   /// Server memproses paralel: 1 siswa ~3-5 dtk, 30 siswa ~20 dtk.
   /// 60 detik sudah sangat aman.

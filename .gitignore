@@ -52,6 +52,10 @@ android/.gradle/
 .env
 .env.*
 !.env.example
+!.env.local.example
+
+# Token raport AI lokal (jangan di-commit — repo ini publik)
+.env.local
 
 # Android signing (kunci rilis) — jangan pernah di-commit
 android/key.properties
