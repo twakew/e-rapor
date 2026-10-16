@@ -501,16 +501,7 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
                 children: [
                   // --- AVATAR & NAME (Primary Info) ---
                   Expanded(
-                    child: PopupMenuButton<int>(
-                      tooltip: AppStrings.tr('Pilih Semester'),
-                      offset: const Offset(0, 45),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      onSelected: (semester) => _handleSemesterSelection(student, semester),
-                      itemBuilder: (context) => [
-                        _buildSemesterItem(1, Icons.looks_one_rounded, 'Semester 1', isFilled: s1 > 0),
-                        _buildSemesterItem(2, Icons.looks_two_rounded, 'Semester 2', isFilled: s2 > 0),
-                      ],
-                      child: Row(
+                    child: Row(
                         children: [
                           Container(
                             width: _isMobile ? 48 : 50,
@@ -568,7 +559,7 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
                                 ),
                                 if (_isMobile) ...[
                                   const SizedBox(height: 10),
-                                  _semesterBars(s1, s2, totalCategories, compact: true),
+                                  _semesterBars(student, s1, s2, totalCategories, compact: true),
                                   const SizedBox(height: 8),
                                   _statusBadge(isDone),
                                 ],
@@ -578,7 +569,6 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
                         ],
                       ),
                     ),
-                  ),
 
                   // --- STATUS & ACTIONS ---
                   Row(
@@ -588,24 +578,14 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
                         const SizedBox(width: 24),
                         SizedBox(
                           width: 210,
-                          child: _semesterBars(s1, s2, totalCategories),
+                          child: _semesterBars(student, s1, s2, totalCategories),
                         ),
                         const SizedBox(width: 16),
                         _statusBadge(isDone),
                       ],
                       const SizedBox(width: 12),
-                      // Edit & hapus nilai hanya untuk staf (bukan siswa/User).
+                      // Aksi tambahan (hapus dll) hanya untuk staf (bukan siswa/User).
                       if (widget.userRole != 'User') ...[
-                        _actionIcon(
-                          icon: Icons.edit_note_rounded,
-                          color: primaryInk,
-                          onTap: () {}, // Handled by PopupMenu wrapper or custom logic
-                          isMenu: true,
-                          student: student,
-                          s1: s1 > 0,
-                          s2: s2 > 0,
-                        ),
-                        const SizedBox(width: 4),
                         // More Button
                         IconButton(
                           onPressed: () => _showActionSheet(student), 
@@ -625,57 +605,21 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
     );
   }
 
-  Widget _actionIcon({required IconData icon, required Color color, required VoidCallback onTap, bool isMenu = false, dynamic student, bool s1 = false, bool s2 = false}) {
-    if (isMenu) {
-      return PopupMenuButton<int>(
-        tooltip: AppStrings.tr('Pilih Semester'),
-        offset: const Offset(0, 40),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        onSelected: (semester) => _handleSemesterSelection(student, semester),
-        itemBuilder: (context) => [
-          _buildSemesterItem(1, Icons.looks_one_rounded, 'Semester 1', isFilled: s1),
-          _buildSemesterItem(2, Icons.looks_two_rounded, 'Semester 2', isFilled: s2),
-        ],
-        child: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(icon, color: color, size: 24),
-        ),
-      );
-    }
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(icon, color: color, size: 24),
-      ),
-    );
-  }
-
-  /// Progres bertingkat per-semester: 2 kotak (Sem 1 & Sem 2).
-  /// Tiap kotak menunjukkan seberapa terisi semester itu (terisi = warna brand,
-  /// kosong = track abu). Angka "terisi/total" tampil di dalam kotak.
-  Widget _semesterBars(int s1, int s2, int total, {bool compact = false}) {
+  /// Dua tombol semester (Sem 1 & Sem 2) — LANGSUNG diklik untuk membuka
+  /// form Input Penilaian. Tidak ada lagi dropdown/tombol pensil.
+  Widget _semesterBars(dynamic student, int s1, int s2, int total, {bool compact = false}) {
     final int t = total <= 0 ? 1 : total;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _semesterBox('Sem 1', s1, t, compact),
+        _semesterBox(student, 1, 'Sem 1', s1, t, compact),
         SizedBox(width: compact ? 8 : 10),
-        _semesterBox('Sem 2', s2, t, compact),
+        _semesterBox(student, 2, 'Sem 2', s2, t, compact),
       ],
     );
   }
 
-  Widget _semesterBox(String label, int filled, int total, bool compact) {
+  Widget _semesterBox(dynamic student, int semester, String label, int filled, int total, bool compact) {
     final int f = filled.clamp(0, total);
     final bool done = f >= total;
     final bool empty = f == 0;
@@ -691,21 +635,44 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
         : (empty ? textMuted : primaryGreen);
 
     return Expanded(
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 6 : 7),
-        decoration: BoxDecoration(
-          color: chipBg,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: chipBorder, width: 1),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: compact ? 10 : 11,
-            fontWeight: FontWeight.w800,
-            color: chipText,
-            letterSpacing: 0.2,
+      child: InkWell(
+        // Klik langsung buka form Input Penilaian semester ini.
+        onTap: widget.userRole == 'User'
+            ? null
+            : () => _handleSemesterSelection(student, semester),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 6 : 7),
+          decoration: BoxDecoration(
+            color: chipBg,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: chipBorder, width: 1),
+          ),
+          alignment: Alignment.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: compact ? 10 : 11,
+                  fontWeight: FontWeight.w800,
+                  color: chipText,
+                  letterSpacing: 0.2,
+                ),
+              ),
+              if (!compact) ...[
+                const SizedBox(height: 2),
+                Text(
+                  done ? 'Lengkap' : '$f/$total',
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    color: chipText.withValues(alpha: 0.85),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -805,30 +772,6 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
         }
       }
     }
-  }
-
-  PopupMenuItem<int> _buildSemesterItem(int value, IconData icon, String label, {bool isFilled = false}) {
-    return PopupMenuItem(
-      value: value,
-      child: Row(
-        children: [
-          Icon(icon, color: isFilled ? primaryInk : textMuted, size: 18),
-          const SizedBox(width: 12),
-          Text(
-            label, 
-            style: TextStyle(
-              fontSize: 13, 
-              fontWeight: FontWeight.bold,
-              color: isFilled ? primaryInk : darkNavy,
-            )
-          ),
-          if (isFilled) ...[
-            const Spacer(),
-            Icon(Icons.check_circle_rounded, color: primaryInk, size: 14),
-          ],
-        ],
-      ),
-    );
   }
 
   Future<void> _handleSemesterSelection(dynamic student, int semester) async {
