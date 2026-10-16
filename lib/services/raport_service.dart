@@ -255,6 +255,7 @@ class RaportService {
     required String level,
     int semester = 1,
     String materi = '',
+    String ringkasan = '',
   }) async {
     final body = <String, dynamic>{
       'nama': nama,
@@ -266,6 +267,9 @@ class RaportService {
       // Materi/Target yang diisi guru (mis. Qiro'ati: "Jilid Pra TK A").
       // AI memakainya sebagai acuan isi narasi.
       'materi': materi,
+      // Ringkasan SEMUA nilai yang sudah terisi (dipakai untuk Refleksi
+      // Orang Tua: AI merangkum + memberi saran untuk orang tua).
+      'ringkasan': ringkasan,
     };
     return _post(RaportConfig.urlNarasi, body);
   }

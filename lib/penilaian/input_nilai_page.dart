@@ -890,6 +890,19 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
   }
 
 
+  /// Ringkasan SEMUA nilai/aspek yang sudah terisi (untuk Refleksi Orang Tua).
+  /// Format: "Aspek: LEVEL; Aspek: LEVEL; ..." — hanya yang ada nilainya.
+  String _ringkasanNilai() {
+    final parts = <String>[];
+    _grades.forEach((cat, val) {
+      final v = (val ?? '').toString().trim();
+      if (v.isEmpty) return;
+      if (cat == 'Refleksi Orang Tua') return;
+      parts.add('$cat: $v');
+    });
+    return parts.join('; ');
+  }
+
   /// Materi/Target yang dikirim ke AI. HANYA untuk aspek di bagian
   /// "Projek Profil" + "Program Unggulan"; aspek lain mengembalikan ''.
   String _materialForAi(String category) {
@@ -904,7 +917,11 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
   /// Generate deskripsi rapor OTOMATIS via AI (n8n/bridge -> LLM).
   /// Dipicu saat guru memilih level (BSB/BSH/MB). Hasil ~100 kata.
   Future<void> _generateAiDescription(String category) async {
-    final code = _grades[category];
+    // Refleksi Orang Tua TIDAK punya tombol level (BSB/BSH/MB), jadi nilainya
+    // kosong. Untuk kategori ini jangan berhenti — AI tetap harus merangkum
+    // nilai yang sudah terisi + memberi saran orang tua.
+    final isRefleksi = category == 'Refleksi Orang Tua';
+    final code = isRefleksi ? 'BSH' : _grades[category];
     if (code == null || code.isEmpty) return;
 
     setState(() => _aiLoading[category] = true);
@@ -921,6 +938,9 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
         // Arab) — sesuai permintaan user. Aspek lain dikirim kosong agar AI
         // tidak memakai materi yang tak relevan.
         materi: _materialForAi(category),
+        // Khusus Refleksi Orang Tua: kirim ringkasan semua nilai terisi
+        // agar AI merangkum + memberi saran untuk orang tua.
+        ringkasan: category == 'Refleksi Orang Tua' ? _ringkasanNilai() : '',
       );
       final teks = (res['deskripsi'] ?? '').toString().trim();
       if (!mounted) return;
@@ -1028,6 +1048,50 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
             const SizedBox(height: 24),
           ],
 
+          // Refleksi Orang Tua: tidak ada level BSB/BSH/MB. Tombol khusus
+          // untuk merangkum semua nilai + memberi saran untuk orang tua.
+          if (category == 'Refleksi Orang Tua') ...[
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: (_aiLoading[category] ?? false)
+                    ? null
+                    : () => _generateAiDescription(category),
+                icon: (_aiLoading[category] ?? false)
+                    ? const SizedBox(
+                        width: 16, height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.auto_awesome_rounded, size: 18),
+                label: Text(
+                  (_aiLoading[category] ?? false)
+                      ? 'AI sedang menyusun refleksi...'
+                      : 'Buat Refleksi & Saran AI',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: primaryInk,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline_rounded, size: 14, color: primaryInk),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    AppStrings.tr('AI merangkum semua nilai yang sudah terisi lalu memberi saran untuk orang tua (min. 50 kata).'),
+                    style: TextStyle(fontSize: 11, color: textMuted, height: 1.35),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+          ],
+
           if (hasMaterial) ...[
             Text('Materi / Target', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textMuted, letterSpacing: 0.5)),
             const SizedBox(height: 12),
@@ -1084,25 +1148,6 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
             _buildImagePickerSection(category),
           ],
           
-          if (!isNumeric) ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: primaryGreen.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: primaryGreen.withValues(alpha: 0.18)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline_rounded, size: 18, color: primaryInk),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(AppStrings.tr('Catatan ini akan muncul otomatis di laporan PDF rapor.'), style: TextStyle(fontSize: 12, color: primaryInk, fontWeight: FontWeight.w600, height: 1.4))),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );
