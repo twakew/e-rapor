@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart' as fp;
 import '../services/api_service.dart';
+import '../services/raport_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
 
@@ -56,6 +57,8 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
   String _activeCategory = 'Nilai Agama dan Budi Pekerti';
   final Map<String, String> _grades = {};
   final Map<String, TextEditingController> _notesControllers = {};
+  // Status loading per kategori saat AI menyusun deskripsi.
+  final Map<String, bool> _aiLoading = {};
   final Map<String, TextEditingController> _materialControllers = {};
   final Map<String, int?> _assessmentIds = {};
   final Map<String, List<dynamic>> _selectedImages = {}; // Can be File or String (URL)
@@ -803,100 +806,46 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
     }
   }
 
-  String _getNarrationTemplate(String category, String code) {
-    final name = widget.student['name'] ?? 'Ananda';
-    final semester = widget.initialSemester ?? 1;
 
-    if (category == 'Nilai Agama dan Budi Pekerti') {
-      if (code == 'BSB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang sangat baik dalam aspek Nilai Agama dan Budi Pekerti. Ananda mampu mengenal dan memahami ajaran agama yang dianutnya serta menerapkannya dalam berbagai kegiatan sehari-hari. Ananda dapat menyebutkan ciptaan Allah, mengenal nama malaikat beserta tugasnya, serta menghafal doa harian, surat-surat pendek, dan hadits pilihan dengan baik. Dalam kesehariannya, Ananda terbiasa mengucapkan salam, bersikap santun kepada guru dan teman, serta menunjukkan perilaku peduli dan suka membantu. Ananda aktif mengikuti kegiatan ibadah, murojaah, qiroati, dan sholat dhuha bersama. Ananda juga mampu mematuhi aturan yang berlaku serta menjadi contoh yang baik bagi teman-temannya di sekolah.';
-      } else if (code == 'BSH') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang baik sesuai harapan dalam aspek Nilai Agama dan Budi Pekerti. Ananda mulai memahami ajaran agama yang dianutnya dan mampu mengikuti berbagai kegiatan keagamaan yang dilaksanakan di sekolah. Ananda dapat mengenal beberapa ciptaan Allah, nama malaikat dan tugasnya, serta menghafal doa harian, surat-surat pendek, dan hadits pilihan dengan cukup baik. Dalam kehidupan sehari-hari, Ananda terbiasa mengucapkan salam, bersikap sopan kepada guru dan teman, serta berusaha membantu teman yang membutuhkan. Ananda mengikuti kegiatan ibadah bersama dengan antusias dan mampu mematuhi aturan sederhana yang berlaku meskipun terkadang masih memerlukan arahan dan pendampingan dari guru.';
-      } else if (code == 'MB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name mulai menunjukkan perkembangan dalam aspek Nilai Agama dan Budi Pekerti. Ananda mulai mengenal ajaran agama yang dianutnya melalui kegiatan pembelajaran dan pembiasaan yang dilakukan di sekolah. Ananda sudah mampu mengikuti kegiatan ibadah bersama, murojaah, dan qiroati meskipun masih memerlukan bimbingan dalam pelaksanaannya. Ananda mulai mengenal doa harian, surat-surat pendek, hadits pilihan, serta beberapa ciptaan Allah dan nama malaikat. Dalam berinteraksi dengan guru dan teman, Ananda mulai belajar mengucapkan salam, bersikap sopan, serta mengikuti aturan sederhana yang berlaku. Dengan pendampingan dan latihan yang berkelanjutan, Ananda diharapkan dapat berkembang lebih optimal pada semester berikutnya.';
+  /// Generate deskripsi rapor OTOMATIS via AI (n8n/bridge -> LLM).
+  /// Dipicu saat guru memilih level (BSB/BSH/MB). Hasil ~100 kata.
+  Future<void> _generateAiDescription(String category) async {
+    final code = _grades[category];
+    if (code == null || code.isEmpty) return;
+
+    setState(() => _aiLoading[category] = true);
+    try {
+      final res = await RaportService.narasi(
+        nama: (widget.student['name'] ?? 'Ananda').toString(),
+        nis: (widget.student['nis'] ?? '').toString(),
+        kelas: (widget.student['class'] ?? widget.student['rombel'] ?? '').toString(),
+        kategori: category,
+        level: code,
+        semester: widget.initialSemester ?? 1,
+      );
+      final teks = (res['deskripsi'] ?? '').toString().trim();
+      if (!mounted) return;
+      if (teks.isEmpty) {
+        NotificationHelper.show(context, 'AI tidak mengembalikan deskripsi. Coba lagi.',
+            isError: true);
+        return;
       }
-    } else if (category == 'Jati Diri') {
-      if (code == 'BSB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang sangat baik dalam aspek Jati Diri. Ananda mampu menjaga kebersihan diri secara mandiri, seperti mencuci tangan sebelum dan sesudah kegiatan serta membiasakan pola hidup sehat. Ananda mau mencoba berbagai jenis makanan bergizi, seperti sayuran dan buah-buahan, sebagai bentuk penerapan kebiasaan makan sehat. Ananda menunjukkan rasa percaya diri yang tinggi dalam berbagai kegiatan, berani tampil di depan kelas, dan antusias mencoba pengalaman baru. Ananda mampu mengenali serta mengungkapkan emosinya dengan baik, mudah bergaul, bekerja sama, berbagi dengan teman, serta aktif mengikuti kegiatan olahraga yang mendukung kesehatan dan kebugaran tubuh.';
-      } else if (code == 'BSH') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang baik sesuai harapan dalam aspek Jati Diri. Ananda mulai terbiasa menjaga kebersihan diri, seperti mencuci tangan sebelum dan sesudah kegiatan, serta berusaha menerapkan pola hidup sehat. Ananda mau mencoba berbagai makanan bergizi dan berpartisipasi dalam kegiatan merapikan lingkungan kelas bersama teman-teman. Ananda menunjukkan kepercayaan diri yang baik saat mengikuti kegiatan pembelajaran dan sesekali berani tampil di depan kelas. Ananda mampu mengenali perasaan yang dialaminya, berinteraksi dengan teman secara positif, bekerja sama dalam kelompok, serta mengikuti kegiatan olahraga dengan antusias meskipun terkadang masih memerlukan motivasi dari guru.';
-      } else if (code == 'MB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name mulai menunjukkan perkembangan dalam aspek Jati Diri. Ananda mulai belajar menjaga kebersihan diri, seperti mencuci tangan sebelum dan sesudah kegiatan dengan bimbingan guru. Ananda mulai mengenal pentingnya mengonsumsi makanan bergizi dan berpartisipasi dalam kegiatan menjaga kebersihan kelas. Dalam kegiatan pembelajaran, Ananda mulai menunjukkan keberanian untuk mencoba hal-hal baru dan berinteraksi dengan teman-temannya. Ananda juga mulai belajar mengenali serta mengungkapkan perasaannya dengan tepat. Pada kegiatan olahraga, Ananda mengikuti aktivitas dengan baik meskipun masih memerlukan arahan dan motivasi agar lebih aktif dan percaya diri dalam berbagai kegiatan sekolah.';
+      final controller = _notesControllers[category];
+      if (controller != null) {
+        controller.text = teks; // GANTI (deskripsi lama sudah tidak dipakai)
+        controller.selection = TextSelection.fromPosition(
+          TextPosition(offset: controller.text.length),
+        );
       }
-    } else if (category == 'Dasar Literasi, Sains, Teknologi, Rekayasa, & Seni') {
-      if (code == 'BSB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang sangat baik dalam aspek Dasar Literasi dan Matematika, Sains, Teknologi, Rekayasa, dan Seni (STEAM). Ananda memiliki rasa ingin tahu yang tinggi serta aktif mengamati, bertanya, dan mencari tahu berbagai hal di sekitarnya. Ananda mampu mengenali pola, bentuk, ukuran, dan hubungan antar benda dengan baik. Dalam kegiatan pemecahan masalah, Ananda dapat menyusun puzzle, membangun konstruksi menggunakan balok, serta menciptakan berbagai karya dari beragam media. Ananda juga kreatif dalam menggambar, mewarnai, bermain peran, dan mengekspresikan ide-idenya. Ananda mampu bekerja sama dengan teman, fokus dalam belajar, serta menunjukkan semangat belajar yang tinggi pada setiap kegiatan.';
-      } else if (code == 'BSH') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang baik sesuai harapan dalam aspek Dasar Literasi dan Matematika, Sains, Teknologi, Rekayasa, dan Seni (STEAM). Ananda menunjukkan rasa ingin tahu yang baik melalui kegiatan mengamati, bertanya, dan mencoba berbagai pengalaman belajar yang diberikan. Ananda mampu mengenali beberapa pola, bentuk geometri, ukuran, dan hubungan sederhana antar benda. Dalam kegiatan pemecahan masalah, Ananda dapat menyusun puzzle, bermain balok, dan membuat karya sederhana dengan bimbingan yang minimal. Ananda juga aktif dalam kegiatan menggambar, mewarnai, serta bermain peran. Ananda mampu bekerja sama dengan teman dan menunjukkan semangat belajar yang baik selama mengikuti kegiatan pembelajaran.';
-      } else if (code == 'MB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name mulai menunjukkan perkembangan dalam aspek Dasar Literasi dan Matematika, Sains, Teknologi, Rekayasa, dan Seni (STEAM). Ananda mulai menunjukkan rasa ingin tahu terhadap berbagai kegiatan pembelajaran melalui kegiatan mengamati dan mencoba. Ananda mulai mengenal bentuk, pola, ukuran, dan hubungan sederhana antar benda yang ada di sekitarnya. Dalam kegiatan pemecahan masalah, Ananda berusaha menyusun puzzle, bermain balok, dan membuat karya sederhana meskipun masih memerlukan arahan dari guru. Ananda juga mulai berpartisipasi dalam kegiatan menggambar, mewarnai, dan bermain peran. Dengan bimbingan yang berkelanjutan, Ananda diharapkan semakin percaya diri, kreatif, dan aktif dalam proses pembelajaran.';
+      setState(() {});
+      if (mounted) NotificationHelper.show(context, 'Deskripsi AI berhasil dibuat ✨');
+    } catch (e) {
+      if (mounted) {
+        NotificationHelper.show(context, 'Gagal generate AI: $e', isError: true);
       }
-    } else if (category == 'Projek Penguatan Profil Lulusan') {
-      if (code == 'BSB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang sangat baik dalam kegiatan Projek Penguatan Profil Lulusan. Ananda aktif mengikuti setiap tahapan projek dengan penuh antusias, mulai dari mengamati, bertanya, mencoba, hingga menyampaikan hasil kegiatan. Ananda mampu bekerja sama dengan teman, berbagi tugas, dan menunjukkan sikap tanggung jawab dalam menyelesaikan kegiatan yang diberikan. Ananda juga menunjukkan rasa percaya diri saat menyampaikan pendapat maupun hasil karyanya di depan kelas. Kreativitas Ananda terlihat dalam berbagai kegiatan projek yang melibatkan eksplorasi, pemecahan masalah, dan pembuatan karya. Ananda mampu menerapkan nilai-nilai karakter positif seperti gotong royong, disiplin, peduli, mandiri, dan gemar belajar dalam kehidupan sehari-hari.';
-      } else if (code == 'BSH') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang baik sesuai harapan dalam kegiatan Projek Penguatan Profil Lulusan. Ananda mengikuti kegiatan projek dengan antusias and berpartisipasi dalam berbagai aktivitas yang dilaksanakan di sekolah. Ananda mampu bekerja sama dengan teman dalam kelompok, berbagi peran, serta menyelesaikan tugas dengan bimbingan yang minimal. Ananda mulai menunjukkan rasa percaya diri untuk menyampaikan ide and hasil karyanya kepada guru maupun teman. Melalui kegiatan projek, Ananda belajar mengembangkan sikap mandiri, tanggung jawab, disiplin, peduli, dan gotong royong. Ananda juga menunjukkan minat yang baik dalam mengeksplorasi pengalaman baru serta belajar dari lingkungan sekitarnya.';
-      } else if (code == 'MB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name mulai menunjukkan perkembangan dalam kegiatan Projek Penguatan Profil Lulusan. Ananda mulai terlibat dalam berbagai kegiatan projek yang dilaksanakan di sekolah dan menunjukkan ketertarikan untuk mengikuti setiap tahap kegiatan. Ananda berusaha bekerja sama dengan teman, mengikuti arahan guru, serta menyelesaikan tugas yang diberikan sesuai kemampuannya. Ananda mulai belajar menyampaikan pendapat, menunjukkan hasil karya, dan berpartisipasi dalam diskusi sederhana bersama teman. Melalui kegiatan projek, Ananda mulai mengenal nilai-nilai positif seperti disiplin, tanggung jawab, kepedulian, kemandirian, dan gotong royong. Dengan pendampingan yang berkelanjutan, Ananda diharapkan semakin aktif, percaya diri, dan kreatif dalam kegiatan projek berikutnya.';
-      }
-    } else if (category == 'Qiro\'ati') {
-      if (code == 'BSB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang baik dalam pembelajaran Qiroati dengan target Jilid Pra TK A. Ananda mengikuti kegiatan belajar dengan antusias, semangat, dan rasa ingin tahu yang baik. Ananda mulai mengenal huruf-huruf hijaiyah serta mampu menyebutkan dan membedakan beberapa huruf yang telah dipelajari. Dalam kegiatan pembelajaran, Ananda aktif mengikuti murojaah, menyimak bacaan guru, dan berusaha mengulang kembali materi yang telah diajarkan. Ananda juga menunjukkan sikap disiplin saat mengikuti kegiatan Qiroati dan mampu mengikuti arahan guru dengan baik. Dengan latihan yang rutin, pendampingan yang berkelanjutan, serta dukungan dari orang tua, kemampuan membaca Al-Qur\'an Ananda diharapkan semakin berkembang dan siap melanjutkan ke tahap pembelajaran berikutnya sesuai target yang telah ditetapkan.';
-      } else if (code == 'BSH') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang baik sesuai harapan dalam pembelajaran Qiroati dengan target Jilid Pra TK A. Ananda mulai mengenal huruf-huruf hijaiyah dan mampu mengikuti pembelajaran yang diberikan oleh guru dengan cukup baik. Ananda aktif mengikuti kegiatan murojaah, menyimak bacaan guru, dan berusaha mengulang kembali materi yang telah diajarkan. Ananda juga menunjukkan sikap disiplin saat mengikuti kegiatan Qiroati dan mampu mengikuti arahan guru. Dengan latihan yang rutin, pendampingan yang berkelanjutan, serta dukungan dari orang tua, kemampuan membaca Al-Qur\'an Ananda diharapkan semakin berkembang.';
-      } else if (code == 'MB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name mulai menunjukkan perkembangan dalam pembelajaran Qiroati dengan target Jilid Pra TK A. Ananda mulai mengenal huruf-huruf hijaiyah dan berusaha mengikuti pembelajaran yang diberikan oleh guru. Dalam kegiatan murojaah dan latihan membaca, Ananda menunjukkan ketertarikan untuk belajar meskipun masih memerlukan bimbingan dan pendampingan secara rutin. Ananda mampu mengikuti sebagian materi yang diajarkan sesuai tahap perkembangannya dan mulai berani mengulangi bacaan yang dicontohkan oleh guru. Dengan latihan yang lebih konsisten, motivasi yang berkelanjutan, serta dukungan dari orang tua dan guru, kemampuan Ananda dalam pembelajaran Qiroati diharapkan dapat berkembang lebih baik pada semester berikutnya.';
-      }
-    } else if (category == 'Ibadah') {
-      if (code == 'BSB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang sangat baik dalam aspek Ibadah. Ananda terbiasa mengikuti berbagai kegiatan ibadah di sekolah dengan penuh antusias dan tanggung jawab. Ananda mampu mengikuti kegiatan sholat dhuha bersama, berdoa sebelum dan sesudah kegiatan, serta menghafal beberapa doa harian dengan baik. Ananda juga menunjukkan sikap khusyuk dan tertib saat mengikuti kegiatan keagamaan serta mampu mencontohkan perilaku yang sesuai dengan nilai-nilai agama dalam kehidupan sehari-hari. Selain itu, Ananda senang mengikuti kegiatan murojaah, ikrar, dan pembelajaran keagamaan lainnya. Dengan perkembangan yang dicapai, Ananda diharapkan dapat terus meningkatkan kebiasaan ibadahnya baik di sekolah maupun di rumah.';
-      } else if (code == 'BSH') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang baik sesuai harapan dalam aspek Ibadah. Ananda mampu mengikuti kegiatan ibadah yang dilaksanakan di sekolah seperti sholat dhuha bersama, berdoa sebelum dan sesudah kegiatan, serta mengikuti murojaah dengan baik. Ananda menunjukkan sikap tertib dan antusias selama kegiatan berlangsung serta mulai memahami pentingnya melaksanakan ibadah dalam kehidupan sehari-hari. Ananda juga mampu menghafal beberapa doa harian sesuai tahap perkembangannya. Meskipun sesekali masih memerlukan arahan dan penguatan dari guru, Ananda terus berusaha mengikuti seluruh kegiatan dengan baik. Diharapkan kebiasaan ibadah Ananda semakin berkembang dan menjadi bagian dari kehidupan sehari-harinya.';
-      } else if (code == 'MB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name mulai menunjukkan perkembangan dalam aspek Ibadah. Ananda mulai mengenal dan mengikuti berbagai kegiatan ibadah yang dilaksanakan di sekolah, seperti berdoa sebelum dan sesudah kegiatan, sholat dhuha bersama, serta murojaah sederhana. Ananda menunjukkan minat yang baik untuk mengikuti kegiatan keagamaan meskipun masih memerlukan bimbingan dan pendampingan dari guru dalam beberapa kegiatan. Ananda mulai menghafal doa-doa harian dan berusaha mengikuti bacaan yang dicontohkan oleh guru. Dengan latihan yang rutin, dukungan dari orang tua, serta pembiasaan yang berkelanjutan, diharapkan kemampuan dan kebiasaan ibadah Ananda dapat berkembang lebih baik pada semester berikutnya.';
-      }
-    } else if (category == 'Pendidikan Aqidah') {
-      if (code == 'BSB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang sangat baik dalam Pendidikan Aqidah. Ananda mampu mengenal dan memahami dasar-dasar keimanan sesuai tahap perkembangannya, seperti mengenal Allah sebagai Pencipta, mengenal para malaikat beserta tugasnya, serta memahami bahwa segala sesuatu yang ada di alam semesta merupakan ciptaan Allah SWT. Ananda aktif mengikuti pembelajaran, menjawab pertanyaan guru, dan menunjukkan rasa ingin tahu yang tinggi terhadap materi yang dipelajari. Dalam kesehariannya, Ananda juga mulai menerapkan nilai-nilai keimanan melalui perilaku yang baik, jujur, santun, dan peduli kepada sesama. Ananda menunjukkan antusiasme yang tinggi dan mampu mengikuti pembelajaran dengan sangat baik.';
-      } else if (code == 'BSH') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang baik sesuai harapan dalam Pendidikan Aqidah. Ananda mulai memahami dasar-dasar keimanan yang diajarkan di sekolah, seperti mengenal Allah SWT sebagai Pencipta, mengenal beberapa malaikat beserta tugasnya, dan memahami bahwa manusia harus bersyukur atas nikmat yang diberikan Allah. Ananda mengikuti kegiatan pembelajaran dengan baik dan mampu menjawab beberapa pertanyaan sederhana yang berkaitan dengan materi aqidah. Dalam kehidupan sehari-hari, Ananda mulai menunjukkan perilaku yang mencerminkan nilai-nilai keimanan seperti bersikap sopan, jujur, dan menghormati orang lain. Ananda mengikuti pembelajaran dengan antusias dan menunjukkan kemajuan yang baik selama semester ini.';
-      } else if (code == 'MB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name mulai menunjukkan perkembangan dalam Pendidikan Aqidah. Ananda mulai mengenal konsep dasar keimanan melalui berbagai kegiatan pembelajaran yang diberikan di sekolah. Ananda mulai memahami bahwa Allah SWT adalah Pencipta alam semesta dan mengenal beberapa materi aqidah sederhana sesuai tahap perkembangannya. Dalam proses pembelajaran, Ananda menunjukkan minat untuk mengikuti kegiatan meskipun masih memerlukan bimbingan dan penguatan dari guru. Ananda juga mulai belajar menerapkan nilai-nilai keimanan dalam kehidupan sehari-hari melalui sikap sopan, jujur, dan menghargai orang lain. Dengan pembiasaan yang berkelanjutan, diharapkan pemahaman dan pengamalan aqidah Ananda semakin berkembang pada semester berikutnya.';
-      }
-    } else if (category == 'Bahasa Arab') {
-      if (code == 'BSB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang sangat baik dalam pembelajaran Bahasa Arab. Ananda mampu mengenal dan menghafal kosakata (mufrodat) yang telah diajarkan sesuai tema pembelajaran dengan baik. Ananda aktif mengikuti kegiatan pembelajaran, berani mengucapkan kosakata Bahasa Arab dengan pelafalan yang cukup jelas, serta mampu memahami arti dari beberapa kosakata yang dipelajari. Dalam kegiatan bernyanyi, bermain, dan percakapan sederhana, Ananda menunjukkan antusiasme yang tinggi dan percaya diri. Ananda juga mampu mengingat kembali kosakata yang telah dipelajari serta menggunakannya dalam kegiatan sehari-hari di sekolah. Kemampuan ini menunjukkan perkembangan yang sangat baik sesuai target pembelajaran semester ini.';
-      } else if (code == 'BSH') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang baik sesuai harapan dalam pembelajaran Bahasa Arab. Ananda mampu mengenal dan menghafal beberapa kosakata (mufrodat) yang diajarkan sesuai dengan tema pembelajaran. Ananda mengikuti kegiatan pembelajaran dengan antusias serta berusaha mengucapkan kosakata Bahasa Arab yang dicontohkan oleh guru. Dalam kegiatan bernyanyi, permainan edukatif, dan percakapan sederhana, Ananda mampu berpartisipasi dengan baik. Ananda juga mulai memahami arti dari beberapa kosakata yang sering digunakan dalam kegiatan sehari-hari di sekolah. Meskipun masih memerlukan latihan untuk meningkatkan kelancaran pelafalan dan daya ingat, Ananda menunjukkan semangat belajar yang baik selama proses pembelajaran berlangsung.';
-      } else if (code == 'MB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name mulai menunjukkan perkembangan dalam pembelajaran Bahasa Arab. Ananda mulai mengenal berbagai kosakata (mufrodat) sederhana yang diajarkan melalui kegiatan bermain, bernyanyi, bercerita, dan pembelajaran di kelas. Ananda menunjukkan minat untuk mengikuti kegiatan pembelajaran serta berusaha mengulang kosakata yang dicontohkan oleh guru. Dalam beberapa kesempatan, Ananda sudah mampu mengingat dan menyebutkan kosakata sederhana meskipun masih memerlukan bimbingan dan pengulangan secara rutin. Ananda juga mulai memahami arti dari beberapa kosakata yang sering digunakan dalam kegiatan sehari-hari. Dengan latihan yang berkelanjutan dan pendampingan yang konsisten, kemampuan Bahasa Arab Ananda diharapkan semakin berkembang pada semester berikutnya.';
-      }
-    } else if (category == 'Al-Qur\'an') {
-      if (code == 'BSB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang sangat baik dalam pembelajaran Al-Qur\'an. Ananda mampu mengikuti kegiatan membaca dan menghafal Al-Qur\'an dengan penuh semangat dan antusias. Ananda dapat menghafal surat-surat pendek sesuai target pembelajaran, melafalkan ayat-ayat Al-Qur\'an dengan cukup baik, serta aktif mengikuti kegiatan murojaah bersama guru dan teman-teman. Ananda menunjukkan sikap disiplin, percaya diri, dan konsisten dalam mengikuti pembelajaran Al-Qur\'an. Selain itu, Ananda mampu menyimak bacaan dengan baik dan berusaha memperbaiki bacaan sesuai arahan guru. Dengan perkembangan yang dicapai, Ananda diharapkan terus meningkatkan kecintaan terhadap Al-Qur\'an serta mengamalkan nilai-nilai yang terkandung di dalamnya.';
-      } else if (code == 'BSH') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang baik sesuai harapan dalam pembelajaran Al-Qur\'an. Ananda mampu mengikuti kegiatan membaca, menghafal, dan murojaah Al-Qur\'an dengan baik sesuai tahap perkembangannya. Ananda dapat menghafal beberapa surat pendek yang menjadi target pembelajaran semester ini serta berusaha melafalkan ayat-ayat Al-Qur\'an dengan benar sesuai contoh yang diberikan guru. Dalam kegiatan pembelajaran, Ananda menunjukkan antusiasme dan semangat belajar yang baik. Meskipun masih memerlukan latihan untuk meningkatkan kelancaran dan ketepatan bacaan, Ananda terus menunjukkan kemajuan yang positif. Diharapkan Ananda dapat terus berlatih agar kemampuan membaca dan menghafal Al-Qur\'annya semakin berkembang.';
-      } else if (code == 'MB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name mulai menunjukkan perkembangan dalam pembelajaran Al-Qur\'an. Ananda mulai mengenal dan menghafal surat-surat pendek melalui kegiatan murojaah dan pembelajaran yang dilaksanakan di sekolah. Ananda menunjukkan minat yang baik dalam mengikuti kegiatan membaca dan menghafal Al-Qur\'an serta berusaha mengikuti bacaan yang dicontohkan oleh guru. Meskipun masih memerlukan bimbingan dan pengulangan secara rutin, Ananda mulai mampu mengingat beberapa ayat dan surat pendek sesuai kemampuan yang dimiliki. Dengan latihan yang konsisten, pendampingan dari guru, serta dukungan orang tua di rumah, kemampuan membaca dan menghafal Al-Qur\'an Ananda diharapkan semakin berkembang pada semester berikutnya.';
-      }
-    } else if (category == 'Do\'a-Do\'a') {
-      if (code == 'BSB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang sangat baik dalam hafalan dan pembiasaan doa-doa harian. Ananda mampu menghafal serta melafalkan berbagai doa harian sesuai target pembelajaran dengan baik dan lancar. Ananda terbiasa membaca doa sebelum dan sesudah melakukan kegiatan, seperti doa sebelum makan, sesudah makan, sebelum belajar, sesudah belajar, serta doa sebelum dan sesudah tidur. Dalam kegiatan pembelajaran, Ananda aktif mengikuti murojaah dan mampu mengingat kembali doa-doa yang telah dipelajari. Ananda juga menunjukkan antusiasme yang tinggi serta memahami pentingnya berdoa sebagai bentuk rasa syukur dan ketergantungan kepada Allah SWT dalam kehidupan sehari-hari.';
-      } else if (code == 'BSH') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang baik sesuai harapan dalam hafalan dan pembiasaan doa-doa harian. Ananda mampu menghafal beberapa doa harian yang menjadi target pembelajaran serta berusaha melafalkannya dengan baik dalam kegiatan sehari-hari. Ananda mengikuti kegiatan murojaah dengan antusias dan mampu mengingat sebagian besar doa yang telah dipelajari. Dalam berbagai aktivitas di sekolah, Ananda mulai terbiasa membaca doa sebelum dan sesudah melakukan kegiatan. Meskipun masih memerlukan penguatan pada beberapa hafalan, Ananda menunjukkan semangat belajar yang baik dan terus mengalami perkembangan yang positif selama proses pembelajaran berlangsung.';
-      } else if (code == 'MB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name mulai menunjukkan perkembangan dalam hafalan dan pembiasaan doa-doa harian. Ananda mulai mengenal dan menghafal beberapa doa sederhana yang diajarkan di sekolah melalui kegiatan pembiasaan dan murojaah bersama. Ananda menunjukkan minat yang baik untuk mengikuti kegiatan hafalan serta berusaha melafalkan doa yang dicontohkan oleh guru. Meskipun masih memerlukan bimbingan dan pengulangan secara rutin, Ananda mulai mampu mengingat beberapa doa harian sesuai tahap perkembangannya. Dengan latihan yang berkelanjutan, pendampingan dari guru, dan dukungan orang tua di rumah, kemampuan hafalan serta pembiasaan doa harian Ananda diharapkan semakin berkembang pada semester berikutnya.';
-      }
-    } else if (category == 'Hadits-Hadits') {
-      if (code == 'BSB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang sangat baik dalam pembelajaran Hadits-Hadits Pilihan. Ananda mampu menghafal hadits-hadits yang menjadi target pembelajaran dengan baik dan menunjukkan kelancaran dalam melafalkannya. Ananda aktif mengikuti kegiatan murojaah, menyimak penjelasan guru, serta mampu mengingat kembali hadits yang telah dipelajari. Selain menghafal, Ananda juga mulai memahami makna sederhana dari hadits dan berusaha menerapkannya dalam kehidupan sehari-hari, seperti bersikap sopan, jujur, saling menyayangi, dan menghormati orang lain. Ananda menunjukkan antusiasme yang tinggi dalam setiap kegiatan pembelajaran serta memiliki semangat belajar yang sangat baik. Semoga Ananda terus mencintai dan mengamalkan ajaran Rasulullah SAW.';
-      } else if (code == 'BSH') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name menunjukkan perkembangan yang baik sesuai harapan dalam pembelajaran Hadits-Hadits Pilihan. Ananda mampu menghafal beberapa hadits yang menjadi target pembelajaran dan berusaha melafalkannya dengan baik. Ananda mengikuti kegiatan murojaah dengan antusias serta mampu mengingat kembali sebagian besar hadits yang telah dipelajari. Melalui pembelajaran hadits, Ananda mulai memahami pesan-pesan sederhana yang terkandung di dalamnya dan berusaha menerapkannya dalam kehidupan sehari-hari. Meskipun masih memerlukan latihan pada beberapa hafalan, Ananda menunjukkan semangat belajar yang baik serta perkembangan yang positif selama mengikuti kegiatan pembelajaran. Diharapkan kemampuan hafalan dan pemahaman Ananda semakin meningkat pada semester berikutnya.';
-      } else if (code == 'MB') {
-        return 'Alhamdulillah pada Semester $semester ini, Ananda $name mulai menunjukkan perkembangan dalam pembelajaran Hadits-Hadits Pilihan. Ananda mulai mengenal dan menghafal beberapa hadits sederhana yang diajarkan di sekolah melalui kegiatan pembiasaan dan murojaah bersama. Ananda menunjukkan minat yang baik untuk mengikuti kegiatan hafalan serta berusaha melafalkan hadits yang dicontohkan oleh guru. Meskipun masih memerlukan bimbingan dan pengulangan secara rutin, Ananda mulai mampu mengingat beberapa hadits sesuai tahap perkembangannya. Dengan latihan yang berkelanjutan, pendampingan dari guru, dan dukungan orang tua di rumah, kemampuan hafalan serta pembiasaan hadits Ananda diharapkan semakin berkembang pada semester berikutnya.';
-      }
+    } finally {
+      if (mounted) setState(() => _aiLoading[category] = false);
     }
-    return '';
   }
 
   Widget _buildEditorContent(String category) {
@@ -947,29 +896,26 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    final template = _getNarrationTemplate(category, _grades[category]!);
-                    final controller = _notesControllers[category];
-                    if (controller != null) {
-                      if (controller.text.isEmpty) {
-                        controller.text = template;
-                      } else {
-                        // Tambahkan di bawah teks yang sudah ada
-                        controller.text = '${controller.text}\n\n$template';
-                      }
-                      // Pindahkan kursor ke akhir
-                      controller.selection = TextSelection.fromPosition(
-                        TextPosition(offset: controller.text.length),
-                      );
-                    }
-                    setState(() {});
-                  },
-                  icon: Icon(Icons.auto_fix_high_rounded, size: 18, color: primaryInk),
-                  label: Text('Gunakan Narasi Otomatis (${_grades[category]})', style: TextStyle(fontWeight: FontWeight.bold, color: primaryInk)),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: primaryInk),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                child: FilledButton.icon(
+                  // KLIK LEVEL (BSB/BSH/MB) -> AI generate deskripsi otomatis
+                  // (~100 kata). Deskripsi LAMA (template) sudah DIHAPUS.
+                  onPressed: (_aiLoading[category] ?? false)
+                      ? null
+                      : () => _generateAiDescription(category),
+                  icon: (_aiLoading[category] ?? false)
+                      ? const SizedBox(
+                          width: 16, height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.auto_awesome_rounded, size: 18),
+                  label: Text(
+                    (_aiLoading[category] ?? false)
+                        ? 'AI sedang menyusun deskripsi...'
+                        : 'Generate Deskripsi AI (${_grades[category]})',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: primaryInk,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
@@ -1047,7 +993,11 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
     bool sel = _grades[category] == code;
     return Expanded(
       child: InkWell(
-        onTap: () => setState(() => _grades[category] = code),
+        onTap: () {
+          // KLIK LEVEL (BSB/BSH/MB) -> langsung generate deskripsi AI ~100 kata.
+          setState(() => _grades[category] = code);
+          _generateAiDescription(category);
+        },
         borderRadius: BorderRadius.circular(12),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),

@@ -1,0 +1,79 @@
+{
+  "id": "raportNarasiApi01",
+  "name": "API Narasi Kategori per Siswa",
+  "active": true,
+  "settings": {},
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "raport-narasi",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "raport-narasi"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst body = ($json.body && typeof $json.body === 'object') ? $json.body : $json;\nconst nama = (body.nama || body.name || 'Ananda').toString();\nconst nis = (body.nis || '').toString();\nconst kelas = (body.kelas || body.class || '').toString();\nconst kategori = (body.kategori || body.category || 'Perkembangan Anak').toString();\nconst kode = (body.level || body.kode || 'BSH').toString().toUpperCase();\nconst semester = body.semester || 1;\n\nconst map = {\n  BSB: 'Berkembang Sangat Baik',\n  BSH: 'Berkembang Sesuai Harapan',\n  MB:  'Mulai Berkembang',\n  BB:  'Belum Berkembang',\n};\nconst label = map[kode] || body.level || kode;\n\n// Permintaan user: klik level (BSB/BSH/MB) -> AI generate deskripsi ~100 KATA.\nconst prompt =\n  'Kamu guru wali kelas TK (Kurikulum Merdeka). Buatkan SATU paragraf ' +\n  'DESKRIPSI CAPAIAN RAPORT yang mengalir untuk satu siswa pada satu aspek ' +\n  'perkembangan saja, SEKITAR 100 KATA (minimal 90, maksimal 110 kata). ' +\n  'Bahasa Indonesia positif, membangun, baku khas raport TK. ' +\n  'Sebut nama anak, gambarkan capaian pada aspek tersebut sesuai tingkatannya, ' +\n  'sertakan kalimat tentang sikap/kebiasaan anak sehari-hari, ' +\n  'dan tutup dengan kalimat harapan/motivasi singkat. ' +\n  'Balas HANYA paragraf deskripsinya saja, tanpa judul, tanpa tanda kutip, ' +\n  'tanpa penomoran, tanpa baris kosong.\\n\\n' +\n  '--- DATA ---\\n' +\n  'Nama: ' + nama + '\\n' +\n  'NIS: ' + nis + '\\n' +\n  'Kelas: ' + kelas + '\\n' +\n  'Semester: ' + semester + '\\n' +\n  'Aspek/Kategori: ' + kategori + '\\n' +\n  'Capaian: ' + kode + ' (' + label + ')';\n\nreturn [{ json: { request: { prompt: prompt, timeout: 120, max_tokens: 400 } } }];\n"
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Susun Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8790/llm",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": { "timeout": 150000 }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Panggil AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, kategori: $('Susun Prompt').first().json.request.prompt, deskripsi: ($json.output || $json.deskripsi || '').trim() }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Balas ke Aplikasi",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [660, 0]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Susun Prompt", "type": "main", "index": 0 }]]
+    },
+    "Susun Prompt": {
+      "main": [[{ "node": "Panggil AI", "type": "main", "index": 0 }]]
+    },
+    "Panggil AI": {
+      "main": [[{ "node": "Balas ke Aplikasi", "type": "main", "index": 0 }]]
+    }
+  }
+}

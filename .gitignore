@@ -78,3 +78,11 @@ errorlog.txt
 backend/uploads/
 # Windows reserved-name junk
 nul
+
+# File sementara (kredensial & skripsi) - jangan di-commit
+KREDENSIAL-LOGIN.md
+Bab-4-Skripsi-LaporSekolah.docx
+backend/RESET-PASSWORD.bat
+backend/reset_password.py
+backend/_mint.js
+backend/_hashpw*.js

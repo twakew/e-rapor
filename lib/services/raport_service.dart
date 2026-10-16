@@ -28,6 +28,8 @@ class RaportConfig {
   static const String urlKategori = '$host/webhook/raport-kategori';
   static const String urlKelas = '$host/webhook/raport-kelas';
   static const String urlResmi = '$host/webhook/raport-resmi';
+  /// Narasi/deskripsi AI per kategori (dipakai Input Penilaian).
+  static const String urlNarasi = '$host/webhook/raport-narasi';
 
   /// Token dari laptop server: ~/n8n/bridge/webhook_token.txt
   ///
@@ -35,7 +37,7 @@ class RaportConfig {
   /// jalankan dengan `flutter run --dart-define=RAPORT_TOKEN=<token>`.
   static const String token = String.fromEnvironment(
     'RAPORT_TOKEN',
-    defaultValue: '2Km73gVdOglvTO5nR5dhRrfuaLCBmGUZ9muusdccGYk',
+    defaultValue: 'zx7V4PkSYvpDlwcVYTg8QwfpoikofbBRhjoJPdI7OlB',
   );
 
   /// Token sudah diisi?
@@ -238,6 +240,28 @@ class RaportService {
     if (nis != null && nis.trim().isNotEmpty) body['nis'] = nis.trim();
     final data = await _post(RaportConfig.urlResmi, body);
     return ResmiResult.fromJson(data);
+  }
+
+  /// Narasi/deskripsi AI untuk SATU kategori penilaian (klik BSB/BSH/MB).
+  /// Body dikirim ke n8n: {nama, nis, kelas, kategori, level, semester}.
+  /// Return {success, kategori, deskripsi}.
+  static Future<Map<String, dynamic>> narasi({
+    required String nama,
+    required String nis,
+    required String kelas,
+    required String kategori,
+    required String level,
+    int semester = 1,
+  }) async {
+    final body = <String, dynamic>{
+      'nama': nama,
+      'nis': nis,
+      'kelas': kelas,
+      'kategori': kategori,
+      'level': level,
+      'semester': semester,
+    };
+    return _post(RaportConfig.urlNarasi, body);
   }
 
   // ---- helper POST ----
