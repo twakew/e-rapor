@@ -905,6 +905,9 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
         kategori: category,
         level: code,
         semester: widget.initialSemester ?? 1,
+        // Kirim Materi/Target yang diisi guru supaya AI membacanya
+        // (mis. Qiro'ati -> "Jilid Pra TK A").
+        materi: _materialControllers[category]?.text.trim() ?? '',
       );
       final teks = (res['deskripsi'] ?? '').toString().trim();
       if (!mounted) return;
@@ -933,10 +936,11 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
 
   Widget _buildEditorContent(String category) {
     final numericCats = ['Berat Badan', 'Tinggi Badan', 'Lingkar Kepala', 'Hadir', 'Sakit', 'Izin', 'Tanpa Keterangan'];
-    final materialCats = ['Qiro\'ati', 'Ibadah', 'Pendidikan Aqidah', 'Bahasa Arab', 'Al-Qur\'an', 'Do\'a-Do\'a', 'Hadits-Hadits'];
-    
     bool isNumeric = numericCats.contains(category);
-    bool hasMaterial = materialCats.contains(category);
+    // Materi/Target tampil untuk SEMUA aspek non-numerik (kecuali Refleksi),
+    // supaya guru/admin bisa mengisi materi apa pun yang akan dibaca AI
+    // saat membuat deskripsi (mis. Qiro'ati: "Jilid Pra TK A").
+    bool hasMaterial = !isNumeric && category != 'Refleksi Orang Tua';
 
     return Container(
       padding: _isMobile ? EdgeInsets.zero : const EdgeInsets.all(32),
@@ -1012,13 +1016,28 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
             const SizedBox(height: 12),
             TextField(
               controller: _materialControllers[category],
-              maxLines: 2,
+              maxLines: 4,
+              minLines: 2,
               decoration: InputDecoration(
                 hintText: AppStrings.tr('Tulis materi yang diajarkan...'),
                 filled: true,
                 fillColor: bgLight,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.auto_awesome_rounded, size: 14, color: primaryInk),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    AppStrings.tr('AI akan membaca materi ini saat membuat deskripsi. Isi materi lalu klik level BSB/BSH/MB.'),
+                    style: TextStyle(fontSize: 11, color: textMuted, height: 1.35),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 24),
           ],
