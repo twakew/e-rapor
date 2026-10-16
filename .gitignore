@@ -52,6 +52,10 @@ android/.gradle/
 .env
 .env.*
 !.env.example
+!.env.local.example
+
+# Token raport AI lokal (jangan di-commit — repo ini publik)
+.env.local
 
 # Android signing (kunci rilis) — jangan pernah di-commit
 android/key.properties
@@ -86,3 +90,6 @@ backend/RESET-PASSWORD.bat
 backend/reset_password.py
 backend/_mint.js
 backend/_hashpw*.js
+
+# Rahasia lokal (token) — repo publik
+lib/config/secrets.dart

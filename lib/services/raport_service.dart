@@ -9,6 +9,7 @@
 
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../config/secrets.dart';
 
 // ---------- Konfigurasi ----------
 class RaportConfig {
@@ -33,15 +34,16 @@ class RaportConfig {
 
   /// Token dari laptop server: ~/n8n/bridge/webhook_token.txt
   ///
-  /// Cara lebih aman (tidak ikut ke Git): jangan isi defaultValue,
-  /// jalankan dengan `flutter run --dart-define=RAPORT_TOKEN=<token>`.
+  /// Token diambil dari `lib/config/secrets.dart` (file LOKAL, di-.gitignore)
+  /// atau dari --dart-define=RAPORT_TOKEN=TOKEN saat build/run.
+  /// JANGAN hardcode token di sini — repo ini PUBLIK.
   static const String token = String.fromEnvironment(
     'RAPORT_TOKEN',
-    defaultValue: 'zx7V4PkSYvpDlwcVYTg8QwfpoikofbBRhjoJPdI7OlB',
+    defaultValue: AppSecrets.raportToken,
   );
 
   /// Token sudah diisi?
-  static bool get hasToken => token.isNotEmpty;
+  static bool get hasToken => token.trim().isNotEmpty;
 
   /// Server memproses paralel: 1 siswa ~3-5 dtk, 30 siswa ~20 dtk.
   /// 60 detik sudah sangat aman.
