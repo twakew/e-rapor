@@ -18,7 +18,7 @@ const PORT = process.env.PORT || 3000;
 // (429). Sekarang kuncinya IDENTIFIER yang dicoba (email/NIS), sehingga yang
 // dibatasi hanya akun yang benar-benar di-brute-force.
 // ponytail: cukup untuk 1 instance lokal; kalau multi-instance, pindah ke Redis.
-const AUTH_WINDOW_MS = 15 * 60 * 1000;
+const AUTH_WINDOW_MS = 15 * 1000; // 15 detik (cooldown login)
 const AUTH_MAX_ATTEMPTS = 15;
 const authAttempts = new Map();
 // Didaftarkan SETELAH express.json() (lihat bawah) supaya req.body sudah terisi
@@ -46,7 +46,7 @@ function authRateLimit(req, res, next) {
   }
   entry.n += 1;
   if (entry.n > AUTH_MAX_ATTEMPTS) {
-    return res.status(429).json({ error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.' });
+    return res.status(429).json({ error: 'Terlalu banyak percobaan. Coba lagi dalam 15 detik.' });
   }
   next();
 }

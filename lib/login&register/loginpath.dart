@@ -64,98 +64,225 @@ class _LoginPageState extends State<LoginPage> with LocaleAwareState {
     );
   }
 
+  /// Reset kata sandi lewat EMAIL (2 langkah):
+  ///  1. masukkan email akun -> server kirim kode 6 digit
+  ///  2. masukkan kode + kata sandi baru -> server ganti kata sandi
+  /// Hanya untuk akun yang sudah terdaftar & terverifikasi.
   Future<void> _forgotPassword() async {
-    // Tidak ada alur reset-email di backend (endpoint reset tanpa verifikasi
-    // pernah dihapus karena celah keamanan takeover akun). Arahkan ke admin.
-    final pageContext = context;
+    final emailCtrl = TextEditingController();
+    final codeCtrl = TextEditingController();
+    final passCtrl = TextEditingController();
+    final pass2Ctrl = TextEditingController();
+    int step = 0; // 0 = minta email, 1 = masukkan kode
+    bool busy = false;
+    String? info;
 
-    final sent = await showDialog<bool>(
-      context: pageContext,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (_, setDialogState) => Dialog(
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSt) {
+          Future<void> submitEmail() async {
+            final email = emailCtrl.text.trim();
+            if (!email.contains('@')) {
+              setSt(() => info = 'Masukkan alamat email yang valid.');
+              return;
+            }
+            setSt(() { busy = true; info = null; });
+            try {
+              await ApiService().forgotPassword(email);
+              if (!ctx.mounted) return;
+              setSt(() { step = 1; busy = false; });
+            } catch (e) {
+              if (!ctx.mounted) return;
+              setSt(() { busy = false; info = e.toString().replaceFirst('Exception: ', ''); });
+            }
+          }
+
+          Future<void> submitReset() async {
+            final code = codeCtrl.text.trim();
+            final p1 = passCtrl.text;
+            final p2 = pass2Ctrl.text;
+            if (code.length < 4) { setSt(() => info = 'Masukkan kode dari email.'); return; }
+            if (p1.length < 8) { setSt(() => info = 'Kata sandi minimal 8 karakter.'); return; }
+            if (p1 != p2) { setSt(() => info = 'Konfirmasi kata sandi tidak sama.'); return; }
+            setSt(() { busy = true; info = null; });
+            try {
+              await ApiService().resetPassword(emailCtrl.text.trim(), code, p1);
+              if (!ctx.mounted) return;
+              Navigator.pop(ctx);
+              if (!mounted) return;
+              NotificationHelper.show(context, 'Kata sandi berhasil diubah. Silakan masuk.');
+            } catch (e) {
+              if (!ctx.mounted) return;
+              setSt(() { busy = false; info = e.toString().replaceFirst('Exception: ', ''); });
+            }
+          }
+
+          return Dialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             elevation: 10,
             backgroundColor: AppColors.cardWhite,
             child: Container(
               constraints: const BoxConstraints(maxWidth: 420),
-              padding: const EdgeInsets.all(28.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.accentAdaptive,
-                      shape: BoxShape.circle,
+              padding: const EdgeInsets.all(24.0),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentAdaptive,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.lock_reset_rounded, size: 32, color: AppColors.brandInk),
+                      ),
                     ),
-                    child: Icon(
-                      Icons.lock_reset_rounded,
-                      size: 40,
-                      color: AppColors.brandInk,
+                    const SizedBox(height: 14),
+                    Text(
+                      step == 0 ? 'Lupa Kata Sandi' : 'Masukkan Kode',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: AppColors.textDark),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Lupa Kata Sandi',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textDark,
+                    const SizedBox(height: 6),
+                    Text(
+                      step == 0
+                          ? 'Masukkan email akun Anda. Kami akan mengirim kode reset 6 digit.'
+                          : 'Kode dikirim ke ${emailCtrl.text.trim()}. Kode berlaku 15 menit.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Untuk keamanan akun, kata sandi hanya dapat diatur ulang oleh admin sekolah. Silakan hubungi admin sekolah untuk mereset kata sandi Anda.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.pop(dialogContext),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            side: BorderSide(color: AppColors.borderColor),
-                            foregroundColor: AppColors.textSecondary,
-                          ),
-                          child: Text(AppStrings.tr('Batal'), style: TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 18),
+                    if (step == 0) ...[
+                      TextField(
+                        controller: emailCtrl,
+                        keyboardType: TextInputType.emailAddress,
+                        enabled: !busy,
+                        decoration: InputDecoration(
+                          labelText: 'Email',
+                          hintText: 'nama@email.com',
+                          prefixIcon: const Icon(Icons.mail_outline_rounded),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pop(dialogContext, true),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            backgroundColor: AppColors.brandSolid,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          child: const Text('Mengerti', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ] else ...[
+                      TextField(
+                        controller: codeCtrl,
+                        keyboardType: TextInputType.number,
+                        enabled: !busy,
+                        textAlign: TextAlign.center,
+                        maxLength: 6,
+                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 8),
+                        decoration: InputDecoration(
+                          labelText: 'Kode Reset',
+                          hintText: '______',
+                          counterText: '',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: passCtrl,
+                        obscureText: true,
+                        enabled: !busy,
+                        decoration: InputDecoration(
+                          labelText: 'Kata Sandi Baru',
+                          hintText: 'Minimal 8 karakter',
+                          prefixIcon: const Icon(Icons.lock_outline_rounded),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: pass2Ctrl,
+                        obscureText: true,
+                        enabled: !busy,
+                        decoration: InputDecoration(
+                          labelText: 'Ulangi Kata Sandi',
+                          prefixIcon: const Icon(Icons.lock_reset_rounded),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
                     ],
-                  ),
-                ],
+                    if (info != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(info!, style: TextStyle(fontSize: 12, color: Colors.red.shade700)),
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: busy
+                                ? null
+                                : () {
+                                    if (step == 1) {
+                                      setSt(() { step = 0; info = null; });
+                                    } else {
+                                      Navigator.pop(ctx);
+                                    }
+                                  },
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              side: BorderSide(color: AppColors.borderColor),
+                              foregroundColor: AppColors.textSecondary,
+                            ),
+                            child: Text(step == 1 ? 'Kembali' : 'Batal',
+                                style: const TextStyle(fontWeight: FontWeight.w600)),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: busy ? null : (step == 0 ? submitEmail : submitReset),
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            child: busy
+                                ? const SizedBox(
+                                    width: 18, height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                : Text(step == 0 ? 'Kirim Kode' : 'Simpan',
+                                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (step == 1) ...[
+                      const SizedBox(height: 10),
+                      TextButton(
+                        onPressed: busy ? null : submitEmail,
+                        child: const Text('Kirim ulang kode', style: TextStyle(fontSize: 12)),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
+                    Text(
+                      'Hanya akun yang sudah terdaftar & terverifikasi yang dapat direset.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
-    if (sent == true && mounted) {
-      NotificationHelper.show(context, 'Silakan hubungi admin sekolah untuk reset kata sandi');
-    }
   }
+
 
   Future<void> _login() async {
     String identifier = _emailController.text.trim();
@@ -205,7 +332,7 @@ class _LoginPageState extends State<LoginPage> with LocaleAwareState {
           if (mounted) {
             final msg = e.toString();
             if (msg.contains('Terlalu banyak percobaan')) {
-              _showCountdownDialog(900);
+              _showCountdownDialog(15); // cooldown login: 15 detik
             } else if (msg.contains('Kata sandi NIS salah')) {
               NotificationHelper.show(context, 'Kata sandi NIS salah!', isError: true);
             } else if (msg.contains('NIS tidak ditemukan')) {
@@ -252,7 +379,7 @@ class _LoginPageState extends State<LoginPage> with LocaleAwareState {
       String errorMessage = error.toString();
 
       if (errorMessage.contains('Terlalu banyak percobaan')) {
-        if (mounted) _showCountdownDialog(900); // jendela lockout backend: 15 menit
+        if (mounted) _showCountdownDialog(15); // cooldown login: 15 detik
       } else if (errorMessage.contains('belum diverifikasi')) {
         if (mounted) NotificationHelper.show(context, 'Akun belum diverifikasi Admin.', isError: true);
       } else if (errorMessage.contains('minimal 8 karakter')) {

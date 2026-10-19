@@ -15,7 +15,7 @@ router.post('/login', async (req, res) => {
     const state = await lockout.getState(email);
     if (state.locked) {
       return res.status(429).json({
-        error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.',
+        error: 'Terlalu banyak percobaan. Coba lagi dalam 15 detik.',
         retry_after_ms: state.retryMs,
       });
     }
@@ -32,7 +32,7 @@ router.post('/login', async (req, res) => {
       const after = await lockout.getState(email);
       if (after.locked) {
         return res.status(429).json({
-          error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.',
+          error: 'Terlalu banyak percobaan. Coba lagi dalam 15 detik.',
           retry_after_ms: after.retryMs,
         });
       }
@@ -70,7 +70,7 @@ router.post('/student-login', async (req, res) => {
     const state = await lockout.getState(nis);
     if (state.locked) {
       return res.status(429).json({
-        error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.',
+        error: 'Terlalu banyak percobaan. Coba lagi dalam 15 detik.',
         retry_after_ms: state.retryMs,
       });
     }
@@ -108,7 +108,7 @@ router.post('/student-login', async (req, res) => {
       const after = await lockout.getState(nis);
       if (after.locked) {
         return res.status(429).json({
-          error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.',
+          error: 'Terlalu banyak percobaan. Coba lagi dalam 15 detik.',
           retry_after_ms: after.retryMs,
         });
       }
@@ -179,6 +179,172 @@ router.post('/update-password', verifyToken, async (req, res) => {
     res.json({ message: 'Password updated successfully' });
   } catch (err) {
     console.error(err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ===========================================================================
+// RESET KATA SANDI LEWAT EMAIL (2 langkah)
+//   POST /auth/forgot-password  { email }              -> kirim kode 6 digit
+//   POST /auth/reset-password   { email, code, password } -> ganti kata sandi
+//
+// KEAMANAN:
+//  - Selalu jawab "jika email terdaftar, kode dikirim" (tidak membocorkan
+//    apakah email ada atau tidak).
+//  - Kode disimpan sebagai HASH (bcrypt), bukan teks biasa.
+//  - Maks 5 percobaan verifikasi per kode; kode kedaluwarsa 15 menit.
+//  - Kode hangus setelah dipakai; reset baru menghapus kode lama.
+//  - Hanya akun yang SUDAH terdaftar & terverifikasi yang bisa reset.
+// ===========================================================================
+const crypto = require('crypto');
+const mailer = require('../mailer');
+
+const RESET_TTL_MIN = 15;
+const RESET_MAX_TRY = 5;
+
+// Pastikan tabel penampung kode ada (idempoten, aman dijalankan tiap start).
+async function ensureResetTable() {
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS password_resets (
+      id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      email        text NOT NULL,
+      code_hash    text NOT NULL,
+      expires_at   timestamptz NOT NULL,
+      attempts     int NOT NULL DEFAULT 0,
+      used_at      timestamptz,
+      created_at   timestamptz NOT NULL DEFAULT now()
+    )`);
+  await db.query(`CREATE INDEX IF NOT EXISTS password_resets_email_idx
+                  ON password_resets (lower(email))`);
+}
+ensureResetTable().catch((e) => console.error('[reset] init tabel:', e.message));
+
+router.post('/forgot-password', async (req, res) => {
+  const email = String((req.body && req.body.email) || '').trim().toLowerCase();
+  if (!email) return res.status(400).json({ error: 'Email wajib diisi' });
+
+  // Jawaban seragam: jangan bocorkan apakah email terdaftar.
+  const generic = {
+    message: 'Jika email terdaftar, kode reset sudah dikirim. Periksa kotak masuk (dan folder spam).',
+  };
+
+  try {
+    const u = await db.query(
+      `SELECT u.id, u.email, u.full_name, p.is_verified, p.role
+         FROM users u LEFT JOIN profiles p ON p.id = u.id
+        WHERE lower(u.email) = $1 LIMIT 1`,
+      [email]
+    );
+    if (u.rows.length === 0) return res.json(generic);
+    const user = u.rows[0];
+
+    // Hanya akun yang sudah diverifikasi (staf aktif) yang boleh reset.
+    if (user.is_verified === false) {
+      return res.status(403).json({ error: 'Akun belum diverifikasi admin. Hubungi admin sekolah.' });
+    }
+
+    // Batasi: maksimal 1 permintaan per 60 detik per email.
+    const recent = await db.query(
+      `SELECT 1 FROM password_resets
+        WHERE lower(email) = $1 AND created_at > now() - interval '60 seconds'
+        LIMIT 1`,
+      [email]
+    );
+    if (recent.rows.length > 0) {
+      return res.status(429).json({
+        error: 'Kode baru saja dikirim. Tunggu 1 menit sebelum meminta lagi.',
+      });
+    }
+
+    if (!mailer.enabled) {
+      return res.status(503).json({
+        error: 'Fitur email belum aktif di server. Hubungi admin sekolah.',
+      });
+    }
+
+    // Kode 6 digit (crypto, bukan Math.random).
+    const code = String(crypto.randomInt(100000, 1000000));
+    const hash = await bcrypt.hash(code, 10);
+
+    // Kode lama untuk email ini hangus.
+    await db.query(
+      `UPDATE password_resets SET used_at = now()
+        WHERE lower(email) = $1 AND used_at IS NULL`,
+      [email]
+    );
+    await db.query(
+      `INSERT INTO password_resets (email, code_hash, expires_at)
+       VALUES ($1, $2, now() + ($3 || ' minutes')::interval)`,
+      [email, hash, String(RESET_TTL_MIN)]
+    );
+
+    const out = await mailer.sendResetCode(user.email, user.full_name, code, RESET_TTL_MIN);
+    if (!out.sent) {
+      console.error('[reset] kirim gagal:', out.reason);
+      return res.status(502).json({ error: 'Gagal mengirim email. Coba lagi nanti atau hubungi admin.' });
+    }
+
+    return res.json(generic);
+  } catch (err) {
+    console.error('[forgot-password]', err.message);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.post('/reset-password', async (req, res) => {
+  const email = String((req.body && req.body.email) || '').trim().toLowerCase();
+  const code = String((req.body && req.body.code) || '').trim();
+  const password = String((req.body && req.body.password) || '');
+
+  if (!email || !code) return res.status(400).json({ error: 'Email dan kode wajib diisi' });
+  if (password.length < 8) return res.status(400).json({ error: 'Kata sandi minimal 8 karakter' });
+
+  try {
+    const r = await db.query(
+      `SELECT id, code_hash, attempts, expires_at
+         FROM password_resets
+        WHERE lower(email) = $1 AND used_at IS NULL
+        ORDER BY created_at DESC LIMIT 1`,
+      [email]
+    );
+    if (r.rows.length === 0) {
+      return res.status(400).json({ error: 'Kode tidak valid atau sudah kedaluwarsa' });
+    }
+    const row = r.rows[0];
+
+    if (new Date(row.expires_at).getTime() < Date.now()) {
+      await db.query('UPDATE password_resets SET used_at = now() WHERE id = $1', [row.id]);
+      return res.status(400).json({ error: 'Kode sudah kedaluwarsa. Minta kode baru.' });
+    }
+    if (row.attempts >= RESET_MAX_TRY) {
+      await db.query('UPDATE password_resets SET used_at = now() WHERE id = $1', [row.id]);
+      return res.status(429).json({ error: 'Terlalu banyak percobaan. Minta kode baru.' });
+    }
+
+    const ok = await bcrypt.compare(code, row.code_hash);
+    if (!ok) {
+      await db.query('UPDATE password_resets SET attempts = attempts + 1 WHERE id = $1', [row.id]);
+      const left = RESET_MAX_TRY - (row.attempts + 1);
+      return res.status(400).json({
+        error: left > 0 ? `Kode salah. Sisa percobaan: ${left}` : 'Terlalu banyak percobaan. Minta kode baru.',
+      });
+    }
+
+    const hash = await bcrypt.hash(password, 10);
+    const upd = await db.query(
+      'UPDATE users SET password_hash = $1 WHERE lower(email) = $2 RETURNING id',
+      [hash, email]
+    );
+    if (upd.rows.length === 0) {
+      return res.status(404).json({ error: 'Akun tidak ditemukan' });
+    }
+    await db.query('UPDATE password_resets SET used_at = now() WHERE id = $1', [row.id]);
+    // Bersihkan lockout supaya user bisa langsung login.
+    try { await lockout.resetAttempts(email); } catch (_) {}
+
+    return res.json({ message: 'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.' });
+  } catch (err) {
+    console.error('[reset-password]', err.message);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

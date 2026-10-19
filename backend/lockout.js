@@ -4,7 +4,7 @@ const db = require('./db');
 // /auth/student-login. Sebelumnya RPC ini hanya stub di routes/api.js
 // sehingga proteksi brute-force di UI tidak pernah aktif.
 const MAX_ATTEMPTS = 5;
-const WINDOW_MS = 15 * 60 * 1000; // 15 menit
+const WINDOW_MS = 15 * 1000; // 15 detik (cooldown login, permintaan user)
 
 // Identifier dianggap terkunci bila >= MAX_ATTEMPTS gagal DAN percobaan
 // terakhir masih dalam jendela 15 menit. Setelah jendela lewat, counter

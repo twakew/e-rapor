@@ -216,6 +216,29 @@ class ApiService {
     }
   }
 
+  /// Minta kode reset kata sandi dikirim ke email akun.
+  /// Selalu sukses dari sisi UI (server tidak membocorkan apakah email ada).
+  Future<void> forgotPassword(String email) async {
+    try {
+      await _dio.post('/auth/forgot-password', data: {'email': email});
+    } on DioException catch (e) {
+      throw Exception(_serverError(e, fallback: 'Gagal mengirim kode reset'));
+    }
+  }
+
+  /// Ganti kata sandi memakai kode dari email.
+  Future<void> resetPassword(String email, String code, String newPassword) async {
+    try {
+      await _dio.post('/auth/reset-password', data: {
+        'email': email,
+        'code': code,
+        'password': newPassword,
+      });
+    } on DioException catch (e) {
+      throw Exception(_serverError(e, fallback: 'Gagal mengubah kata sandi'));
+    }
+  }
+
   Future<void> updatePassword(String newPassword) async {
     try {
       await _dio.post('/auth/update-password', data: {'password': newPassword});

@@ -128,3 +128,59 @@ flutter build apk --release --dart-define=API_BASE_URL=https://domain-anda
 2. **Soft delete**: siswa yang "dihapus" hanya berstatus `Nonaktif`, datanya tetap ada.
 3. **Uji destruktif** saat audit menyentuh DB **lokal PC** (bukan server). Sudah dipulihkan.
 4. **Server produksi belum di-deploy** — kode ini masih di PC.
+
+
+---
+
+## 🚀 DEPLOY KE SERVER PRODUKSI (19 Okt 2026)
+
+### Yang di-deploy
+| Item | Status |
+|---|---|
+| Kode backend (5 file: api/auth/events/storage/server.js) | ✅ tersalin ke `/home/andre/lapor-backend` |
+| PM2 restart `lapor-backend` | ✅ online (PID 9179) |
+| Backup sebelum deploy | ✅ `/home/andre/lapor-backend-backup-20261019-054040` |
+| Migrasi DB: UNIQUE index assessments | ✅ ADA |
+| Migrasi DB: password 30 siswa | ✅ 0 tanpa password |
+| Repo server | ✅ HEAD `f9b1e31a` (sama dengan PC) |
+
+### Verifikasi di server produksi: **10/10 LULUS**
+```
+OK  K-1 login password=NIS ditolak (401)
+OK  K-2 bulk delete tanpa confirm ditolak (400)
+OK  K-3 guru hapus siswa 403
+OK  K-4 guru baca profiles 403 / admin 200
+OK  K-5 NIK/NPWP guru tidak bocor ke siswa
+OK  T-3 upload tanpa token 403
+OK  T-6 pesan NIS seragam
+OK  RPC set_student_password jalan
+OK  siswa login dgn password baru
+```
+
+### Verifikasi dari internet publik (tunnel Cloudflare)
+```
+https://dbappscholl.dreandre.web.id/
+  health            => 200
+  /api/students     => 403  (tanpa token)
+  /api/profiles     => 403
+  /.env             => 404
+  /uploads/xxx.jpg  => 403  (sebelumnya 200 = BOCOR)
+  /auth/student-login (password=NIS) => 401
+```
+
+### Layanan server
+```
+backend(3000): 200   n8n(5678): 200   bridge(8790): 404  9router(20128): 307
+dbappscholl: 200     api: 200
+```
+
+### ⚠️ PASSWORD SISWA DI SERVER
+Daftar password 30 siswa (acak) ada di server:
+```
+/home/andre/siswa_password_server.txt   (chmod 600)
+```
+Ambil dengan:
+```bash
+scp andre@192.168.1.13:/home/andre/siswa_password_server.txt .
+```
+Guru/admin bisa reset kapan saja lewat menu **Detail Siswa → ⋮ → Atur Kata Sandi**.
