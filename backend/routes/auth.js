@@ -256,7 +256,7 @@ router.post('/forgot-password', async (req, res) => {
       });
     }
 
-    if (!mailer.enabled) {
+    if (!(await mailer.isEnabled())) {
       return res.status(503).json({
         error: 'Fitur email belum aktif di server. Hubungi admin sekolah.',
       });

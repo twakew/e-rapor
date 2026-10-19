@@ -7,6 +7,7 @@ const authRoutes = require('./routes/auth');
 const storageRoutes = require('./routes/storage');
 const apiRoutes = require('./routes/api');
 const eventsRoutes = require('./routes/events');
+const setupEmailRouter = require('./routes/setup_email');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -91,6 +92,9 @@ function apiRateLimit(req, res, next) {
 }
 // Rate limit /auth didaftarkan DI SINI (setelah body parser) supaya req.body
 // sudah berisi email/nis -> kunci per-identifier bekerja (bukan per-IP).
+// Halaman setup email: dipasang SEBELUM rate-limit API karena berupa
+// form HTML admin (dilindungi kunci SETUP_KEY), bukan endpoint publik.
+app.use('/', setupEmailRouter);
 app.use('/auth', authRateLimit);
 // Security headers ringan tanpa dependensi (API JSON, bukan HTML).
 app.use((req, res, next) => {
