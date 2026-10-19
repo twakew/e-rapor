@@ -106,25 +106,61 @@ router.get('/setup-email', async (req, res) => {
         <b>Email belum aktif.</b> Isi form di bawah untuk mengaktifkan.
        </div>`;
 
+  const PRESETS = [
+    { id: 'gmail', label: 'Gmail (App Password)', host: 'smtp.gmail.com', port: 587,
+      userHint: 'nama@gmail.com', passHint: '16 huruf App Password',
+      note: 'Wajib aktifkan Verifikasi 2 Langkah dulu, lalu buat App Password di myaccount.google.com/apppasswords.' },
+    { id: 'brevo', label: 'Brevo (gratis 300/hari, tanpa 2 langkah)', host: 'smtp-relay.brevo.com', port: 587,
+      userHint: 'email login Brevo', passHint: 'SMTP Key dari dashboard Brevo',
+      note: 'Daftar gratis di brevo.com → SMTP & API → SMTP Key. Tidak perlu verifikasi 2 langkah.' },
+    { id: 'resend', label: 'Resend (gratis 100/hari)', host: 'smtp.resend.com', port: 587,
+      userHint: 'resend', passHint: 'API Key (re_...)',
+      note: 'Daftar di resend.com → API Keys. Username selalu "resend", password = API Key.' },
+    { id: 'sendgrid', label: 'SendGrid (gratis 100/hari)', host: 'smtp.sendgrid.net', port: 587,
+      userHint: 'apikey', passHint: 'API Key (SG....)',
+      note: 'Daftar di sendgrid.com → Settings → API Keys. Username selalu "apikey".' },
+    { id: 'mailersend', label: 'MailerSend (gratis 3000/bulan)', host: 'smtp.mailersend.net', port: 587,
+      userHint: 'email login MailerSend', passHint: 'SMTP password dari dashboard',
+      note: 'Daftar di mailersend.com → Domains → SMTP.' },
+    { id: 'custom', label: 'Lainnya / email sekolah (cPanel)', host: '', port: 587,
+      userHint: 'email@domainsekolah.sch.id', passHint: 'password email',
+      note: 'Email sekolah biasanya: mail.domainsekolah.sch.id port 465 (SSL) atau 587.' },
+  ];
+  const curPreset = PRESETS.find((p) => p.host && p.host === cfg.host) || PRESETS[0];
+
+  const opts = PRESETS.map((p) =>
+    `<option value="${p.id}" ${p.id === curPreset.id ? 'selected' : ''}>${p.label}</option>`
+  ).join('');
+
   res.send(page(`
     ${status}
     <form method="POST" action="/setup-email/save?key=${encodeURIComponent(String(req.query.key))}">
-      <label>Email Pengirim (Gmail)</label>
-      <input name="user" type="email" required placeholder="nama@gmail.com" value="${cfg.user}">
 
-      <label>App Password (16 karakter)</label>
-      <input name="pass" type="password" placeholder="abcdefghijklmnop" autocomplete="off"
-             ${aktif ? '' : 'required'}>
+      <label>Penyedia Email</label>
+      <select name="preset" id="preset" onchange="applyPreset(this.value)"
+              style="width:100%;padding:11px 13px;border:1px solid #cbd5e1;border-radius:10px;
+                     font-size:14px;font-family:inherit;margin:0 0 6px;background:#fff">
+        ${opts}
+      </select>
+      <p class="hint" id="presetNote" style="margin:0 0 16px">${curPreset.note}</p>
+
+      <label>Email / Username SMTP</label>
+      <input name="user" type="text" required id="userInput"
+             placeholder="${curPreset.userHint}" value="${cfg.user}">
+
+      <label id="passLabel">Password / API Key / App Password</label>
+      <input name="pass" type="password" id="passInput" placeholder="${curPreset.passHint}"
+             autocomplete="off" ${aktif ? '' : 'required'}>
       ${aktif ? '<p class="hint" style="margin:-8px 0 14px">Kosongkan bila tidak ingin mengganti password.</p>' : ''}
 
       <div class="row">
         <div>
           <label>SMTP Host</label>
-          <input name="host" value="${cfg.host}">
+          <input name="host" id="hostInput" value="${cfg.host}">
         </div>
         <div style="max-width:110px">
           <label>Port</label>
-          <input name="port" value="${cfg.port}">
+          <input name="port" id="portInput" value="${cfg.port}">
         </div>
       </div>
 
@@ -136,9 +172,24 @@ router.get('/setup-email', async (req, res) => {
     <form method="POST" action="/setup-email/test?key=${encodeURIComponent(String(req.query.key))}">
       <button class="ghost" type="submit">Kirim Email Percobaan</button>
     </form>
-    <p class="hint">App Password dibuat di
-      <a href="https://myaccount.google.com/apppasswords" target="_blank">myaccount.google.com/apppasswords</a>
-      (wajib aktifkan Verifikasi 2 Langkah dulu).</p>
+    <p class="hint">Belum punya App Password Gmail? Pakai <b>Brevo</b> (gratis 300 email/hari,
+      tidak perlu Verifikasi 2 Langkah) — pilih di daftar "Penyedia Email".</p>
+    <script>
+      const PRESETS = ${JSON.stringify(PRESETS)};
+      function applyPreset(id) {
+        const p = PRESETS.find(x => x.id === id);
+        if (!p) return;
+        if (p.host) {
+          document.getElementById('hostInput').value = p.host;
+          document.getElementById('portInput').value = p.port;
+        }
+        document.getElementById('userInput').placeholder = p.userHint;
+        document.getElementById('passInput').placeholder = p.passHint;
+        document.getElementById('presetNote').textContent = p.note;
+        if (id === 'resend') document.getElementById('userInput').value = 'resend';
+        else if (id === 'sendgrid') document.getElementById('userInput').value = 'apikey';
+      }
+    </script>
   `, req.query.msg || null, req.query.ok === '1'));
 });
 
@@ -152,8 +203,15 @@ router.post('/setup-email/save', express.urlencoded({ extended: true }), async (
   const port = parseInt(req.body.port || '587', 10);
   const fromName = String(req.body.from || '').trim();
 
-  if (!user || !user.includes('@')) {
-    return res.redirect(`/setup-email?key=${encodeURIComponent(req.query.key)}&ok=0&msg=${encodeURIComponent('Email pengirim tidak valid.')}`);
+  // Username bisa berupa email (Gmail/Brevo/sekolah) ATAU token tetap
+  // seperti "resend" / "apikey" (Resend & SendGrid). Jangan paksa '@'.
+  if (!user) {
+    return res.redirect(`/setup-email?key=${encodeURIComponent(req.query.key)}&ok=0&msg=${encodeURIComponent('Email / username SMTP wajib diisi.')}`);
+  }
+  const looksEmail = user.includes('@');
+  const isTokenUser = ['resend', 'apikey'].includes(user.toLowerCase());
+  if (!looksEmail && !isTokenUser) {
+    return res.redirect(`/setup-email?key=${encodeURIComponent(req.query.key)}&ok=0&msg=${encodeURIComponent('Username SMTP tidak valid. Isi email, atau "resend"/"apikey" untuk layanan tersebut.')}`);
   }
 
   // Kalau password dikosongkan, pakai yang lama.
