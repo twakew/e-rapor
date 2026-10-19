@@ -133,7 +133,8 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
       }
     } catch (e) {
       debugPrint('Error refreshing student data: $e');
-    }
+            if (mounted) NotificationHelper.show(context, 'Gagal memperbarui data siswa', isError: true);
+      }
   }
 
   Future<void> _fetchAttendance(dynamic studentId) async {
@@ -594,6 +595,16 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       items: [
         PopupMenuItem(
+          onTap: () => _setStudentPassword(),
+          child: Row(
+            children: [
+              Icon(Icons.key_rounded, color: primaryTeal, size: 20),
+              SizedBox(width: 12),
+              Text(AppStrings.tr('Atur Kata Sandi'), style: TextStyle(color: AppColors.brandDark, fontWeight: FontWeight.w500)),
+            ],
+          ),
+        ),
+        PopupMenuItem(
           onTap: () => _deleteStudent(),
           child: Row(
             children: [
@@ -604,6 +615,102 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
           ),
         ),
       ],
+    );
+  }
+
+  /// K-1: siswa sekarang WAJIB punya kata sandi sendiri (login dengan NIS
+  /// sebagai password sudah dihapus). Guru/admin mengatur kata sandi di sini.
+  Future<void> _setStudentPassword() async {
+    final nis = _student['nis']?.toString() ?? '';
+    if (nis.isEmpty) return;
+    final ctrl = TextEditingController();
+    bool busy = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSt) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(AppStrings.tr('Atur Kata Sandi')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Siswa: ${_student['name']} ($nis)',
+                  style: TextStyle(fontSize: 12, color: textMuted)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: AppStrings.tr('Kata sandi baru'),
+                  hintText: 'Minimal 8 karakter',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text('Kosongkan untuk membuat kata sandi acak otomatis.',
+                  style: TextStyle(fontSize: 11, color: textMuted)),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(ctx),
+              child: Text(AppStrings.tr('Batal')),
+            ),
+            FilledButton(
+              onPressed: busy ? null : () async {
+                final pwd = ctrl.text.trim();
+                if (pwd.isNotEmpty && pwd.length < 8) {
+                  NotificationHelper.show(ctx, 'Kata sandi minimal 8 karakter', isError: true);
+                  return;
+                }
+                setSt(() => busy = true);
+                try {
+                  final res = await ApiService().callRpc('set_student_password', params: {
+                    'p_nis': nis,
+                    if (pwd.isEmpty) 'p_auto': true else 'p_password': pwd,
+                  });
+                  if (!ctx.mounted) return;
+                  Navigator.pop(ctx);
+                  final generated = (res is Map) ? res['password']?.toString() : null;
+                  if (generated != null && generated.isNotEmpty) {
+                    // Tampilkan sekali — tidak disimpan di mana pun.
+                    if (!mounted) return;
+                    await showDialog(
+                      context: context,
+                      builder: (c2) => AlertDialog(
+                        title: Text(AppStrings.tr('Kata Sandi Dibuat')),
+                        content: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Catat dan berikan ke siswa/orang tua:'),
+                            const SizedBox(height: 12),
+                            SelectableText(generated,
+                                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, letterSpacing: 2, color: primaryTeal)),
+                          ],
+                        ),
+                        actions: [TextButton(onPressed: () => Navigator.pop(c2), child: Text('OK'))],
+                      ),
+                    );
+                  } else {
+                    if (!mounted) return;
+                    NotificationHelper.show(context, 'Kata sandi siswa berhasil diatur');
+                  }
+                } catch (e) {
+                  if (!ctx.mounted) return;
+                  setSt(() => busy = false);
+                  NotificationHelper.show(ctx, 'Gagal mengatur kata sandi: $e', isError: true);
+                }
+              },
+              child: busy
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text(AppStrings.tr('Simpan')),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

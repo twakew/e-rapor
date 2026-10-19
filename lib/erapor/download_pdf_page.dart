@@ -471,7 +471,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> with LocaleAwareState
 
                 const SizedBox(height: 16),
                 _dlLabel('Semester'),
-                _dlDropdown(['1', '2'], _pbSemester.toString(), (v) => setSheetState(() => _pbSemester = int.parse(v!))),
+                _dlDropdown(['1', '2'], _pbSemester.toString(), (v) => setSheetState(() => _pbSemester = int.tryParse(v ?? '') ?? _pbSemester)),
 
                 const SizedBox(height: 16),
                 _dlLabel('Tanggal Pembagian Rapor'),

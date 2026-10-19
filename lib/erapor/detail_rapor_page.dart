@@ -54,7 +54,8 @@ class _DetailRaporPageState extends State<DetailRaporPage> with LocaleAwareState
   void initState() {
     super.initState();
     // Cari report_date dari data penilaian yang ada
-    final firstWithDate = widget.assessments.firstWhere((a) => a['report_date'] != null, orElse: () => null);
+    final withDate = widget.assessments.where((a) => a['report_date'] != null);
+    final firstWithDate = withDate.isEmpty ? null : withDate.first;
     if (firstWithDate != null) {
       _reportDate = DateTime.parse(firstWithDate['report_date'].toString());
     }

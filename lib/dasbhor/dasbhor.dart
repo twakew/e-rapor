@@ -41,6 +41,7 @@ import '../dokumentasi/tambah_dokumentasi.dart';
 import '../dokumentasi/edit_dokumentasi.dart';
 import '../dokumentasi/detail_dokumentasi.dart';
 import 'profil_page.dart';
+import '../utils/notification_helper.dart';
 
 class DasbhorPage extends StatefulWidget {
   final String? initialRole;
@@ -173,7 +174,8 @@ class _DasbhorPageState extends State<DasbhorPage> {
       }
     } catch (e) {
       debugPrint('Error fetching school info: $e');
-    }
+            if (mounted) NotificationHelper.show(context, 'Gagal memuat info sekolah', isError: true);
+      }
   }
 
   Future<void> _setupProfileListener() async {
@@ -198,6 +200,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
         }
       } catch (e) {
         debugPrint('Profile error: $e');
+              if (mounted) NotificationHelper.show(context, 'Gagal memuat profil', isError: true);
       }
     } else if (widget.studentNis != null) {
       try {
@@ -211,6 +214,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
         }
       } catch (e) {
         debugPrint('Student error: $e');
+              if (mounted) NotificationHelper.show(context, 'Gagal memuat data siswa', isError: true);
       }
     }
   }
@@ -270,7 +274,8 @@ class _DasbhorPageState extends State<DasbhorPage> {
       }
     } catch (e) {
       debugPrint('Student stats RPC error: $e');
-    }
+            if (mounted) NotificationHelper.show(context, 'Gagal memuat statistik siswa', isError: true);
+      }
 
     // 2. Fetch Teachers from Public RPC (kolom non-sensitif saja)
     try {
@@ -280,7 +285,8 @@ class _DasbhorPageState extends State<DasbhorPage> {
       }
     } catch (e) {
       debugPrint('Teacher RPC error: $e');
-    }
+            if (mounted) NotificationHelper.show(context, 'Gagal memuat data guru', isError: true);
+      }
 
     // 3. Fetch Documentation (RLS: baca publik)
     try {
@@ -288,7 +294,8 @@ class _DasbhorPageState extends State<DasbhorPage> {
       if (mounted) setState(() => _totalDokumentasi = dok.length);
     } catch (e) {
       debugPrint('Documentation fetch error: $e');
-    }
+            if (mounted) NotificationHelper.show(context, 'Gagal memuat dokumentasi', isError: true);
+      }
   }
 
 

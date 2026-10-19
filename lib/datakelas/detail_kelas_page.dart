@@ -100,6 +100,7 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
         }
       } catch (e) {
         debugPrint('Students fetch error: $e');
+              if (mounted) NotificationHelper.show(context, 'Gagal memuat data siswa', isError: true);
       }
 
       // 2. Fetch Teacher Data (Wali Kelas)
@@ -169,6 +170,7 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
         }
       } catch (e) {
         debugPrint('Attendance fetch error: $e');
+              if (mounted) NotificationHelper.show(context, 'Gagal memuat absensi', isError: true);
       }
 
       if (mounted) {

@@ -168,7 +168,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
           if (a['image_url'] != null && a['image_url'].toString().isNotEmpty && a['image_url'].toString() != 'null') {
             // Normalisasi host: URL lama mungkin masih memakai IP saat upload,
             // padahal IP PC bisa berubah (DHCP) -> gambar jadi rusak.
-            final List<String> urls = ApiService.mediaUrlList(a['image_url'])
+            final List<String> urls = ApiService.mediaUrlListAuth(a['image_url'])
                 .split(',')
                 .map((u) => u.trim())
                 .where((u) => u.isNotEmpty && u != 'null' && u.length > 5)
@@ -343,24 +343,12 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
         final material = _materialControllers[cat]?.text ?? '';
         
         if (score.isNotEmpty || notes.isNotEmpty || material.isNotEmpty || (_selectedImages[cat]?.isNotEmpty ?? false)) {
-          // 1. Bersihkan duplikat kategori yang mirip (fuzzy) sebelum simpan
-          // Ini untuk menghapus record lama seperti "STREAM" jika kita simpan sebagai "Dasar Literasi..."
-          // Note: Backend needs to handle this custom delete or we fetch and delete one by one
-          if (cat == 'Dasar Literasi, Sains, Teknologi, Rekayasa, & Seni') {
-            final oldAssessments = await apiService.getTable('assessments', queryParameters: {
-              'student_id': studentId,
-              'semester': widget.initialSemester ?? 1
-            });
-            for (var a in oldAssessments) {
-              // a['id'] (String dari JSON) dibandingkan dgn id (int) — samakan
-              // tipe dulu supaya record yang sama tidak ikut terhapus.
-              final aid = a['id'] is int ? a['id'] : int.tryParse(a['id'].toString());
-              if (aid != _assessmentIds[cat] &&
-                 (a['category'].toString().toUpperCase().contains('STREAM') || a['category'].toString().toUpperCase().contains('DASAR LITERASI'))) {
-                await apiService.delete('assessments', a['id'].toString());
-              }
-            }
-          }
+          // T-5 (KEAMANAN DATA): auto-delete record lama DIHAPUS dari jalur simpan.
+          // Dulu setiap kali guru menekan Simpan pada aspek "Dasar Literasi...",
+          // semua record yang namanya mengandung 'STREAM'/'DASAR LITERASI'
+          // dihapus PERMANEN tanpa konfirmasi. Kalau filternya salah, nilai
+          // aspek lain bisa ikut hilang. Migrasi nama kategori lama sekarang
+          // harus lewat script terpisah (bukan di jalur simpan harian).
 
           // 2. Upload foto baru
           List<String> finalUrls = [];
@@ -895,7 +883,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
   String _ringkasanNilai() {
     final parts = <String>[];
     _grades.forEach((cat, val) {
-      final v = (val ?? '').toString().trim();
+      final v = val.toString().trim();
       if (v.isEmpty) return;
       if (cat == 'Refleksi Orang Tua') return;
       parts.add('$cat: $v');

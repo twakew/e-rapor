@@ -27,6 +27,21 @@ function stripStudentSecrets(rows) {
   return Array.isArray(rows) ? rows.map(clean) : clean(rows);
 }
 
+// K-5: kolom pribadi guru yang TIDAK boleh dilihat akun siswa.
+// NIK/NPWP/NIP/telepon/alamat/tanggal lahir = data identitas resmi (UU PDP).
+const TEACHER_PUBLIC_FIELDS = ['id', 'name', 'subject', 'gender', 'wali_kelas', 'rombel_wali', 'angkatan_wali', 'created_at', 'updated_at'];
+function stripTeacherSecrets(rows) {
+  const clean = (row) => {
+    if (!row || typeof row !== 'object') return row;
+    const out = {};
+    for (const k of TEACHER_PUBLIC_FIELDS) {
+      if (k in row) out[k] = row[k];
+    }
+    return out;
+  };
+  return Array.isArray(rows) ? rows.map(clean) : clean(rows);
+}
+
 // Bangun pesan notifikasi yang manusiawi dari baris yang berubah, mis.
 // "Pengumuman: Kegiatan Pramuka" atau "Siswa Ahmad Fauzi ditambahkan".
 // Dikirim lewat broadcast() -> klien memakainya sebagai ISI notifikasi
@@ -206,8 +221,14 @@ router.use((req, res, next) => {
         return res.status(403).json({ error: 'Akses ditolak untuk akun siswa' });
       }
     } else {
-      // Staf: role / is_verified on profiles may only be written by admin.
-      if (tableSeg === 'profiles' && isWrite && hasKey(req.body, ['role', 'is_verified'])) {
+      // K-4: tabel `profiles` berisi akun staf (email, role, status verifikasi).
+      // Guru biasa TIDAK boleh membaca/menulisnya -> hanya Admin.
+      if (tableSeg === 'profiles') {
+        return requireAdmin(req, res, next);
+      }
+      // K-3: hapus data induk (siswa/guru/kelas) hanya Admin, supaya guru
+      // tidak bisa menghapus siswa beserta seluruh nilai & absensinya.
+      if (req.method === 'DELETE' && ['students', 'teachers', 'classes'].includes(tableSeg)) {
         return requireAdmin(req, res, next);
       }
       // Semua akses lain ke tabel data wajib staf terverifikasi.
@@ -297,6 +318,10 @@ router.get('/:table', async (req, res) => {
     }
     
     const result = await db.query(query, values);
+    // K-5: akun siswa hanya boleh menerima kolom publik guru.
+    if (table === 'teachers' && req.tokenRole === 'User') {
+      return res.json(stripTeacherSecrets(result.rows));
+    }
     res.json(stripStudentSecrets(result.rows));
   } catch (err) {
     sendError(res, err, 'GET /:table');
@@ -313,6 +338,9 @@ router.get('/:table/:id', async (req, res) => {
   try {
     const result = await db.query(`SELECT * FROM ${table} WHERE id = $1`, [id]);
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
+    if (table === 'teachers' && req.tokenRole === 'User') {
+      return res.json(stripTeacherSecrets(result.rows[0]));
+    }
     res.json(stripStudentSecrets(result.rows[0]));
   } catch (err) {
     sendError(res, err, 'GET /:table/:id');
@@ -392,7 +420,29 @@ router.delete('/:table/bulk', async (req, res) => {
   const where = req.body.where || req.query;
   if (!where || Object.keys(where).length === 0) return res.status(400).json({ error: 'Missing where condition' });
 
+  // K-2: bulk delete bisa menghapus SELURUH isi tabel dalam satu request.
+  // Wajib konfirmasi eksplisit + batas jumlah baris, supaya satu salah klik
+  // tidak melenyapkan semua nilai rapor.
+  const BULK_DELETE_MAX = 200;
+  if (req.body.confirm !== true) {
+    return res.status(400).json({
+      error: 'Konfirmasi diperlukan untuk hapus massal (kirim confirm: true)',
+    });
+  }
+
   try {
+    // Hitung dulu berapa baris yang akan terhapus.
+    const cnt = await db.query(
+      `SELECT count(*)::int AS n FROM ${table} WHERE ${Object.keys(where).map((k, i) => `"${k}" = $${i + 1}`).join(' AND ')}`,
+      Object.values(where)
+    );
+    const n = cnt.rows[0] ? cnt.rows[0].n : 0;
+    if (n > BULK_DELETE_MAX) {
+      return res.status(400).json({
+        error: `Terlalu banyak data (${n} baris). Maksimal ${BULK_DELETE_MAX} per hapus massal.`,
+      });
+    }
+
     const whereKeys = Object.keys(where);
     const whereValues = Object.values(where);
     const whereClause = whereKeys.map((key, i) => `"${key}" = $${i + 1}`).join(' AND ');
@@ -484,6 +534,26 @@ router.delete('/:table/:id', async (req, res) => {
   const allowedTables = ALLOWED_TABLES;
   if (!allowedTables.includes(table)) return res.status(403).json({ error: 'Access denied' });
 
+  // K-3: siswa TIDAK dihapus fisik (FK CASCADE akan melenyapkan semua nilai
+  // & absensinya). Cukup ditandai Nonaktif supaya datanya tetap bisa
+  // dipulihkan / diaudit. Hapus permanen hanya lewat RPC admin khusus.
+  if (table === 'students' && req.query.hard !== 'true') {
+    try {
+      const upd = await db.query(
+        `UPDATE students SET status = 'Nonaktif' WHERE id = $1 RETURNING *`, [id]);
+      if (upd.rows.length === 0) return res.status(404).json({ error: 'Not found' });
+      notify('update', table, req.userId,
+        `Siswa ${upd.rows[0].name || ''} dinonaktifkan`.trim());
+      return res.json({
+        message: 'Siswa dinonaktifkan (data nilai & absensi dipertahankan)',
+        soft_deleted: true,
+        id: upd.rows[0].id,
+      });
+    } catch (err) {
+      return sendError(res, err, 'DELETE /:table/:id (soft)');
+    }
+  }
+
   try {
     const result = await db.query(`DELETE FROM ${table} WHERE id = $1 RETURNING *`, [id]);
     if (result.rows.length === 0) return res.status(404).json({ error: 'Not found' });
@@ -512,27 +582,40 @@ router.post('/:table/upsert', async (req, res) => {
 
   try {
     const results = [];
-    for (const record of records) {
-      const keys = Object.keys(record);
-      const vals = Object.values(record);
-      if (keys.length === 0) continue;
+    // T-4: jalankan SEMUA baris dalam satu transaksi. Sebelumnya loop
+    // db.query per baris, jadi kalau baris ke-20 gagal, 19 baris sebelumnya
+    // tetap tersimpan (absensi jadi setengah jadi tanpa rollback).
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+      for (const record of records) {
+        const keys = Object.keys(record);
+        const vals = Object.values(record);
+        if (keys.length === 0) continue;
 
-      const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
-      const columns = keys.map(k => `"${k}"`).join(', ');
-      const updates = keys.map((k, i) => `"${k}" = $${i + 1}`).join(', ');
+        const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
+        const columns = keys.map(k => `"${k}"`).join(', ');
+        const updates = keys.map((k, i) => `"${k}" = $${i + 1}`).join(', ');
 
-      let query;
-      if (conflict) {
-        // ON CONFLICT DO UPDATE
-        const conflictCols = conflict.split(',').map(c => `"${c.trim()}"`).join(', ');
-        query = `INSERT INTO ${table} (${columns}) VALUES (${placeholders})
-                 ON CONFLICT (${conflictCols}) DO UPDATE SET ${updates} RETURNING *`;
-      } else {
-        query = `INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`;
+        let query;
+        if (conflict) {
+          // ON CONFLICT DO UPDATE
+          const conflictCols = conflict.split(',').map(c => `"${c.trim()}"`).join(', ');
+          query = `INSERT INTO ${table} (${columns}) VALUES (${placeholders})
+                   ON CONFLICT (${conflictCols}) DO UPDATE SET ${updates} RETURNING *`;
+        } else {
+          query = `INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`;
+        }
+
+        const r = await client.query(query, vals);
+        if (r.rows.length > 0) results.push(r.rows[0]);
       }
-
-      const r = await db.query(query, vals);
-      if (r.rows.length > 0) results.push(r.rows[0]);
+      await client.query('COMMIT');
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
     }
 
     // Pesan notifikasi yang informatif: untuk absensi sebut NAMA SISWA + status
@@ -932,8 +1015,7 @@ router.post('/rpc/get_my_classmates', async (req, res) => {
 
 // RPC: verify_user_by_admin — verifikasi akun oleh admin
 router.post('/rpc/verify_user_by_admin', requireAdmin, async (req, res) => {
-  console.log('[verify_user_by_admin] Request body:', req.body);
-
+  // S-8: jangan catat body (berisi id/role akun) ke log server.
   const { p_user_id, p_role, target_user_id, new_role } = req.body;
   const userId = p_user_id || target_user_id;
   const role = p_role || new_role || 'Guru';
@@ -941,10 +1023,7 @@ router.post('/rpc/verify_user_by_admin', requireAdmin, async (req, res) => {
     return res.status(400).json({ error: 'Role tidak valid' });
   }
 
-  console.log('[verify_user_by_admin] userId:', userId, 'role:', role);
-
   if (!userId) {
-    console.log('[verify_user_by_admin] Error: Missing user_id');
     return res.status(400).json({ error: 'Missing user_id parameter' });
   }
 
@@ -973,27 +1052,99 @@ router.post('/rpc/delete_user_by_admin', requireAdmin, async (req, res) => {
     let deletedUser = 0;
     let deletedStudent = 0;
 
-    // 1) Coba sebagai akun staf (uuid).
-    const isUuid = /^[0-9a-fA-F-]{36}$/.test(String(target));
-    if (isUuid) {
-      const p = await db.query('DELETE FROM profiles WHERE id = $1', [target]);
-      const u = await db.query('DELETE FROM users WHERE id = $1', [target]);
-      deletedProfile = p.rowCount || 0;
-      deletedUser = u.rowCount || 0;
+    // S-7: satu transaksi supaya tidak berhenti di tengah
+    // (dulu DELETE profiles lalu DELETE users terpisah -> bisa setengah jadi).
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      // 1) Coba sebagai akun staf (uuid).
+      const isUuid = /^[0-9a-fA-F-]{36}$/.test(String(target));
+      if (isUuid) {
+        const p = await client.query('DELETE FROM profiles WHERE id = $1', [target]);
+        const u = await client.query('DELETE FROM users WHERE id = $1', [target]);
+        deletedProfile = p.rowCount || 0;
+        deletedUser = u.rowCount || 0;
+      }
+
+      // 2) Kalau tidak ada akun staf yang terhapus, coba sebagai siswa (NIS).
+      if (deletedProfile === 0 && deletedUser === 0) {
+        const s = await client.query('DELETE FROM students WHERE nis = $1', [String(target)]);
+        deletedStudent = s.rowCount || 0;
+      }
+
+      if (deletedProfile + deletedUser + deletedStudent === 0) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'Akun tidak ditemukan' });
+      }
+      await client.query('COMMIT');
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
     }
 
-    // 2) Kalau tidak ada akun staf yang terhapus, coba sebagai siswa (NIS).
-    if (deletedProfile === 0 && deletedUser === 0) {
-      const s = await db.query('DELETE FROM students WHERE nis = $1', [String(target)]);
-      deletedStudent = s.rowCount || 0;
-    }
-
-    if (deletedProfile + deletedUser + deletedStudent === 0) {
-      return res.status(404).json({ error: 'Akun tidak ditemukan' });
-    }
     res.json({ message: 'User deleted successfully' });
   } catch (err) {
     sendError(res, err, 'POST /rpc/delete_user_by_admin');
+  }
+});
+
+// RPC: set_student_password — ADMIN/GURU mengatur kata sandi siswa.
+// Pengganti fallback "password = NIS" (K-1) yang sudah dihapus: tanpa RPC ini
+// siswa tidak akan pernah bisa login karena password_hash NULL.
+// Body: { p_nis: "1001", p_password: "min 8 karakter" }  atau
+//       { p_nis: "1001", p_auto: true }  -> generate acak & kembalikan sekali.
+router.post('/rpc/set_student_password', requireStaff, async (req, res) => {
+  const { p_nis, p_password, p_auto } = req.body || {};
+  if (!p_nis) return res.status(400).json({ error: 'Missing p_nis' });
+  try {
+    let password = p_password;
+    let generated = false;
+    if (!password) {
+      if (!p_auto) return res.status(400).json({ error: 'p_password atau p_auto wajib diisi' });
+      // Buat kata sandi acak yang mudah dibaca (tanpa karakter mirip).
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const rnd = require('crypto').randomBytes(8);
+      password = Array.from(rnd).map((b) => chars[b % chars.length]).join('');
+      generated = true;
+    }
+    if (typeof password !== 'string' || password.length < 8) {
+      return res.status(400).json({ error: 'Kata sandi minimal 8 karakter' });
+    }
+    const bcrypt = require('bcrypt');
+    const hash = await bcrypt.hash(password, 10);
+    const r = await db.query(
+      'UPDATE students SET password_hash = $1 WHERE nis = $2 RETURNING nis, name',
+      [hash, String(p_nis)]
+    );
+    if (r.rows.length === 0) return res.status(404).json({ error: 'Siswa tidak ditemukan' });
+    // Password hanya dikembalikan SEKALI saat digenerate otomatis.
+    res.json({
+      success: true,
+      nis: r.rows[0].nis,
+      name: r.rows[0].name,
+      ...(generated ? { password } : {}),
+    });
+  } catch (err) {
+    sendError(res, err, 'POST /rpc/set_student_password');
+  }
+});
+
+// RPC: list_staff_accounts — daftar akun staf (ADMIN saja).
+// Pengganti akses langsung tabel `profiles` yang kini diblokir untuk guru (K-4).
+router.post('/rpc/list_staff_accounts', requireAdmin, async (req, res) => {
+  try {
+    const r = await db.query(`
+      SELECT u.id, u.email, u.full_name, p.role, p.is_verified, p.created_at
+        FROM users u
+        LEFT JOIN profiles p ON p.id = u.id
+       ORDER BY u.email
+    `);
+    res.json(r.rows);
+  } catch (err) {
+    sendError(res, err, 'POST /rpc/list_staff_accounts');
   }
 });
 

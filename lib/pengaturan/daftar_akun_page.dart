@@ -142,18 +142,10 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> with LocaleAwareState {
         }
         NotificationHelper.show(context, errorMessage, isError: true);
       }
-      // Fallback try delete from profiles table directly
-      try {
-        await apiService.delete('profiles', userId);
-        if (mounted) {
-          NotificationHelper.show(context, 'Profil berhasil dihapus.');
-          _fetchUsers();
-        }
-      } catch (e2) {
-        if (mounted) {
-          NotificationHelper.show(context, 'Gagal menghapus profil.', isError: true);
-        }
-      }
+      // S-9: fallback hapus langsung ke tabel `profiles` DIHAPUS.
+      // Dulu kalau RPC gagal, UI tetap menghapus baris profiles saja sehingga
+      // akun di tabel `users` tertinggal (data tidak konsisten: bisa login
+      // tapi tanpa profil/role). Sekarang kegagalan dilaporkan apa adanya.
     }
   }
 

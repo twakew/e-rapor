@@ -106,6 +106,7 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
         debugPrint('Fetched ${teachersData.length} teachers for matching');
       } catch (e) {
         debugPrint('Teachers fetch failed: $e');
+              if (mounted) NotificationHelper.show(context, 'Gagal memuat data guru', isError: true);
       }
 
       // 2b. Ambil tabel classes (sumber id kelas) untuk edit/hapus.
@@ -116,7 +117,8 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
           classesData = await apiService.getTable('classes');
         } catch (e) {
           debugPrint('Classes fetch failed: $e');
-        }
+                if (mounted) NotificationHelper.show(context, 'Gagal memuat data kelas', isError: true);
+      }
       }
 
       if (!mounted) return;

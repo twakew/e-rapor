@@ -15,11 +15,37 @@ router.get('/', (req, res) => {
   if (!token && req.query.token) token = String(req.query.token);
 
   if (!token) return res.status(403).json({ error: 'No token provided' });
+  let decoded;
   try {
-    jwt.verify(token, process.env.JWT_SECRET);
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch (e) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
+
+  // T-2: JWT sah saja TIDAK cukup. Akun yang baru mendaftar (belum
+  // diverifikasi admin) punya token sah, dan dulu bisa membuka stream ini
+  // sehingga memantau semua perubahan data. Hanya siswa (role 'User') atau
+  // staf TERVERIFIKASI yang boleh berlangganan.
+  const db = require('../db');
+  (async () => {
+    try {
+      if (decoded.role !== 'User') {
+        const r = await db.query('SELECT role, is_verified FROM profiles WHERE id = $1', [decoded.id]);
+        const row = r.rows[0];
+        const STAFF = ['Guru', 'Admin', 'Super Admin'];
+        if (!row || row.is_verified === false || !STAFF.includes(row.role)) {
+          return res.status(403).json({ error: 'Akun belum diverifikasi' });
+        }
+      }
+      startStream(req, res);
+    } catch (err) {
+      console.error('[events] guard error', err && err.message);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  })();
+});
+
+function startStream(req, res) {
 
   res.set({
     'Content-Type': 'text/event-stream',
@@ -50,6 +76,6 @@ router.get('/', (req, res) => {
       /* sudah tertutup */
     }
   });
-});
+}
 
 module.exports = router;

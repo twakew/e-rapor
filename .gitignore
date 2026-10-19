@@ -91,5 +91,8 @@ backend/reset_password.py
 backend/_mint.js
 backend/_hashpw*.js
 
+# Laporan audit keamanan (jangan publik — memuat detail celah)
+AUDIT-BUG-KERENTANAN.md
+
 # Rahasia lokal (token) — repo publik
 lib/config/secrets.dart

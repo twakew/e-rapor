@@ -79,18 +79,28 @@ router.post('/student-login', async (req, res) => {
       'SELECT id, nis, name, "class", rombel, batch, password_hash FROM students WHERE nis = $1 LIMIT 1',
       [nis]
     );
+    // T-6: pesan seragam supaya NIS tidak bisa dienumerasi.
+    // (Dulu "NIS tidak ditemukan" vs "Kata sandi NIS salah" -> penyerang bisa
+    // memastikan NIS mana yang valid, lalu mencoba password default = NIS.)
     if (r.rows.length === 0) {
-      return res.status(401).json({ error: 'NIS tidak ditemukan' });
+      await lockout.recordFailure(nis);
+      return res.status(401).json({ error: 'NIS atau kata sandi salah' });
     }
     const s = r.rows[0];
 
-    // Kata sandi siswa: pakai student_password_hash bila diisi admin,
-    // kalau belum ada fallback ke NIS (perilaku lama).
+    // K-1 (KEAMANAN): siswa WAJIB punya password_hash sendiri.
+    // Dulu kalau password_hash NULL, backend memakai `password === nis`
+    // sehingga siapa pun bisa login sebagai SEMUA siswa hanya dengan menebak
+    // NIS (1001, 1002, ...). Sekarang: kalau hash belum ada, login DITOLAK
+    // dan akun harus di-set passwordnya oleh admin/guru.
     let match;
     if (s.password_hash) {
       match = await bcrypt.compare(password, s.password_hash);
     } else {
-      match = password === nis;
+      // Akun belum punya kata sandi: TOLAK, tapi pesan HARUS seragam supaya
+      // tidak membocorkan status akun (T-6). Admin diberi tahu lewat log.
+      console.warn('[student-login] siswa tanpa password_hash:', s.nis);
+      match = false;
     }
 
     if (!match) {
@@ -102,7 +112,7 @@ router.post('/student-login', async (req, res) => {
           retry_after_ms: after.retryMs,
         });
       }
-      return res.status(401).json({ error: 'Kata sandi NIS salah' });
+      return res.status(401).json({ error: 'NIS atau kata sandi salah' });
     }
 
     await lockout.resetAttempts(nis);

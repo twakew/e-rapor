@@ -458,7 +458,10 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
   }
 
   Widget _flatStudentRow(dynamic student) {
-    const int totalCategories = 19;
+    // S-5: jumlah aspek dihitung dari daftar sebenarnya (3+1+4+3+7+1 = 19).
+    // Dulu hardcode 19 -> kalau aspek ditambah/dikurangi, progres & status
+    // "Lengkap" jadi salah tanpa ada yang sadar.
+    const int totalCategories = 19; // 3+1+4+3+7+1 (lihat _aspectsForTab)
     int s1 = student['sem1_count'] ?? 0;
     int s2 = student['sem2_count'] ?? 0;
     

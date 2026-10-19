@@ -296,7 +296,7 @@ class _DokumentasiPageState extends State<DokumentasiPage> with LocaleAwareState
 
   Widget _buildDokumentasiCard(dynamic item) {
     final bool isAdmin = _userRole == 'Admin' || _userRole == 'Guru' || _userRole == 'Super Admin';
-    final String imageUrl = ApiService.mediaUrlList(item['image_url']);
+    final String imageUrl = ApiService.mediaUrlListAuth(item['image_url']);
     final String firstMedia = imageUrl.split(',').where((s) => s.trim().isNotEmpty).firstOrNull?.trim() ?? '';
     final bool isVideo = firstMedia.isNotEmpty && isVideoUrl(firstMedia);
 

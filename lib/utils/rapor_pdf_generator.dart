@@ -273,7 +273,7 @@ class RaporPdfGenerator {
           // Normalisasi host ke server aktif (URL lama bisa memakai IP upload
           // yang sudah berubah karena DHCP) sebelum diunduh.
           final List<String> urls = item['image_url'].toString().split(',')
-              .map((u) => ApiService.mediaUrl(u.trim()))
+              .map((u) => ApiService.mediaUrlAuth(u.trim()))
               .where((u) => u.isNotEmpty && u != 'null' && u.toLowerCase().startsWith('http'))
               .toList();
           allUrls.addAll(urls);

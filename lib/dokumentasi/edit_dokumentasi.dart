@@ -91,7 +91,7 @@ class _EditDokumentasiPageState extends State<EditDokumentasiPage> with LocaleAw
     if (mounted) setState(() => _isLoading = true);
 
     try {
-      String? imageUrl = ApiService.mediaUrl(widget.dokumentasi['image_url']);
+      String? imageUrl = ApiService.mediaUrlAuth(widget.dokumentasi['image_url']);
 
       if (_pickedFile != null) {
         final file = File(_pickedFile!.path!);
@@ -244,7 +244,7 @@ class _EditDokumentasiPageState extends State<EditDokumentasiPage> with LocaleAw
   }
 
   Widget _buildImagePicker() {
-    final existingUrl = ApiService.mediaUrl(widget.dokumentasi['image_url']);
+    final existingUrl = ApiService.mediaUrlAuth(widget.dokumentasi['image_url']);
     return GestureDetector(
       onTap: _pickImage,
       child: Container(

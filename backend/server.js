@@ -64,6 +64,31 @@ app.use(
 );
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// T-1: rate limit GLOBAL untuk /api (sebelumnya hanya /auth yang dibatasi,
+// sehingga /api/* bisa di-spam -> DoS & scraping data massal).
+// ponytail: in-memory cukup untuk 1 instance; multi-instance -> Redis.
+const API_WINDOW_MS = 60 * 1000;
+const API_MAX_PER_WINDOW = 300; // 300 request / menit / IP
+const apiHits = new Map();
+function apiRateLimit(req, res, next) {
+  const now = Date.now();
+  if (apiHits.size > 5000) {
+    for (const [k, v] of apiHits) if (now - v.start > API_WINDOW_MS) apiHits.delete(k);
+  }
+  const key = req.ip || (req.socket && req.socket.remoteAddress) || 'unknown';
+  let e = apiHits.get(key);
+  if (!e || now - e.start > API_WINDOW_MS) {
+    e = { start: now, n: 0 };
+    apiHits.set(key, e);
+  }
+  e.n += 1;
+  if (e.n > API_MAX_PER_WINDOW) {
+    res.set('Retry-After', String(Math.ceil((API_WINDOW_MS - (now - e.start)) / 1000)));
+    return res.status(429).json({ error: 'Terlalu banyak permintaan. Coba lagi sebentar.' });
+  }
+  next();
+}
 // Rate limit /auth didaftarkan DI SINI (setelah body parser) supaya req.body
 // sudah berisi email/nis -> kunci per-identifier bekerja (bukan per-IP).
 app.use('/auth', authRateLimit);
@@ -83,8 +108,25 @@ app.use((req, res, next) => {
   next();
 });
 
-// Serve uploaded files statically
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// T-3: file upload TIDAK lagi disajikan statis ke publik.
+// Dulu GET /uploads/<file> bisa diakses siapa pun tanpa login (foto siswa &
+// dokumentasi bocor). Sekarang wajib token JWT yang sah.
+// Catatan: Flutter memuat gambar lewat Image.network yang tidak mengirim
+// header, jadi dukung juga ?token=<jwt> (sama seperti /api/events).
+const { verifyToken } = require('./middleware/auth');
+const jwtLib = require('jsonwebtoken');
+app.use('/uploads', (req, res, next) => {
+  const auth = req.headers['authorization'];
+  let token = auth ? (auth.split(' ')[1] || auth) : null;
+  if (!token && req.query.token) token = String(req.query.token);
+  if (!token) return res.status(403).json({ error: 'No token provided' });
+  try {
+    jwtLib.verify(token, process.env.JWT_SECRET);
+  } catch (e) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  next();
+}, express.static(path.join(__dirname, 'uploads')));
 
 // Routes
 app.use('/auth', authRoutes);
@@ -92,7 +134,7 @@ app.use('/storage', storageRoutes);
 // SSE realtime harus didaftarkan SEBELUM /api (yang punya middleware auth
 // global) supaya stream tidak terblokir verifyToken biasa.
 app.use('/api/events', eventsRoutes);
-app.use('/api', apiRoutes);
+app.use('/api', apiRateLimit, apiRoutes);
 
 // Health check
 app.get('/', (req, res) => {

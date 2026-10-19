@@ -1665,7 +1665,7 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
                         if (!_exportType.startsWith("Semester")) const SizedBox(width: 12),
                         Expanded(
                           child: _modalDropdown("Tahun", List.generate(5, (i) => (2024 + i).toString()), _monitoringYear.toString(), (v) {
-                            setModalState(() => _monitoringYear = int.parse(v!));
+                            setModalState(() => _monitoringYear = int.tryParse(v ?? '') ?? _monitoringYear);
                             _fetchMonitoring(onComplete: () => setModalState(() {}));
                           }),
                         ),

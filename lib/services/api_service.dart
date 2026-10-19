@@ -23,13 +23,17 @@ class ApiService {
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
       return 'http://localhost:3000';
     }
-    // Android/iOS (HP fisik)
-    // PENTING: alamat IP komputer HARUS sama dengan IP LAN saat ini.
-    // Cek di PC dengan: ipconfig  → lihat "IPv4 Address" (mis. 192.168.1.17).
-    // Kalau IP PC berubah (ganti WiFi/router restart), ganti nilai di bawah
-    // ATAU build ulang dengan: --dart-define=API_BASE_URL=http://<IP>:3000
-    // Emulator Android tetap pakai 10.0.2.2.
-    return 'http://192.168.1.13:3000';
+    // R-1/R-2 (KEAMANAN): JANGAN hardcode IP + JANGAN pakai HTTP polos.
+    // Token JWT dikirim di setiap request; lewat HTTP biasa token bisa disadap
+    // di jaringan yang sama. Build rilis WAJIB memberi --dart-define:
+    //   flutter build apk --dart-define=API_BASE_URL=https://domain-anda
+    // Default di bawah hanya untuk dev (emulator).
+    assert(
+      _envBaseUrl.isNotEmpty,
+      'API_BASE_URL belum diset. Jalankan dengan '
+      '--dart-define=API_BASE_URL=https://<domain-server>',
+    );
+    return _envBaseUrl;
   }
 
   static String get baseUrl => _getBaseUrl();
@@ -73,6 +77,33 @@ class ApiService {
         .join(',');
   }
 
+  /// T-3: file upload kini butuh token. Image.network tidak bisa mengirim
+  /// header, jadi token ditempel sebagai query ?token=... .
+  /// Pakai [mediaUrlAuth] untuk SEMUA gambar/video dari server.
+  static String? _cachedToken;
+  static String? get cachedToken => _cachedToken;
+
+  static String mediaUrlAuth(dynamic raw) {
+    final u = mediaUrl(raw);
+    if (u.isEmpty) return u;
+    final t = _cachedToken;
+    if (t == null || t.isEmpty) return u;
+    if (u.contains('token=')) return u;
+    final sep = u.contains('?') ? '&' : '?';
+    return '$u${sep}token=${Uri.encodeQueryComponent(t)}';
+  }
+
+  static String mediaUrlListAuth(dynamic raw) {
+    final s = (raw ?? '').toString().trim();
+    if (s.isEmpty) return '';
+    return s
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .map((e) => mediaUrlAuth(e))
+        .join(',');
+  }
+
   late Dio _dio;
   String? _token;
 
@@ -92,6 +123,7 @@ class ApiService {
     // Load token
     final prefs = await SharedPreferences.getInstance();
     _token = prefs.getString('jwt_token');
+    _cachedToken = _token;
 
     _dio.interceptors.add(
       InterceptorsWrapper(
@@ -128,6 +160,7 @@ class ApiService {
 
       if (response.statusCode == 200) {
         _token = response.data['token'];
+        _cachedToken = _token;
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('jwt_token', _token!);
         return response.data;
@@ -149,6 +182,7 @@ class ApiService {
       );
       if (response.statusCode == 200) {
         _token = response.data['token'];
+        _cachedToken = _token;
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('jwt_token', _token!);
         return response.data;
@@ -161,6 +195,7 @@ class ApiService {
 
   Future<void> logout() async {
     _token = null;
+    _cachedToken = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('jwt_token');
   }
@@ -239,7 +274,8 @@ class ApiService {
   }
 
   Future<void> deleteBulk(String table, Map<String, dynamic> where) async {
-    await _dio.delete('/api/$table/bulk', data: {'where': where});
+    // K-2: backend mewajibkan confirm:true untuk hapus massal.
+    await _dio.delete('/api/$table/bulk', data: {'where': where, 'confirm': true});
   }
 
   /// Get the first row of a table (equivalent to .limit(1).maybeSingle())
@@ -276,6 +312,7 @@ class ApiService {
   /// Update token after login elsewhere
   void setToken(String token) {
     _token = token;
+    _cachedToken = token;
     _dio.options.headers['Authorization'] = 'Bearer $token';
   }
 

@@ -35,7 +35,7 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> with Loca
   @override
   void initState() {
     super.initState();
-    final imageUrl = ApiService.mediaUrlList(widget.dokumentasi['image_url']);
+    final imageUrl = ApiService.mediaUrlListAuth(widget.dokumentasi['image_url']);
     _images = imageUrl.split(',').where((s) => s.trim().isNotEmpty).toList();
     // ponytail: mode video hanya untuk item tunggal; kalau nanti gallery
     // campur foto+video, pisah jadi list media bertipe.
