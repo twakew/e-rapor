@@ -164,6 +164,65 @@ async function sendResetCode(to, name, code, minutes) {
   }
 }
 
+// Kirim email berisi LINK reset kata sandi (bukan kode).
+async function sendResetLink(to, name, link, minutes) {
+  const cfg = await getConfig();
+  if (!cfg.host || !cfg.user || !cfg.pass) {
+    return { sent: false, reason: 'SMTP belum dikonfigurasi' };
+  }
+  const safeName = String(name || 'Pengguna').replace(/[<>]/g, '');
+  const html = `
+  <div style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#f8fafc">
+    <div style="background:#ffffff;border-radius:16px;padding:32px;border:1px solid #e2e8f0">
+      <h2 style="margin:0 0 8px;color:#0f172a;font-size:20px">Reset Kata Sandi</h2>
+      <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 22px">
+        Halo <b>${safeName}</b>,<br>
+        Kami menerima permintaan untuk mengatur ulang kata sandi akun e-Rapor Anda.
+        Klik tombol di bawah untuk membuat kata sandi baru:
+      </p>
+      <div style="text-align:center;margin:0 0 22px">
+        <a href="${link}" style="display:inline-block;background:#2563eb;color:#ffffff;
+           text-decoration:none;padding:14px 32px;border-radius:10px;font-weight:700;font-size:15px">
+           Atur Kata Sandi Baru
+        </a>
+      </div>
+      <p style="color:#64748b;font-size:13px;line-height:1.6;margin:0 0 8px">
+        Tombol tidak berfungsi? Salin tautan ini ke browser:
+      </p>
+      <p style="word-break:break-all;background:#f1f5f9;padding:10px;border-radius:8px;
+         font-size:11.5px;color:#334155;margin:0 0 18px">${link}</p>
+      <p style="color:#64748b;font-size:13px;line-height:1.6;margin:0 0 8px">
+        Tautan berlaku <b>${minutes} menit</b> dan hanya bisa dipakai satu kali.
+      </p>
+      <p style="color:#64748b;font-size:13px;line-height:1.6;margin:0">
+        Jika Anda tidak meminta reset kata sandi, abaikan email ini &mdash;
+        kata sandi Anda tidak akan berubah.
+      </p>
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0">
+      <p style="color:#94a3b8;font-size:11px;margin:0">
+        e-Rapor TK IT Al-Hanif Ledeng &middot; email otomatis, jangan dibalas.
+      </p>
+    </div>
+  </div>`;
+
+  try {
+    await buildTransport(cfg).sendMail({
+      from: cfg.from || cfg.user,
+      to,
+      subject: 'Reset Kata Sandi - e-Rapor',
+      text:
+        `Halo ${safeName},\n\nBuka tautan berikut untuk membuat kata sandi baru:\n\n${link}\n\n` +
+        `Tautan berlaku ${minutes} menit dan hanya bisa dipakai sekali.\n` +
+        `Jika Anda tidak meminta ini, abaikan email ini.\n\ne-Rapor TK IT Al-Hanif Ledeng`,
+      html,
+    });
+    return { sent: true };
+  } catch (e) {
+    console.error('[mailer] gagal kirim link:', e && e.message);
+    return { sent: false, reason: (e && e.message) || 'gagal kirim email' };
+  }
+}
+
 // Kirim email percobaan (dipakai halaman setup).
 async function sendTest(to) {
   const cfg = await getConfig(true);
@@ -185,4 +244,4 @@ async function sendTest(to) {
   }
 }
 
-module.exports = { isEnabled, getConfig, saveConfig, verifyConfig, sendResetCode, sendTest };
+module.exports = { isEnabled, getConfig, saveConfig, verifyConfig, sendResetCode, sendResetLink, sendTest };

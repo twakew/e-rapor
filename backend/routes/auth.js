@@ -225,7 +225,7 @@ router.post('/forgot-password', async (req, res) => {
 
   // Jawaban seragam: jangan bocorkan apakah email terdaftar.
   const generic = {
-    message: 'Jika email terdaftar, kode reset sudah dikirim. Periksa kotak masuk (dan folder spam).',
+    message: 'Jika email terdaftar, tautan reset sudah dikirim. Periksa kotak masuk (dan folder spam).',
   };
 
   try {
@@ -252,7 +252,7 @@ router.post('/forgot-password', async (req, res) => {
     );
     if (recent.rows.length > 0) {
       return res.status(429).json({
-        error: 'Kode baru saja dikirim. Tunggu 1 menit sebelum meminta lagi.',
+        error: 'Email baru saja dikirim. Tunggu 1 menit sebelum meminta lagi.',
       });
     }
 
@@ -262,11 +262,11 @@ router.post('/forgot-password', async (req, res) => {
       });
     }
 
-    // Kode 6 digit (crypto, bukan Math.random).
-    const code = String(crypto.randomInt(100000, 1000000));
-    const hash = await bcrypt.hash(code, 10);
+    // Token acak 32 byte (crypto) -> dipakai di LINK email.
+    const token = crypto.randomBytes(32).toString('hex');
+    const hash = await bcrypt.hash(token, 10);
 
-    // Kode lama untuk email ini hangus.
+    // Token lama untuk email ini hangus.
     await db.query(
       `UPDATE password_resets SET used_at = now()
         WHERE lower(email) = $1 AND used_at IS NULL`,
@@ -278,16 +278,152 @@ router.post('/forgot-password', async (req, res) => {
       [email, hash, String(RESET_TTL_MIN)]
     );
 
-    const out = await mailer.sendResetCode(user.email, user.full_name, code, RESET_TTL_MIN);
+    // Bangun URL reset: pakai APP_BASE_URL bila ada, kalau tidak dari request.
+    const base = (process.env.APP_BASE_URL || '').trim().replace(/\/$/, '')
+      || `${req.protocol}://${req.get('host')}`;
+    const link = `${base}/auth/reset-password?token=${token}`;
+
+    const out = await mailer.sendResetLink(user.email, user.full_name, link, RESET_TTL_MIN);
     if (!out.sent) {
       console.error('[reset] kirim gagal:', out.reason);
       return res.status(502).json({ error: 'Gagal mengirim email. Coba lagi nanti atau hubungi admin.' });
     }
 
-    return res.json(generic);
+    return res.json({
+      message: 'Jika email terdaftar, tautan reset sudah dikirim. Periksa kotak masuk (dan folder spam).',
+    });
   } catch (err) {
     console.error('[forgot-password]', err.message);
     res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+
+// ---------------------------------------------------------------------------
+// HALAMAN RESET (dibuka dari LINK di email)
+//   GET  /auth/reset-password?token=...   -> form kata sandi baru
+//   POST /auth/reset-password            -> proses (token + password)
+// ---------------------------------------------------------------------------
+const RESET_PAGE_CSS = `
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px;background:#f1f5f9;font-family:'Segoe UI',system-ui,sans-serif;color:#0f172a}
+  .card{max-width:440px;margin:40px auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;
+        padding:30px;box-shadow:0 8px 30px rgba(15,23,42,.07)}
+  .ico{width:56px;height:56px;border-radius:50%;background:#eff6ff;display:flex;align-items:center;
+       justify-content:center;margin:0 auto 16px;font-size:26px}
+  h1{margin:0 0 6px;font-size:20px;text-align:center}
+  p.sub{margin:0 0 22px;color:#64748b;font-size:13px;line-height:1.6;text-align:center}
+  label{display:block;font-size:12px;font-weight:600;color:#334155;margin:0 0 6px}
+  input{width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;
+        font-family:inherit;margin:0 0 14px;background:#fff}
+  input:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+  button{width:100%;padding:14px;border:none;border-radius:10px;background:#2563eb;color:#fff;
+         font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:4px}
+  button:hover{background:#1d4ed8}
+  .banner{padding:13px 15px;border-radius:10px;margin:0 0 18px;font-size:12.5px;line-height:1.55}
+  .err{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+  .ok{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+  .hint{font-size:11.5px;color:#94a3b8;text-align:center;margin:16px 0 0;line-height:1.6}
+`;
+
+function resetPage(bodyHtml) {
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reset Kata Sandi - e-Rapor</title><style>${RESET_PAGE_CSS}</style></head>
+<body><div class="card">${bodyHtml}</div></body></html>`;
+}
+
+// Cari baris reset yang cocok dengan token (belum dipakai & belum kedaluwarsa).
+async function findResetByToken(token) {
+  const rows = await db.query(
+    `SELECT id, email, code_hash, attempts, expires_at
+       FROM password_resets
+      WHERE used_at IS NULL AND expires_at > now()
+      ORDER BY created_at DESC LIMIT 50`
+  );
+  for (const row of rows.rows) {
+    if (row.attempts >= RESET_MAX_TRY) continue;
+    // eslint-disable-next-line no-await-in-loop
+    if (await bcrypt.compare(token, row.code_hash)) return row;
+  }
+  return null;
+}
+
+router.get('/reset-password', async (req, res) => {
+  const token = String(req.query.token || '').trim();
+  if (!token) {
+    return res.status(400).send(resetPage(`
+      <div class="ico">!</div>
+      <h1>Tautan Tidak Valid</h1>
+      <p class="sub">Tautan reset tidak lengkap. Silakan minta tautan baru dari aplikasi.</p>`));
+  }
+  try {
+    const row = await findResetByToken(token);
+    if (!row) {
+      return res.status(400).send(resetPage(`
+        <div class="ico">!</div>
+        <h1>Tautan Kedaluwarsa</h1>
+        <p class="sub">Tautan ini sudah dipakai atau sudah lewat 15 menit.
+        Silakan minta tautan baru dari aplikasi e-Rapor.</p>`));
+    }
+    return res.send(resetPage(`
+      <div class="ico">&#128274;</div>
+      <h1>Atur Kata Sandi Baru</h1>
+      <p class="sub">Untuk akun <b>${row.email}</b><br>Masukkan kata sandi baru Anda.</p>
+      ${req.query.msg ? `<div class="banner err">${req.query.msg}</div>` : ''}
+      <form method="POST" action="/auth/reset-password-form">
+        <input type="hidden" name="token" value="${token}">
+        <label>Kata Sandi Baru</label>
+        <input name="password" type="password" required minlength="8" placeholder="Minimal 8 karakter">
+        <label>Ulangi Kata Sandi</label>
+        <input name="password2" type="password" required minlength="8" placeholder="Ulangi kata sandi">
+        <button type="submit">Simpan Kata Sandi</button>
+      </form>
+      <p class="hint">Tautan ini hanya bisa dipakai satu kali.</p>`));
+  } catch (e) {
+    console.error('[reset-page]', e.message);
+    res.status(500).send(resetPage(`<h1>Terjadi Kesalahan</h1><p class="sub">Coba lagi beberapa saat.</p>`));
+  }
+});
+
+// Proses dari form HTML (browser) -> redirect supaya tidak re-submit.
+router.post('/reset-password-form', express.urlencoded({ extended: true }), async (req, res) => {
+  const token = String(req.body.token || '').trim();
+  const password = String(req.body.password || '');
+  const password2 = String(req.body.password2 || '');
+
+  const back = (msg) => res.redirect(`/auth/reset-password?token=${encodeURIComponent(token)}&msg=${encodeURIComponent(msg)}`);
+
+  if (!token) return res.status(400).send('Tautan tidak valid');
+  if (password.length < 8) return back('Kata sandi minimal 8 karakter.');
+  if (password !== password2) return back('Konfirmasi kata sandi tidak sama.');
+
+  try {
+    const row = await findResetByToken(token);
+    if (!row) {
+      return res.status(400).send(resetPage(`
+        <div class="ico">!</div>
+        <h1>Tautan Kedaluwarsa</h1>
+        <p class="sub">Tautan ini sudah dipakai atau kedaluwarsa. Minta tautan baru dari aplikasi.</p>`));
+    }
+    const hash = await bcrypt.hash(password, 10);
+    // PERHATIAN: $1 = hash, $2 = email. Jangan tertukar (pernah bikin
+    // password_hash berisi email sehingga login selalu gagal).
+    const upd = await db.query(
+      'UPDATE users SET password_hash = $1 WHERE lower(email) = lower($2) RETURNING id',
+      [hash, row.email]
+    );
+    if (upd.rows.length === 0) return res.status(404).send('Akun tidak ditemukan');
+    await db.query('UPDATE password_resets SET used_at = now() WHERE id = $1', [row.id]);
+    try { await lockout.resetAttempts(row.email); } catch (_) {}
+
+    return res.send(resetPage(`
+      <div class="ico">&#10003;</div>
+      <h1>Kata Sandi Berhasil Diubah</h1>
+      <p class="sub">Sekarang buka aplikasi e-Rapor dan masuk memakai kata sandi baru Anda.</p>`));
+  } catch (e) {
+    console.error('[reset-form]', e.message);
+    res.status(500).send(resetPage(`<h1>Terjadi Kesalahan</h1><p class="sub">Coba lagi beberapa saat.</p>`));
   }
 });
 
