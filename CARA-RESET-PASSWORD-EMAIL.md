@@ -1,98 +1,113 @@
-# 📧 Cara Aktifkan Reset Kata Sandi Lewat Email
+# 📧 Reset Kata Sandi Lewat LINK Email
 
-Fitur reset password **sudah selesai** (backend + UI). Tapi supaya email benar-benar
-terkirim, server butuh **akun email pengirim (SMTP)**. Tanpa ini, tombol "Kirim Kode"
-akan menjawab: *"Fitur email belum aktif di server."*
-
----
-
-## 1. Pilih penyedia email
-
-### Opsi A — Gmail (paling mudah, gratis)
-1. Buka https://myaccount.google.com/security
-2. Aktifkan **2-Step Verification** (wajib)
-3. Buka https://myaccount.google.com/apppasswords
-4. Buat **App Password** → pilih "Mail" → "Other" → beri nama `e-Rapor`
-5. Google memberi **16 karakter** (mis. `abcd efgh ijkl mnop`) — simpan tanpa spasi
-
-> ⚠️ Jangan pakai password Gmail biasa — harus **App Password**.
-
-### Opsi B — Email sekolah (cPanel/Hostinger/Niagahoster)
-Biasanya: `SMTP_HOST=mail.domainsekolah.sch.id`, `SMTP_PORT=465`, `SMTP_SECURE=true`.
+Fitur reset password memakai **tautan (link)** yang dikirim ke email — bukan kode 6 digit.
+Alurnya seperti aplikasi modern: klik tautan → atur kata sandi baru di halaman web → selesai.
 
 ---
 
-## 2. Isi di `.env` server
-
-Edit `/home/andre/lapor-backend/.env`, tambahkan:
-
-```env
-# --- Email untuk reset kata sandi ---
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=emailpengirim@gmail.com
-SMTP_PASS=abcdefghijklmnop
-MAIL_FROM="e-Rapor TK IT Al-Hanif <emailpengirim@gmail.com>"
-```
-
-Lalu restart:
-```bash
-export PATH=$HOME/.npm-global/bin:$PATH
-pm2 restart lapor-backend --update-env
-```
-
----
-
-## 3. Tes
-
-```bash
-curl -s -X POST http://127.0.0.1:3000/auth/forgot-password \
-  -H "Content-Type: application/json" \
-  -d '{"email":"admin@sekolah.com"}'
-```
-
-Kalau berhasil: `{"message":"Jika email terdaftar, kode reset sudah dikirim..."}`
-Cek inbox email `admin@sekolah.com` → ada kode 6 digit.
-
----
-
-## 4. Alur di aplikasi
+## Alur di aplikasi
 
 ```
 Halaman Login
    └─ "Lupa Kata Sandi?"
-        ├─ LANGKAH 1: masukkan email → "Kirim Kode"
-        └─ LANGKAH 2: masukkan kode 6 digit + kata sandi baru (2x)
-             └─ "Simpan" → kata sandi berubah → login dengan sandi baru
+        └─ LANGKAH 1: masukkan email → [Kirim Tautan]
+             └─ Email masuk berisi tombol "Atur Kata Sandi Baru"
+                  └─ Klik tautan → halaman web terbuka
+                       └─ Isi kata sandi baru 2× → [Simpan]
+                            └─ Berhasil → login dengan sandi baru
+```
+
+Contoh link di email:
+```
+https://dbappscholl.dreandre.web.id/auth/reset-password?token=<64 karakter>
 ```
 
 ---
 
-## Keamanan yang sudah diterapkan
+## ⚙️ Aktivasi (sekali saja)
+
+Email butuh akun pengirim (SMTP). **Buka halaman setup** — sudah ada form
+dengan pilihan penyedia:
+
+```
+https://dbappscholl.dreandre.web.id/setup-email?key=<SETUP_KEY>
+```
+
+Kunci ada di file `/home/andre/lapor-backend/.setup_key` (chmod 600).
+
+### Pilihan penyedia
+
+| Penyedia | Gratis | Butuh verifikasi 2 langkah? | Cara dapat kredensial |
+|---|---|---|---|
+| **Brevo** ⭐ | 300 email/hari | ❌ tidak | brevo.com → SMTP & API → SMTP Key |
+| **Resend** | 100 email/hari | ❌ tidak | resend.com → API Keys (user: `resend`) |
+| **SendGrid** | 100 email/hari | ❌ tidak | sendgrid.com → API Keys (user: `apikey`) |
+| **MailerSend** | 3000/bulan | ❌ tidak | mailersend.com → Domains → SMTP |
+| **Gmail** | 500 email/hari | ✅ **ya** | myaccount.google.com/apppasswords |
+| **Email sekolah** | tergantung hosting | ❌ tidak | dari cPanel hosting |
+
+Halaman setup akan **menguji login SMTP lebih dulu** — kalau kredensial salah,
+langsung ditolak dan tidak disimpan.
+
+---
+
+## 🔒 Keamanan
 
 | Aturan | Nilai |
 |---|---|
-| Kode | 6 digit, dibuat dengan `crypto.randomInt` |
-| Penyimpanan kode | **hash bcrypt** (bukan teks biasa) |
+| Token | 32 byte acak (`crypto.randomBytes`) |
+| Penyimpanan token | **hash bcrypt** (bukan teks biasa) |
 | Masa berlaku | 15 menit |
-| Maks percobaan verifikasi | 5× per kode |
-| Kode sekali pakai | ✅ hangus setelah dipakai |
+| Sekali pakai | ✅ hangus setelah dipakai |
+| Maks percobaan | 5× per token |
 | Permintaan ulang | maks 1× per 60 detik |
-| Enumerasi email | ❌ jawaban selalu seragam |
+| Anti-enumerasi email | ❌ jawaban selalu seragam |
 | Akun belum terverifikasi | ❌ ditolak |
-| Lockout login | di-reset otomatis setelah reset berhasil |
+| Lockout login | auto-reset setelah reset berhasil |
+| Konfigurasi SMTP | DB `app_settings` + `.env` (chmod 600), di-gitignore |
 
 ---
 
-## Hasil uji otomatis (7/7 lulus)
+## Hasil uji otomatis (12/12 lulus)
 
 ```
-OK  jawaban tidak membocorkan email terdaftar
-OK  kode salah ditolak (sisa percobaan berkurang)
+OK  halaman reset terbuka dengan token valid
+OK  form punya 2 kolom kata sandi
+OK  token tersimpan di form
+OK  token ngawur ditolak (400)
+OK  tanpa token ditolak (400)
 OK  password < 8 karakter ditolak
+OK  konfirmasi kata sandi beda ditolak
 OK  reset berhasil
-OK  kode tidak bisa dipakai 2×
+OK  token tidak bisa dipakai 2×
 OK  login dengan password baru berhasil
-OK  kode disimpan sebagai hash bcrypt
+OK  token disimpan sebagai hash bcrypt
+OK  anti-enumerasi email
 ```
+
+---
+
+## Endpoint
+
+| Method | Path | Fungsi |
+|---|---|---|
+| POST | `/auth/forgot-password` | kirim link reset ke email |
+| GET | `/auth/reset-password?token=...` | halaman form kata sandi baru |
+| POST | `/auth/reset-password-form` | proses dari form (browser) |
+| POST | `/auth/reset-password` | proses versi JSON (API) |
+| GET | `/setup-email?key=...` | halaman aktivasi SMTP |
+| POST | `/setup-email/save` | simpan + uji kredensial |
+| POST | `/setup-email/test` | kirim email percobaan |
+
+---
+
+## Catatan teknis
+
+- `APP_BASE_URL` di `.env` menentukan domain di dalam link email
+  (default: `https://dbappscholl.dreandre.web.id`).
+- Konfigurasi SMTP dari DB dipakai lebih dulu daripada `.env`, dengan cache
+  15 detik — jadi mengubah pengaturan **tidak perlu restart** server.
+- Tabel `password_resets` dibuat otomatis saat server start.
+- **Penting:** pada query `UPDATE users SET password_hash = $1 WHERE lower(email) = lower($2)`,
+  urutan parameter harus `[hash, email]`. Kalau tertukar, kolom `password_hash`
+  akan berisi teks email dan login selalu gagal (401).
