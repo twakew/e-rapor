@@ -27,7 +27,6 @@ import '../dokumentasi/panduan_page.dart';
 import '../penilaian/penilaian_page.dart';
 import '../penilaian/input_nilai_page.dart';
 import '../erapor/download_pdf_page.dart';
-import '../erapor/raport_ai_page.dart';
 import '../pengaturan/pengaturan_page.dart';
 import '../pengaturan/verifikasi_akun_page.dart';
 import '../pengaturan/daftar_akun_page.dart';
@@ -600,7 +599,6 @@ class _DasbhorPageState extends State<DasbhorPage> {
                   _sidebarItem(Icons.fact_check_outlined, AppStrings.t('absensi'), 5, isCollapsedOverride: effectivelyCollapsed),
                   if (_userRole != 'User') _sidebarItem(Icons.edit_note_outlined, AppStrings.t('penilaian'), 3, isCollapsedOverride: effectivelyCollapsed),
                   _sidebarItem(Icons.picture_as_pdf_outlined, AppStrings.t('e_rapor_pdf'), 13, isCollapsedOverride: effectivelyCollapsed),
-      if (_userRole != 'User') _sidebarItem(Icons.auto_awesome_outlined, AppStrings.tr('Raport AI'), 32, isCollapsedOverride: effectivelyCollapsed),
 
                   _sidebarGroupLabel('DATA', effectivelyCollapsed),
                   if (_userRole != 'User') _sidebarItem(Icons.group_outlined, AppStrings.t('data_siswa'), 1, isOtherActive: (_selectedIndex == 15 && _detailSiswaReturnIndex == 1) || _selectedIndex == 10, isCollapsedOverride: effectivelyCollapsed),
@@ -869,24 +867,6 @@ class _DasbhorPageState extends State<DasbhorPage> {
         return PanduanPage(
           onNavigate: (index) => setState(() => _selectedIndex = index),
         );
-      case 32:
-        // Raport AI (n8n) — hanya staf; siswa ('User') tidak perlu akses ini.
-        if (_userRole == 'User') {
-          return PenilaianPage(
-            userRole: _userRole,
-            studentNis: widget.studentNis,
-            isEmbedded: true,
-            onNavigate: (index, {student, assessments, semester}) {
-              setState(() {
-                _selectedIndex = index;
-                _activeStudentData = student;
-                _activeAssessments = assessments;
-                _activeSemester = semester;
-              });
-            },
-          );
-        }
-        return const RaportAiPage(isEmbedded: true);
       case 30:
         return PengumumanPage(
           userRole: _userRole,
@@ -1105,7 +1085,6 @@ class _DasbhorPageState extends State<DasbhorPage> {
       {'icon': Icons.business_rounded, 'label': AppStrings.t('data_kelas'), 'index': 12, 'color': AppColors.paleRed},
       if (_userRole != 'User') {'icon': Icons.edit_note_rounded, 'label': AppStrings.t('penilaian'), 'index': 3, 'color': AppColors.paleBlue},
       {'icon': Icons.picture_as_pdf_rounded, 'label': AppStrings.t('e_rapor_pdf'), 'index': 13, 'color': AppColors.paleGreen},
-      if (_userRole != 'User') {'icon': Icons.auto_awesome_rounded, 'label': AppStrings.tr('Raport AI'), 'index': 32, 'color': AppColors.paleYellow},
       {'icon': Icons.school_rounded, 'label': AppStrings.t('data_angkatan'), 'index': 6, 'color': AppColors.paleYellow},
       {'icon': Icons.collections_rounded, 'label': AppStrings.t('dokumentasi'), 'index': 4, 'color': AppColors.paleRed},
       {'icon': Icons.account_balance_rounded, 'label': AppStrings.t('profil_sekolah'), 'index': 7, 'color': AppColors.accent},

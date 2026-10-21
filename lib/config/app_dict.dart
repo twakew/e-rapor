@@ -101,9 +101,6 @@ const Map<String, String> kUiDict = {
   'Absensi Siswa': 'Student Attendance',
   'Absensi QR Code': 'QR Code Attendance',
   'Cetak Rapor PDF': 'Print Report PDF',
-  // --- Raport AI (integrasi n8n) ---
-  'Raport AI': 'AI Report',
-  'Deskripsi raport otomatis dari data nilai & kehadiran': 'Automatic report description from grades & attendance data',
   'Deskripsi Raport': 'Report Description',
   'Ringkasan Kelas': 'Class Summary',
   'Deskripsi per Kategori': 'Description per Category',
