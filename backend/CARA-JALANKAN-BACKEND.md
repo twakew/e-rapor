@@ -24,7 +24,7 @@ Kalau backend crash, PM2 **menyalakannya ulang otomatis**.
 2. Klik kanan → **New → Shortcut**.
 3. Isi path ini:
    ```
-   C:\Users\Andre\AndroidStudioProjects\laporsekolaherapor\backend\jalankan-backend.vbs
+   D:\projek\laporsekolaherapor\backend\jalankan-backend.vbs
    ```
 4. Next → beri nama **Backend Lapor Sekolah** → Finish.
 
