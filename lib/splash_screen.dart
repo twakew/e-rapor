@@ -37,6 +37,15 @@ class _SplashScreenState extends State<SplashScreen>
 
   bool _navigated = false;
 
+  /// Komposisi Lottie yang sudah dimuat lebih dulu (preload).
+  /// Dimuat sebelum widget tampil supaya animasi langsung mulai dari frame 0
+  /// tanpa menunggu parsing file — dengan begitu durasi tampil benar-benar
+  /// sama dengan durasi asli animasi.
+  LottieComposition? _preloaded;
+
+  /// Waktu mulai animasi dimainkan (untuk hitung durasi nyata).
+  DateTime? _animStartedAt;
+
   /// Batas waktu cadangan: bila animasi tak kunjung termuat/selesai,
   /// splash tetap berpindah halaman agar aplikasi tidak menggantung.
   /// Diberi jeda 2 detik di atas durasi asli animasi (4,92 dtk) supaya
@@ -72,22 +81,48 @@ class _SplashScreenState extends State<SplashScreen>
 
     _introController.forward();
 
+    // Preload komposisi Lottie lebih dulu, baru mainkan.
+    _preloadLottie();
+
     // Jaring pengaman: apa pun yang terjadi, splash tidak boleh macet.
     Future.delayed(_fallbackDelay, _navigateToNext);
   }
 
-  /// Dipanggil saat komposisi Lottie berhasil dimuat.
-  void _onLottieLoaded(LottieComposition composition) {
-    // Mainkan PERSIS selama durasi asli komposisi (4,92 detik untuk 123 frame
-    // pada 25 fps). Tidak dipercepat dan tidak dipotong, sehingga setiap detik
-    // animasi tampil utuh dan perpindahan halaman terjadi tepat di frame akhir.
-    _lottieController.duration = composition.duration;
-    _lottieController.forward(from: 0);
+  /// Muat komposisi Lottie LEBIH DULU, lalu mainkan.
+  ///
+  /// Dengan preload, saat widget tampil animasi sudah siap sehingga langsung
+  /// mulai dari frame 0. Tanpa preload, Lottie.asset baru mem-parse file saat
+  /// widget dibangun — ada jeda ~0,1-0,3 detik sebelum frame pertama muncul,
+  /// sehingga total tampil terasa lebih lama dari durasi aslinya.
+  Future<void> _preloadLottie() async {
+    try {
+      final composition = await AssetLottie(
+        'assets/student with laptop.lottie',
+      ).load();
+
+      if (!mounted) return;
+      setState(() => _preloaded = composition);
+
+      // Mainkan tepat selama durasi asli komposisi (4,92 detik untuk 123
+      // frame pada 25 fps) — tidak dipercepat, tidak dipotong.
+      _lottieController.duration = composition.duration;
+      _animStartedAt = DateTime.now();
+      _lottieController.forward(from: 0);
+    } catch (e) {
+      debugPrint('Gagal memuat Lottie: $e');
+      // Biarkan jaring pengaman (_fallbackDelay) yang memindahkan halaman.
+    }
   }
 
   Future<void> _navigateToNext() async {
     if (_navigated) return;
     _navigated = true;
+
+    // Catat durasi animasi yang benar-benar tampil (untuk verifikasi).
+    if (_animStartedAt != null) {
+      final ms = DateTime.now().difference(_animStartedAt!).inMilliseconds;
+      debugPrint('[SPLASH] animasi tampil $ms ms (target 4920 ms)');
+    }
 
     final apiService = ApiService();
     final prefs = await SharedPreferences.getInstance();
@@ -222,17 +257,14 @@ class _SplashScreenState extends State<SplashScreen>
                       SizedBox(
                         width: lottieWidth,
                         height: lottieHeight,
-                        child: Lottie.asset(
-                          'assets/student with laptop.lottie',
-                          controller: _lottieController,
-                          onLoaded: _onLottieLoaded,
-                          fit: BoxFit.contain,
-                          alignment: Alignment.center,
-                          errorBuilder: (context, error, stackTrace) {
-                            debugPrint('Lottie gagal dimuat: $error');
-                            return _lottieFallback();
-                          },
-                        ),
+                        child: _preloaded == null
+                            ? _lottieFallback()
+                            : Lottie(
+                                composition: _preloaded!,
+                                controller: _lottieController,
+                                fit: BoxFit.contain,
+                                alignment: Alignment.center,
+                              ),
                       ),
 
                       const SizedBox(height: 4),
