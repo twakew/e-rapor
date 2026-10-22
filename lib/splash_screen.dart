@@ -39,12 +39,9 @@ class _SplashScreenState extends State<SplashScreen>
 
   /// Batas waktu cadangan: bila animasi tak kunjung termuat/selesai,
   /// splash tetap berpindah halaman agar aplikasi tidak menggantung.
-  static const Duration _fallbackDelay = Duration(milliseconds: 6000);
-
-  /// Durasi tampil maksimum animasi. Komposisi aslinya 4,92 detik;
-  /// bila lebih panjang dari ini, animasi tetap dimainkan utuh namun
-  /// dengan tempo sedikit lebih cepat agar tidak terasa lama.
-  static const Duration _maxAnimDuration = Duration(milliseconds: 3800);
+  /// Diberi jeda 2 detik di atas durasi asli animasi (4,92 dtk) supaya
+  /// dalam kondisi normal animasi selalu selesai lebih dulu.
+  static const Duration _fallbackDelay = Duration(milliseconds: 7000);
 
   @override
   void initState() {
@@ -81,9 +78,10 @@ class _SplashScreenState extends State<SplashScreen>
 
   /// Dipanggil saat komposisi Lottie berhasil dimuat.
   void _onLottieLoaded(LottieComposition composition) {
-    _lottieController.duration = composition.duration > _maxAnimDuration
-        ? _maxAnimDuration
-        : composition.duration;
+    // Mainkan PERSIS selama durasi asli komposisi (4,92 detik untuk 123 frame
+    // pada 25 fps). Tidak dipercepat dan tidak dipotong, sehingga setiap detik
+    // animasi tampil utuh dan perpindahan halaman terjadi tepat di frame akhir.
+    _lottieController.duration = composition.duration;
     _lottieController.forward(from: 0);
   }
 
