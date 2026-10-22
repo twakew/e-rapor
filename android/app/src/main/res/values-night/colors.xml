@@ -2,5 +2,5 @@
 <resources>
     <!-- Warna latar splash NATIVE (mode gelap) — near-black netral,
          sama dengan AppColors.backgroundColor dark. -->
-    <color name="splash_background">#0A0C11</color>
+    <color name="splash_background">#0D0F15</color>
 </resources>

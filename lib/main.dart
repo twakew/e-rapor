@@ -28,6 +28,14 @@ Future<void> main() async {
   // Muat preferensi bahasa (Indonesia/Inggris) sebelum UI tampil.
   await LocaleController.instance.load();
 
+  // Muat preferensi tema SEBELUM frame pertama digambar. Tanpa ini, splash
+  // sempat memakai token warna mode terang walau perangkat sedang gelap
+  // (AppColors.isDark masih false) sehingga terjadi kedipan warna.
+  await ThemeController.instance.load();
+  // Sinkronkan token warna dengan brightness NYATA perangkat sebelum frame
+  // pertama, agar splash langsung memakai mode yang benar (tanpa kedipan).
+  ThemeController.instance.syncFromPlatform();
+
   // Inisialisasi localization (Indonesia + Inggris untuk format tanggal).
   await initializeDateFormatting('id_ID', null);
   await initializeDateFormatting('en_US', null);

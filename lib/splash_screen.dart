@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import '../config/locale_controller.dart';
 import 'config/app_strings.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
+import 'package:laporsekolaherapor/config/theme_controller.dart';
 import 'login&register/loginpath.dart';
 import 'dasbhor/dasbhor.dart';
 
-/// Splash screen — tenang & premium (bukan neon/"AI slop").
+/// Splash screen — animasi Lottie "student with laptop".
 ///
-/// Desain: latar near-black netral + glow biru sangat halus, logo sekolah
-/// asli di tengah dalam lingkaran kaca tipis, lalu nama + tagline, progress
-/// bar halus, dan footer versi. Animasi hanya fade + scale lembut.
+/// Alur:
+/// 1. Animasi Lottie dimuat, lalu dimainkan sampai frame terakhir.
+/// 2. Navigasi baru dilakukan SETELAH animasi selesai, sehingga animasi
+///    tidak terpotong di tengah.
+/// 3. Bila animasi gagal dimuat, splash tetap berjalan dan berpindah
+///    setelah batas waktu cadangan (tidak pernah macet).
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -20,54 +25,72 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with LocaleAwareState, TickerProviderStateMixin {
-  late AnimationController _mainController;
-  late AnimationController _ringController;
+class _SplashScreenState extends State<SplashScreen>
+    with LocaleAwareState, TickerProviderStateMixin {
+  /// Animasi masuk untuk teks (fade + naik sedikit).
+  late AnimationController _introController;
   late Animation<double> _fadeAnimation;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _ringAnimation;
+  late Animation<Offset> _slideAnimation;
+
+  /// Pengendali animasi Lottie.
+  late AnimationController _lottieController;
+
+  bool _navigated = false;
+
+  /// Batas waktu cadangan: bila animasi tak kunjung termuat/selesai,
+  /// splash tetap berpindah halaman agar aplikasi tidak menggantung.
+  static const Duration _fallbackDelay = Duration(milliseconds: 6000);
+
+  /// Durasi tampil maksimum animasi. Komposisi aslinya 4,92 detik;
+  /// bila lebih panjang dari ini, animasi tetap dimainkan utuh namun
+  /// dengan tempo sedikit lebih cepat agar tidak terasa lama.
+  static const Duration _maxAnimDuration = Duration(milliseconds: 3800);
 
   @override
   void initState() {
     super.initState();
 
-    // Animasi masuk (fade + scale) — lembut, tanpa "bounce" berlebihan.
-    _mainController = AnimationController(
-      duration: const Duration(milliseconds: 1200),
+    _introController = AnimationController(
+      duration: const Duration(milliseconds: 900),
       vsync: this,
     );
-
-    // Cincin kaca berdenyut sangat halus di belakang logo.
-    _ringController = AnimationController(
-      duration: const Duration(milliseconds: 2600),
-      vsync: this,
-    )..repeat(reverse: true);
-
     _fadeAnimation = CurvedAnimation(
-      parent: _mainController,
-      curve: const Interval(0.0, 0.7, curve: Curves.easeOut),
+      parent: _introController,
+      curve: Curves.easeOut,
     );
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, 0.12),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _introController,
+      curve: Curves.easeOutCubic,
+    ));
 
-    _scaleAnimation = CurvedAnimation(
-      parent: _mainController,
-      curve: const Interval(0.0, 0.9, curve: Curves.easeOutCubic),
-    );
+    _lottieController = AnimationController(vsync: this);
+    _lottieController.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _navigateToNext();
+      }
+    });
 
-    _ringAnimation = Tween<double>(begin: 0.96, end: 1.04).animate(
-      CurvedAnimation(parent: _ringController, curve: Curves.easeInOut),
-    );
+    _introController.forward();
 
-    _mainController.forward();
-    _startNavigation();
+    // Jaring pengaman: apa pun yang terjadi, splash tidak boleh macet.
+    Future.delayed(_fallbackDelay, _navigateToNext);
   }
 
-  Future<void> _startNavigation() async {
-    // Jalankan logika navigasi paralel dengan animasi
-    await Future.delayed(const Duration(milliseconds: 2400));
-    await _navigateToNext();
+  /// Dipanggil saat komposisi Lottie berhasil dimuat.
+  void _onLottieLoaded(LottieComposition composition) {
+    _lottieController.duration = composition.duration > _maxAnimDuration
+        ? _maxAnimDuration
+        : composition.duration;
+    _lottieController.forward(from: 0);
   }
 
   Future<void> _navigateToNext() async {
+    if (_navigated) return;
+    _navigated = true;
+
     final apiService = ApiService();
     final prefs = await SharedPreferences.getInstance();
 
@@ -79,30 +102,29 @@ class _SplashScreenState extends State<SplashScreen> with LocaleAwareState, Tick
     // JIKA ADA SESI LOGIN VIA API (GURU/ADMIN atau SISWA)
     if (apiService.isLoggedIn) {
       try {
-        // Ambil ID dari JWT Token
         String token = prefs.getString('jwt_token') ?? '';
         if (token.isNotEmpty) {
-           Map<String, dynamic> decodedToken = JwtDecoder.decode(token);
+          Map<String, dynamic> decodedToken = JwtDecoder.decode(token);
 
-           // Token siswa (login NIS) punya klaim 'nis' & role 'User' —
-           // tidak punya baris profiles, jadi jangan fetch profiles.
-           if (decodedToken['role'] == 'User' || decodedToken['nis'] != null) {
-             detectedRole = 'User';
-             studentNis ??= decodedToken['nis']?.toString();
-           } else {
-             String userId = decodedToken['id'];
+          // Token siswa (login NIS) punya klaim 'nis' & role 'User' —
+          // tidak punya baris profiles, jadi jangan fetch profiles.
+          if (decodedToken['role'] == 'User' || decodedToken['nis'] != null) {
+            detectedRole = 'User';
+            studentNis ??= decodedToken['nis']?.toString();
+          } else {
+            String userId = decodedToken['id'];
 
-             final data = await apiService.getRow('profiles', userId);
-             if (data['is_verified'] == true) {
-               // Normalisasi Super Admin -> Admin supaya UI konsisten
-               detectedRole = data['role'].toString() == 'Super Admin'
-                   ? 'Admin'
-                   : data['role'].toString();
-             } else {
-               // Jika akun belum diverifikasi, paksa sign out agar balik ke login
-               await apiService.logout();
-             }
-           }
+            final data = await apiService.getRow('profiles', userId);
+            if (data['is_verified'] == true) {
+              // Normalisasi Super Admin -> Admin supaya UI konsisten
+              detectedRole = data['role'].toString() == 'Super Admin'
+                  ? 'Admin'
+                  : data['role'].toString();
+            } else {
+              // Jika akun belum diverifikasi, paksa sign out agar balik ke login
+              await apiService.logout();
+            }
+          }
         }
       } catch (e) {
         debugPrint('Error pre-fetching role: $e');
@@ -120,52 +142,64 @@ class _SplashScreenState extends State<SplashScreen> with LocaleAwareState, Tick
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            hasSession
-              ? DasbhorPage(
-                  initialRole: detectedRole,
-                  studentName: studentName,
-                  studentNis: studentNis,
-                  studentClass: studentClass,
-                )
-              : const LoginPage(),
+        pageBuilder: (context, animation, secondaryAnimation) => hasSession
+            ? DasbhorPage(
+                initialRole: detectedRole,
+                studentName: studentName,
+                studentNis: studentNis,
+                studentClass: studentClass,
+              )
+            : const LoginPage(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },
-        transitionDuration: const Duration(milliseconds: 800),
+        transitionDuration: const Duration(milliseconds: 700),
       ),
     );
   }
 
   @override
   void dispose() {
-    _mainController.dispose();
-    _ringController.dispose();
+    _introController.dispose();
+    _lottieController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Dengarkan perubahan tema: bila pengguna mengubah mode gelap/terang,
+    // token warna adaptif AppColors berubah dan splash ikut disegarkan.
+    return AnimatedBuilder(
+      animation: ThemeController.instance,
+      builder: (context, _) => _buildSplash(context),
+    );
+  }
+
+  Widget _buildSplash(BuildContext context) {
     final size = MediaQuery.of(context).size;
+
+    // Rasio komposisi Lottie adalah 800 x 700 (1,143).
+    final double lottieWidth = size.width * 0.78;
+    final double lottieHeight = lottieWidth / (800 / 700);
 
     return Scaffold(
       body: DecoratedBox(
-        // Latar near-black netral (sama dengan tema utama) — bukan navy ungu.
         decoration: BoxDecoration(gradient: AppColors.pageGradient),
         child: Stack(
           children: [
-            // Glow biru SANGAT halus dari atas (satu hue, alpha rendah).
+            // Glow halus dari atas.
             Positioned(
               top: 0,
               left: 0,
               right: 0,
               height: size.height * 0.45,
               child: DecoratedBox(
-                decoration: BoxDecoration(gradient: AppColors.headerGlowGradient),
+                decoration:
+                    BoxDecoration(gradient: AppColors.headerGlowGradient),
               ),
             ),
 
-            // Dua blob cahaya samar — hanya memberi kedalaman, tidak "neon".
+            // Dua blob cahaya samar — hanya memberi kedalaman.
             Positioned(
               top: -size.width * 0.35,
               right: -size.width * 0.25,
@@ -181,114 +215,126 @@ class _SplashScreenState extends State<SplashScreen> with LocaleAwareState, Tick
             SafeArea(
               child: Center(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                  child: FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: ScaleTransition(
-                      scale: _scaleAnimation,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Logo sekolah di dalam lingkaran kaca tipis.
-                          ScaleTransition(
-                            scale: _ringAnimation,
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white.withValues(alpha: 0.05),
-                                border: Border.all(
-                                  color: AppColors.brand.withValues(alpha: 0.35),
-                                  width: 1.4,
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // ===== ANIMASI LOTTIE (anak dengan laptop) =====
+                      SizedBox(
+                        width: lottieWidth,
+                        height: lottieHeight,
+                        child: Lottie.asset(
+                          'assets/student with laptop.lottie',
+                          controller: _lottieController,
+                          onLoaded: _onLottieLoaded,
+                          fit: BoxFit.contain,
+                          alignment: Alignment.center,
+                          errorBuilder: (context, error, stackTrace) {
+                            debugPrint('Lottie gagal dimuat: $error');
+                            return _lottieFallback();
+                          },
+                        ),
+                      ),
+
+                      const SizedBox(height: 4),
+
+                      // Teks masuk dengan fade + slide lembut.
+                      FadeTransition(
+                        opacity: _fadeAnimation,
+                        child: SlideTransition(
+                          position: _slideAnimation,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'TK IT AL-HANIF LEDENG',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textDark,
+                                  letterSpacing: 0.6,
                                 ),
                               ),
-                              child: Container(
-                                width: 150,
-                                height: 150,
-                                padding: const EdgeInsets.all(20),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppColors.glassBgStrong,
-                                  border: Border.all(color: AppColors.glassBorder),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.brand.withValues(alpha: AppColors.isDark ? 0.18 : 0.12),
-                                      blurRadius: 28,
-                                      spreadRadius: 2,
-                                    ),
-                                  ],
+                              const SizedBox(height: 7),
+                              Text(
+                                AppStrings.tr('Lapor Sekolah · E-Rapor Digital'),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textSecondary,
+                                  letterSpacing: 0.4,
                                 ),
-                                child: Hero(
-                                  tag: 'app_logo',
-                                  child: Image.asset(
-                                    'assets/logo.png',
-                                    fit: BoxFit.contain,
+                              ),
+                              const SizedBox(height: 26),
+
+                              // Progress bar halus
+                              SizedBox(
+                                width: 140,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: LinearProgressIndicator(
+                                    minHeight: 3.5,
+                                    backgroundColor: AppColors.trackColor,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      AppColors.brandSolid,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 26),
+                              const SizedBox(height: 18),
 
-                          // Nama sekolah
-                          Text(
-                            'TK IT AL-HANIF LEDENG',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textDark,
-                              letterSpacing: 0.6,
-                            ),
-                          ),
-                          const SizedBox(height: 9),
-                          Text(
-                            AppStrings.tr('Lapor Sekolah · E-Rapor Digital'),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textSecondary,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                          const SizedBox(height: 40),
-
-                          // Progress bar halus (indeterminate) — bukan dots neon.
-                          SizedBox(
-                            width: 150,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(999),
-                              child: LinearProgressIndicator(
-                                minHeight: 4,
-                                backgroundColor: Colors.white.withValues(alpha: 0.08),
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  AppColors.brand,
+                              Text(
+                                'v1.0.0',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textMuted
+                                      .withValues(alpha: 0.8),
+                                  letterSpacing: 1.0,
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                          const SizedBox(height: 26),
-
-                          // Footer versi
-                          Text(
-                            'v1.0.0',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textMuted.withValues(alpha: 0.8),
-                              letterSpacing: 1.0,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Cadangan bila file Lottie gagal dimuat — tetap tampilkan logo sekolah
+  /// supaya splash tidak kosong (tidak pernah gagal total).
+  Widget _lottieFallback() {
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.brandSoft,
+          border: Border.all(
+            color: AppColors.brand.withValues(alpha: 0.35),
+            width: 1.4,
+          ),
+        ),
+        child: Container(
+          width: 130,
+          height: 130,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.glassBgStrong,
+            border: Border.all(color: AppColors.glassBorder),
+          ),
+          child: Image.asset('assets/logo.png', fit: BoxFit.contain),
         ),
       ),
     );

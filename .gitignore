@@ -100,3 +100,6 @@ lib/config/secrets.dart
 backend/.setup_key
 
 backend/.env
+
+# Laporan skripsi (jangan masuk repo publik)
+UJI-RUBRIK-HASIL.md

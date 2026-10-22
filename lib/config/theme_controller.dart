@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app_colors.dart';
@@ -63,6 +65,26 @@ class ThemeController extends ChangeNotifier {
     } else if (_mode == ThemeMode.light) {
       AppColors.isDark = false;
     }
+  }
+
+  /// Sinkronkan [AppColors.isDark] dari kondisi NYATA perangkat.
+  ///
+  /// Dipanggil dari main() SEBELUM runApp supaya frame pertama (splash)
+  /// sudah memakai warna yang benar. Tanpa ini, saat mode = system nilai
+  /// AppColors.isDark masih false pada frame pertama -> splash terang
+  /// padahal perangkat sedang gelap (kedipan warna).
+  void syncFromPlatform() {
+    if (_mode == ThemeMode.dark) {
+      AppColors.isDark = true;
+      return;
+    }
+    if (_mode == ThemeMode.light) {
+      AppColors.isDark = false;
+      return;
+    }
+    // Mode system: ikuti brightness perangkat saat ini.
+    AppColors.isDark =
+        PlatformDispatcher.instance.platformBrightness == Brightness.dark;
   }
 
   /// Mode efektif yang dipakai MaterialApp.
