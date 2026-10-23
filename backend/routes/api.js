@@ -1076,6 +1076,19 @@ router.post('/rpc/verify_user_by_admin', requireAdmin, async (req, res) => {
     if ((r.rowCount || 0) === 0) {
       return res.status(404).json({ error: 'Akun tidak ditemukan' });
     }
+
+    // Beri tahu AKUN YANG BARU DIVERIFIKASI bahwa ia sudah bisa masuk.
+    // Hanya perangkat milik user itu yang menerima (bukan semua staf).
+    try {
+      const events = require('../events');
+      events.pushToUser(
+        userId,
+        '✅ Akun Anda Sudah Terverifikasi',
+        `Akun Anda sudah terdaftar sebagai ${role}. Silakan masuk ke aplikasi.`,
+        { screen: 'login' }
+      );
+    } catch (_) {}
+
     res.json({ message: 'User verified successfully' });
   } catch (err) {
     sendError(res, err, 'POST /rpc/verify_user_by_admin');

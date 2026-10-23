@@ -62,28 +62,20 @@ class _RegisterPageState extends State<RegisterPage> with LocaleAwareState {
 
       if (response['user'] != null) {
         final userId = response['user']['id'].toString();
-        final fullName = _nameController.text.trim();
+
+        // Notifikasi "ada pendaftaran baru" TIDAK lagi dikirim dari sisi app.
+        //
+        // Dulu app memanggil sendNotification() setelah register. Masalahnya:
+        //  (a) kalau app ditutup sebelum selesai, notifikasi tidak pernah
+        //      terkirim padahal akun sudah terbuat;
+        //  (b) token FCM akun yang BARU mendaftar belum tentu sudah terdaftar,
+        //      sehingga penerima bisa salah sasaran.
+        //
+        // Sekarang backend (/auth/register) yang mengirim push ke semua Admin
+        // begitu akun tersimpan. Di sini kita cukup mendaftarkan token akun
+        // baru supaya nanti ia bisa menerima notifikasi "akun terverifikasi".
         await PushNotificationService.requestPermission();
         PushNotificationService.login(userId);
-        
-        await Future.delayed(const Duration(seconds: 1));
-
-        try {
-          await PushNotificationService.sendNotification(
-            userId: null, 
-            title: 'PENDAFTARAN BARU 👤',
-            message: 'Guru baru $fullName telah mendaftar, silakan verifikasi.',
-            data: {
-              'only_admin': true,
-              'include_staff': false,
-              'screen': 'verifikasi',
-            },
-          );
-        } catch (e) {
-          debugPrint('Gagal kirim notif registrasi: $e');
-        }
-
-        // Tidak perlu signout khusus karena ApiService().register tidak menyimpan session
       }
 
       if (mounted) {

@@ -166,8 +166,100 @@ function broadcastSilent(type, table, actor, message) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// PUSH KHUSUS AKUN (registrasi & verifikasi)
+// ---------------------------------------------------------------------------
+// Berbeda dari sendPush(table,...): di sini penerima ditentukan oleh ROLE atau
+// oleh USER ID tertentu, bukan nama tabel. Dipakai dua alur:
+//   1) Guru baru mendaftar  -> Admin dapat "Ada pendaftaran akun baru"
+//   2) Admin verifikasi akun -> Guru itu dapat "Akun Anda sudah terverifikasi"
+//
+// Pengiriman dilakukan fire-and-forget (tidak memblok respons HTTP), dan
+// kegagalan push TIDAK boleh menggagalkan proses utama.
+async function pushToRoles(roles, title, body, data) {
+  try {
+    const fcm = require('./firebase');
+    if (!fcm.enabled) return { sent: 0 };
+    const db = require('./db');
+
+    const r = await db.query(`
+      SELECT dt.token
+        FROM device_tokens dt
+        JOIN profiles p ON p.id::text = dt.user_id
+       WHERE p.role = ANY($1)
+         AND COALESCE(p.is_verified, true) = true
+    `, [roles]);
+
+    const tokens = r.rows.map((x) => x.token).filter(Boolean);
+    if (tokens.length === 0) return { sent: 0 };
+
+    const resp = await fcm.messaging.sendEachForMulticast({
+      tokens,
+      notification: { title, body },
+      data: Object.fromEntries(
+        Object.entries(data || {}).map(([k, v]) => [k, String(v)])
+      ),
+      android: {
+        priority: 'high',
+        notification: { channelId: 'lapor_sekolah_channel', sound: 'default' },
+      },
+    });
+
+    const invalid = [];
+    resp.responses.forEach((rr, i) => {
+      const code = rr.error && rr.error.code;
+      if (code === 'messaging/registration-token-not-registered'
+        || code === 'messaging/invalid-registration-token') {
+        invalid.push(tokens[i]);
+      }
+    });
+    if (invalid.length > 0) {
+      await db.query('DELETE FROM device_tokens WHERE token = ANY($1)', [invalid]);
+    }
+    return { sent: resp.successCount, failed: resp.failureCount };
+  } catch (e) {
+    console.warn('[FCM] pushToRoles gagal:', e && e.message);
+    return { sent: 0 };
+  }
+}
+
+// Kirim ke SATU akun staf berdasarkan users.id / profiles.id.
+// Dipakai saat admin memverifikasi akun: hanya akun itu yang diberi tahu.
+async function pushToUser(userId, title, body, data) {
+  try {
+    const fcm = require('./firebase');
+    if (!fcm.enabled) return { sent: 0 };
+    const db = require('./db');
+
+    const r = await db.query(
+      'SELECT token FROM device_tokens WHERE user_id = $1', [String(userId)]
+    );
+    const tokens = r.rows.map((x) => x.token).filter(Boolean);
+    if (tokens.length === 0) return { sent: 0 };
+
+    const resp = await fcm.messaging.sendEachForMulticast({
+      tokens,
+      notification: { title, body },
+      data: Object.fromEntries(
+        Object.entries(data || {}).map(([k, v]) => [k, String(v)])
+      ),
+      android: {
+        priority: 'high',
+        notification: { channelId: 'lapor_sekolah_channel', sound: 'default' },
+      },
+    });
+    return { sent: resp.successCount, failed: resp.failureCount };
+  } catch (e) {
+    console.warn('[FCM] pushToUser gagal:', e && e.message);
+    return { sent: 0 };
+  }
+}
+
 function clientCount() {
   return clients.size;
 }
 
-module.exports = { addClient, broadcast, broadcastSilent, clientCount };
+module.exports = {
+  addClient, broadcast, broadcastSilent, clientCount,
+  pushToRoles, pushToUser,
+};

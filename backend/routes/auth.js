@@ -145,7 +145,21 @@ router.post('/register', async (req, res) => {
     );
     const user = result.rows[0];
     const token = jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '24h' });
-    
+
+    // Beri tahu SEMUA Admin bahwa ada akun baru yang menunggu verifikasi.
+    // Fire-and-forget: jangan menahan respons, dan kegagalan push tidak boleh
+    // menggagalkan pendaftaran (akun sudah tersimpan).
+    try {
+      const events = require('../events');
+      const nama = (user.full_name && String(user.full_name).trim()) || user.email;
+      events.pushToRoles(
+        ['Admin', 'Super Admin'],
+        '🔔 Pendaftaran Akun Baru',
+        `Tolong verifikasi akun yang mendaftar: ${nama}`,
+        { screen: 'verifikasi', user_id: String(user.id) }
+      );
+    } catch (_) {}
+
     res.json({ token, user });
   } catch (error) {
     console.error(error);
