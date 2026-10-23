@@ -1678,8 +1678,11 @@ class _DasbhorPageState extends State<DasbhorPage> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.start,
+                      // Wrap (bukan Row): di layar sempit kartu Tanggal turun ke
+                      // baris berikutnya, tidak memaksa lebar melebihi layar.
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
                         children: [
                           _heroInfoCard(
                             Icons.access_time_filled_rounded,
@@ -1687,7 +1690,6 @@ class _DasbhorPageState extends State<DasbhorPage> {
                             AppStrings.tr('Waktu'),
                             AppColors.paleBlue
                           ),
-                          SizedBox(width: 12),
                           _heroInfoCard(
                             Icons.calendar_month_rounded,
                             isMobile ? DateFormat('d MMM yy', LocaleController.instance.isIndonesian ? 'id_ID' : 'en_US').format(_currentTime) : DateFormat('EEEE, d MMMM yyyy', LocaleController.instance.isIndonesian ? 'id_ID' : 'en_US').format(_currentTime),
@@ -1848,28 +1850,36 @@ class _DasbhorPageState extends State<DasbhorPage> {
             child: Icon(icon, color: AppColors.iconTileFg, size: isMobile ? 14 : 16),
           ),
           SizedBox(width: isMobile ? 8 : 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                value,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: isMobile ? 11.5 : 13,
-                  color: textDark,
+          // Flexible + ellipsis: teks panjang (mis. "Jumat, 23 Oktober 2026")
+          // tidak boleh memaksa kartu melebar sampai meluber keluar layar.
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: isMobile ? 11.5 : 13,
+                    color: textDark,
+                  ),
                 ),
-              ),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: isMobile ? 10 : 10.5,
-                  color: textSecondary,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.2,
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: isMobile ? 10 : 10.5,
+                    color: textSecondary,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.2,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
