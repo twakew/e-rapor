@@ -10,6 +10,11 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Push notification (FCM) — Android 13+ wajib minta izin runtime. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- FCM: agar push tetap masuk walau HP idle / Doze mode.
+         Tanpa ini, Android bisa menunda atau membuang notifikasi saat
+         perangkat lama tidak dipakai (layar mati > 30 menit). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:label="Lapor Sekolah E-Rapor"
