@@ -15,13 +15,14 @@ import 'register.dart';
 
 /// Animasi Lottie untuk header halaman login.
 ///
-/// Tersedia 3 pilihan (semua sudah ada di assets/login/):
-///  - 'assets/login/anak_belajar.lottie'  -> 2 anak TK sedang menulis (default)
+/// Tersedia 4 pilihan (semua sudah ada di assets/login/):
+///  - 'assets/login/welcome.lottie'       -> 3 karakter menyapa (DIPAKAI)
+///  - 'assets/login/anak_belajar.lottie'  -> 2 anak TK sedang menulis
 ///  - 'assets/login/baca_quran.lottie'    -> 2 anak berpeci membaca Al-Qur'an
 ///  - 'assets/login/login_aman.lottie'    -> figur di layar login + perisai aman
 ///
 /// Cukup ganti nilai di bawah untuk berganti animasi.
-const String kLoginLottieAsset = 'assets/login/anak_belajar.lottie';
+const String kLoginLottieAsset = 'assets/login/welcome.lottie';
 
 class LoginPage extends StatefulWidget {
   final String? initialEmail;
@@ -799,64 +800,50 @@ class _LoginPageState extends State<LoginPage> with LocaleAwareState {
   Widget _buildFormCardHeader() {
     return Column(
       children: [
-        // ===== Animasi Lottie header =====
-        // Bingkai lembut + glow, animasi di tengahnya. Ukuran sengaja
-        // sedang (bukan penuh layar) agar form login tetap terlihat
-        // tanpa harus menggulir di HP kecil.
-        Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              colors: [
-                AppColors.brandSolid.withValues(alpha: 0.18),
-                AppColors.secondaryAdaptive.withValues(alpha: 0.04),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Container(
-            width: 132,
-            height: 132,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.glassBg,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.sky.withValues(alpha: 0.22),
-                  blurRadius: 26,
-                  offset: const Offset(0, 8),
+        // ===== Animasi Lottie header (transparan) =====
+        // Sengaja TANPA bingkai/kartu: animasi dibiarkan menyatu langsung
+        // dengan latar halaman (yang sudah punya aurora blur), sehingga
+        // terlihat lebih bersih dan tidak seperti "gambar di dalam kotak".
+        // Lebar 86% layar (maks 300) — cukup besar agar detail karakter
+        // terlihat, tapi tetap menyisakan ruang untuk form login di bawah.
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 300),
+            child: FractionallySizedBox(
+              widthFactor: 0.86,
+              child: AspectRatio(
+                aspectRatio: 4 / 3,
+                child: Lottie.asset(
+                  kLoginLottieAsset,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.center,
+                  repeat: true,
+                  errorBuilder: (context, error, stackTrace) {
+                    // Cadangan: kalau animasi gagal dimuat, tampilkan ikon
+                    // sekolah supaya header tidak kosong.
+                    return Center(
+                      child: Container(
+                        width: 96,
+                        height: 96,
+                        decoration: BoxDecoration(
+                          gradient: AppColors.brandGradient,
+                          borderRadius: BorderRadius.circular(28),
+                          boxShadow: AppColors.brandGlow,
+                        ),
+                        child: const Icon(
+                          Icons.school_rounded,
+                          size: 44,
+                          color: Colors.white,
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              ],
-            ),
-            child: ClipOval(
-              child: Lottie.asset(
-                kLoginLottieAsset,
-                fit: BoxFit.contain,
-                alignment: Alignment.center,
-                repeat: true,
-                errorBuilder: (context, error, stackTrace) {
-                  // Cadangan: kalau animasi gagal dimuat, tampilkan ikon
-                  // sekolah supaya header tidak kosong.
-                  return Container(
-                    decoration: BoxDecoration(
-                      gradient: AppColors.brandGradient,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.school_rounded,
-                      size: 38,
-                      color: Colors.white,
-                    ),
-                  );
-                },
               ),
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
@@ -892,16 +879,6 @@ class _LoginPageState extends State<LoginPage> with LocaleAwareState {
             fontWeight: FontWeight.w900,
             color: AppColors.textDark,
             letterSpacing: -0.5,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          AppStrings.t('login_tagline'),
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 13,
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.w500,
           ),
         ),
       ],
