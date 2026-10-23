@@ -225,7 +225,7 @@ router.post('/forgot-password', async (req, res) => {
 
   // Jawaban seragam: jangan bocorkan apakah email terdaftar.
   const generic = {
-    message: 'Jika email terdaftar, tautan reset sudah dikirim. Periksa kotak masuk (dan folder spam).',
+    message: 'Jika email terdaftar, kode verifikasi sudah dikirim. Periksa kotak masuk (dan folder spam).',
   };
 
   try {
@@ -262,9 +262,10 @@ router.post('/forgot-password', async (req, res) => {
       });
     }
 
-    // Token acak 32 byte (crypto) -> dipakai di LINK email.
-    const token = crypto.randomBytes(32).toString('hex');
-    const hash = await bcrypt.hash(token, 10);
+    // Kode OTP 6 digit angka -> dikirim lewat email, diisi user di aplikasi.
+    // Pakai crypto.randomInt agar distribusinya merata (bukan Math.random).
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+    const hash = await bcrypt.hash(code, 10);
 
     // Token lama untuk email ini hangus.
     await db.query(
@@ -278,19 +279,14 @@ router.post('/forgot-password', async (req, res) => {
       [email, hash, String(RESET_TTL_MIN)]
     );
 
-    // Bangun URL reset: pakai APP_BASE_URL bila ada, kalau tidak dari request.
-    const base = (process.env.APP_BASE_URL || '').trim().replace(/\/$/, '')
-      || `${req.protocol}://${req.get('host')}`;
-    const link = `${base}/auth/reset-password?token=${token}`;
-
-    const out = await mailer.sendResetLink(user.email, user.full_name, link, RESET_TTL_MIN);
+    const out = await mailer.sendResetCode(user.email, user.full_name, code, RESET_TTL_MIN);
     if (!out.sent) {
       console.error('[reset] kirim gagal:', out.reason);
       return res.status(502).json({ error: 'Gagal mengirim email. Coba lagi nanti atau hubungi admin.' });
     }
 
     return res.json({
-      message: 'Jika email terdaftar, tautan reset sudah dikirim. Periksa kotak masuk (dan folder spam).',
+      message: 'Jika email terdaftar, kode verifikasi sudah dikirim. Periksa kotak masuk (dan folder spam).',
     });
   } catch (err) {
     console.error('[forgot-password]', err.message);
