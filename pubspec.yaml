@@ -80,3 +80,6 @@ flutter:
     - assets/logo_sekolah.png
     - assets/tk-it.png
     - assets/student with laptop.lottie
+    - assets/login/login_aman.lottie
+    - assets/login/anak_belajar.lottie
+    - assets/login/baca_quran.lottie
