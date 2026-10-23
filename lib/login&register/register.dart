@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import '../config/locale_controller.dart';
 import '../config/app_strings.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
@@ -6,6 +7,14 @@ import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../widgets/glass_card.dart';
 import '../utils/notification_helper.dart';
 import '../utils/push_notification_service.dart';
+
+/// Animasi Lottie untuk header halaman pendaftaran akun.
+///
+/// Tersedia (di assets/login/):
+///  - 'assets/login/daftar_akun.lottie' -> 2 orang mengisi form di ponsel (DIPAKAI)
+///
+/// Cukup ganti nilai di bawah untuk berganti animasi.
+const String kRegisterLottieAsset = 'assets/login/daftar_akun.lottie';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -493,36 +502,43 @@ class _RegisterPageState extends State<RegisterPage> with LocaleAwareState {
     return Center(
       child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.brandSolid.withValues(alpha: 0.15),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.accentAdaptive,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Hero(
-                tag: 'app_logo',
-                child: Icon(
-                  Icons.person_add_alt_1_rounded,
-                  size: 38,
-                  color: AppColors.brandInk,
+          // ===== Animasi Lottie (transparan, tanpa bingkai) =====
+          // Sengaja tanpa kartu/lingkaran agar menyatu dengan latar gradien,
+          // sama seperti animasi di halaman login.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 220),
+            child: FractionallySizedBox(
+              widthFactor: 0.62,
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: Lottie.asset(
+                  kRegisterLottieAsset,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.center,
+                  repeat: true,
+                  errorBuilder: (context, error, stackTrace) {
+                    // Cadangan: ikon kalau animasi gagal dimuat.
+                    return Center(
+                      child: Container(
+                        width: 84,
+                        height: 84,
+                        decoration: BoxDecoration(
+                          color: AppColors.accentAdaptive,
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Icon(
+                          Icons.person_add_alt_1_rounded,
+                          size: 40,
+                          color: AppColors.brandInk,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           Text(
             AppStrings.tr('Buat Akun Baru'),
             textAlign: TextAlign.center,
