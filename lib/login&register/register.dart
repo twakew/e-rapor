@@ -533,17 +533,6 @@ class _RegisterPageState extends State<RegisterPage> with LocaleAwareState {
               letterSpacing: -0.5,
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Daftarkan diri Anda sebagai Tenaga Pengajar / Guru\nuntuk mengakses manajemen e-Rapor sekolah.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-              height: 1.4,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
         ],
       ),
     );
