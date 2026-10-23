@@ -47,7 +47,34 @@ class PushNotificationService {
 
   static GlobalKey<NavigatorState>? _navigatorKey;
   static bool _ready = false;      // Firebase/FCM siap
-  static bool _localReady = false; // notifikasi lokal siap
+  static bool _localReady = false; // notifikasi
+
+  // --- Anti-notifikasi-dobel -------------------------------------------------
+  // Server mengirim SATU kejadian lewat DUA jalur sekaligus: FCM (push) dan
+  // SSE (realtime). Saat app sedang terbuka keduanya sampai, sehingga user
+  // melihat notifikasi yang sama dua kali. Simpan sidik pesan terakhir dan
+  // tolak duplikat dalam rentang waktu singkat.
+  static final List<String> _recentKeys = [];
+  static const int _dedupWindowMs = 8000;
+
+  /// Catat sidik pesan; return false bila sudah pernah tampil baru-baru ini.
+  static bool _shouldShow(String title, String body) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _recentKeys.removeWhere((e) {
+      final parts = e.split('|');
+      return parts.length < 2 || now - int.parse(parts[0]) > _dedupWindowMs;
+    });
+    // Hanya bandingkan body (isi pesan) — judul bisa berbeda (FCM: 'Data Siswa',
+    // SSE: '👥 Data Siswa'). Yang penting isi pesannya sama.
+    for (final e in _recentKeys) {
+      final parts = e.split('|');
+      if (parts.length >= 3 && parts[2] == body) {
+        return false; // duplikat isi pesan
+      }
+    }
+    _recentKeys.add('$now|$title|$body');
+    return true;
+  }
   static StreamSubscription<RealtimeEvent>? _rtSub;
   static String? _myUserId;        // untuk membuang notifikasi aksi sendiri
   static bool _notifEnabled = true; // preferensi user: notifikasi aktif?
@@ -436,6 +463,11 @@ class PushNotificationService {
     String? payload,
   }) async {
     if (!_localReady) return;
+    // Tolak notifikasi kembar (FCM + SSE untuk kejadian yang sama).
+    if (!_shouldShow(title, body)) {
+      debugPrint('Notifikasi dobel dicegah: $title');
+      return;
+    }
     final details = NotificationDetails(
       android: const AndroidNotificationDetails(
         channelId,
