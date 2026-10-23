@@ -123,6 +123,39 @@ function requireRole(roles) {
 const requireStaff = requireRole(STAFF_ROLES);
 const requireAdmin = requireRole(ADMIN_ROLES);
 
+// Admin: akses penuh. Guru: HANYA baris miliknya sendiri.
+// Dipakai untuk tabel `profiles` pada method GET, karena aplikasi perlu
+// membaca role + is_verified milik user yang sedang login (termasuk Guru).
+// Tanpa ini, setiap Guru gagal login dengan pesan "Cek koneksi" (padahal 403).
+async function requireAdminOrSelf(req, res, next) {
+  try {
+    const r = await db.query('SELECT role, is_verified FROM profiles WHERE id = $1', [req.userId]);
+    const row = r.rows[0];
+    const role = row && row.role;
+    if (!role || !STAFF_ROLES.includes(role) || row.is_verified === false) {
+      return res.status(403).json({ error: 'Insufficient role' });
+    }
+    if (ADMIN_ROLES.includes(role)) {
+      req.userRole = role;
+      return next();
+    }
+    // Guru: hanya boleh membaca barisnya sendiri (id di URL == id token).
+    //
+    // CATATAN: middleware ini dipasang lewat router.use() sehingga berjalan
+    // SEBELUM route '/:table/:id' di-resolve — req.params masih kosong di sini.
+    // Jadi id diambil dari path mentah: '/profiles/<uuid>' -> '<uuid>'.
+    const segs = String(req.path || '').split('/').filter(Boolean);
+    const targetId = segs.length >= 2 ? String(segs[1]) : '';
+    if (!targetId || targetId !== String(req.userId)) {
+      return res.status(403).json({ error: 'Insufficient role' });
+    }
+    req.userRole = role;
+    return next();
+  } catch (err) {
+    return sendError(res, err, 'handler');
+  }
+}
+
 // Apakah pemanggil staf TERVERIFIKASI? Token siswa ('User') selalu bukan staf.
 // Akun yang baru mendaftar lewat /auth/register punya token JWT yang sah tapi
 // BELUM disetujui admin (profiles.is_verified = false) — akun seperti itu
@@ -222,8 +255,19 @@ router.use((req, res, next) => {
       }
     } else {
       // K-4: tabel `profiles` berisi akun staf (email, role, status verifikasi).
-      // Guru biasa TIDAK boleh membaca/menulisnya -> hanya Admin.
+      // Admin boleh semua; Guru hanya boleh baris MILIKNYA SENDIRI.
+      //
+      // Kenapa perlu: setelah /auth/login, aplikasi memanggil
+      // GET /api/profiles/<user.id> untuk membaca role + is_verified miliknya
+      // sendiri. Dulu aturan ini "Admin saja", sehingga setiap Guru yang login
+      // selalu mendapat 403 dan aplikasi menampilkan "Gagal masuk. Cek koneksi
+      // & akun Anda." (pesan menyesatkan — koneksi sebenarnya normal).
       if (tableSeg === 'profiles') {
+        if (req.method === 'GET') {
+          // Baca: Admin bebas; Guru hanya baris sendiri (id = token).
+          return requireAdminOrSelf(req, res, next);
+        }
+        // Tulis (POST/PUT/DELETE): tetap Admin saja.
         return requireAdmin(req, res, next);
       }
       // K-3: hapus data induk (siswa/guru/kelas) hanya Admin, supaya guru
