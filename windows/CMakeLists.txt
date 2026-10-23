@@ -1,4 +1,11 @@
 # Project-level configuration.
+# Firebase C++ SDK (dipakai firebase_core di Windows) masih memakai
+# cmake_minimum_required(VERSION < 3.5), yang DITOLAK CMake 4.x. Set policy
+# minimum lebih dulu supaya SDK bawaan plugin tetap bisa dikonfigurasi.
+if(NOT DEFINED CMAKE_POLICY_VERSION_MINIMUM)
+  set(CMAKE_POLICY_VERSION_MINIMUM 3.5 CACHE STRING "" FORCE)
+endif()
+
 cmake_minimum_required(VERSION 3.14)
 project(laporsekolaherapor LANGUAGES CXX)
 
@@ -68,6 +75,14 @@ set(BUILD_BUNDLE_DIR "$<TARGET_FILE_DIR:${BINARY_NAME}>")
 set(CMAKE_VS_INCLUDE_INSTALL_TO_DEFAULT_BUILD 1)
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
   set(CMAKE_INSTALL_PREFIX "${BUILD_BUNDLE_DIR}" CACHE PATH "..." FORCE)
+endif()
+# Windows: Flutter kadang menginisialisasi CMAKE_INSTALL_PREFIX ke
+# "C:/Program Files/<project>" (butuh admin) sehingga langkah INSTALL gagal
+# walau exe sudah berhasil dikompilasi. Paksa selalu ke folder bundle agar
+# build bisa jalan tanpa hak administrator.
+if(NOT DEFINED FLUTTER_INSTALL_PREFIX_FIXED)
+  set(CMAKE_INSTALL_PREFIX "${BUILD_BUNDLE_DIR}" CACHE PATH "..." FORCE)
+  set(FLUTTER_INSTALL_PREFIX_FIXED TRUE CACHE INTERNAL "")
 endif()
 
 set(INSTALL_BUNDLE_DATA_DIR "${CMAKE_INSTALL_PREFIX}/data")

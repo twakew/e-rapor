@@ -212,8 +212,18 @@ class _SplashScreenState extends State<SplashScreen>
     final size = MediaQuery.of(context).size;
 
     // Rasio komposisi Lottie adalah 800 x 700 (1,143).
-    final double lottieWidth = size.width * 0.78;
-    final double lottieHeight = lottieWidth / (800 / 700);
+    // Di HP, lebar adalah patokan aman. Di DESKTOP (lebar 1200+), lebar
+    // 78% menghasilkan tinggi > tinggi layar → Overflow. Karena itu ukuran
+    // dibatasi oleh lebar DAN tinggi sekaligus, lalu seluruh kolom dibungkus
+    // FittedBox sebagai jaring pengaman terakhir.
+    final double maxW = size.width * (size.width > 700 ? 0.42 : 0.78);
+    final double maxH = size.height * 0.55;
+    double lottieWidth = maxW;
+    double lottieHeight = lottieWidth / (800 / 700);
+    if (lottieHeight > maxH) {
+      lottieHeight = maxH;
+      lottieWidth = lottieHeight * (800 / 700);
+    }
 
     return Scaffold(
       body: DecoratedBox(
@@ -249,10 +259,15 @@ class _SplashScreenState extends State<SplashScreen>
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+                  // Jaring pengaman: bila layar sangat pendek (desktop dengan
+                  // tinggi kecil / jendela diperkecil), seluruh kolom
+                  // dikecilkan proporsional, bukan meluber.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                       // ===== ANIMASI LOTTIE (anak dengan laptop) =====
                       SizedBox(
                         width: lottieWidth,
@@ -331,6 +346,7 @@ class _SplashScreenState extends State<SplashScreen>
                         ),
                       ),
                     ],
+                  ),
                   ),
                 ),
               ),
