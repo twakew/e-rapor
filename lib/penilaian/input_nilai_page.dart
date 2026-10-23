@@ -31,10 +31,9 @@ class InputNilaiPage extends StatefulWidget {
   State<InputNilaiPage> createState() => _InputNilaiPageState();
 }
 
-class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, SingleTickerProviderStateMixin {
+class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState {
   final apiService = ApiService();
   bool _isLoading = false;
-  late TabController _mainTabController;
   DateTime _reportDate = DateTime.now();
 
   // --- Clean Palette based on Project Style (Teal) ---
@@ -54,7 +53,6 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
   final Color colorMB = AppColors.isDark ? const Color(0xFFFBBF24) : const Color(0xFFF59E0B);  // Amber
   final Color colorBB = AppColors.isDark ? const Color(0xFFF87171) : const Color(0xFFEF4444);  // Red
 
-  String _activeCategory = 'Nilai Agama dan Budi Pekerti';
   final Map<String, String> _grades = {};
   final Map<String, TextEditingController> _notesControllers = {};
   // Status loading per kategori saat AI menyusun deskripsi.
@@ -68,15 +66,6 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
   @override
   void initState() {
     super.initState();
-    _mainTabController = TabController(length: 6, vsync: this);
-    _mainTabController.addListener(() {
-      if (!_mainTabController.indexIsChanging) {
-        // Otomatis pindah ke aspek pertama di tab baru agar Sidebar & Editor sinkron
-        setState(() {
-          _activeCategory = _getAspectsForActiveTab().first['t'];
-        });
-      }
-    });
     _initData();
   }
 
@@ -444,18 +433,18 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
                       if (_isMobile) ...[
                         _buildMobileStudentHeader(),
                         const SizedBox(height: 18),
-                        _buildMobileAllAspects(),
+                        _buildAllAspectsStack(),
                       ] else ...[
+                        // Desktop: SAMA seperti Android — semua aspek ditumpuk
+                        // lalu cukup scroll ke bawah. Dulu memakai TabBar +
+                        // sidebar 2 kolom sehingga isian tersembunyi di balik
+                        // tab dan harus diklik satu per satu.
                         const SizedBox(height: 24),
-                        _buildHorizontalTabs(),
-                        const SizedBox(height: 24),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(flex: 3, child: _buildSidebarAspek()),
-                            const SizedBox(width: 24),
-                            Expanded(flex: 7, child: _buildEditorContent(_activeCategory)),
-                          ],
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1000),
+                            child: _buildAllAspectsStack(),
+                          ),
                         ),
                       ],
                       // Ruang bawah ekstra di HP supaya konten terakhir tidak
@@ -663,31 +652,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
     }
   }
 
-  Widget _buildHorizontalTabs() {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.borderColor)),
-      ),
-      child: TabBar(
-        controller: _mainTabController,
-        isScrollable: true,
-        tabAlignment: TabAlignment.start,
-        labelColor: primaryInk,
-        unselectedLabelColor: textSecondary,
-        indicatorColor: primaryInk,
-        indicatorWeight: 3,
-        labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-        tabs: const [
-          Tab(text: 'Capaian Pembelajaran'),
-          Tab(text: 'Projek Profil'),
-          Tab(text: 'Program Unggulan'),
-          Tab(text: 'Tahfidz'),
-          Tab(text: 'Pertumbuhan & Kehadiran'),
-          Tab(text: 'Refleksi'),
-        ],
-      ),
-    );
-  }
+
 
   /// Apakah satu aspek sudah punya isian (nilai / catatan / materi / foto)?
   bool _isAspectFilled(String cat) {
@@ -709,7 +674,9 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
   ];
 
   /// Mobile: SEMUA aspek ditampilkan memanjang ke bawah — cukup scroll & isi.
-  Widget _buildMobileAllAspects() {
+  /// Semua aspek ditumpuk vertikal — dipakai HP **dan** desktop.
+  /// Desktop cukup scroll ke bawah, tidak perlu klik tab/sidebar satu per satu.
+  Widget _buildAllAspectsStack() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -801,48 +768,7 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState, 
     );
   }
 
-  Widget _buildSidebarAspek() {
-    List<Map<String, dynamic>> list = _getAspectsForActiveTab();
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderColor),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(20), 
-            child: Text(AppStrings.tr('PILIH ASPEK'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: textMuted, letterSpacing: 1.2))
-          ),
-          ...list.map((e) {
-            bool active = _activeCategory == e['t'];
-            return InkWell(
-              onTap: () => setState(() => _activeCategory = e['t'] as String),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                decoration: BoxDecoration(
-                  color: active ? primaryGreen.withValues(alpha: 0.05) : Colors.transparent,
-                  border: active ? Border(left: BorderSide(color: primaryInk, width: 4)) : null,
-                ),
-                child: Row(
-                  children: [
-                    Icon(e['i'] as IconData, size: 20, color: active ? primaryInk : textMuted),
-                    const SizedBox(width: 16),
-                    Expanded(child: Text(e['t'] as String, style: TextStyle(fontSize: 13, fontWeight: active ? FontWeight.bold : FontWeight.w500, color: active ? primaryInk : darkNavy))),
-                  ],
-                ),
-              ),
-            );
-          }),
-          const SizedBox(height: 12),
-        ],
-      ),
-    );
-  }
 
-  List<Map<String, dynamic>> _getAspectsForActiveTab() => _aspectsForTab(_mainTabController.index);
 
   /// Daftar aspek untuk satu grup/bagian (index 0..5).
   List<Map<String, dynamic>> _aspectsForTab(int tabIndex) {
