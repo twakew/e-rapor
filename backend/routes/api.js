@@ -70,16 +70,16 @@ function buildNotifMessage(table, type, row) {
   }
 }
 
-// Helper notifikasi: untuk tabel `assessments` (nilai rapor) JANGAN kirim push
-// FCM ke perangkat, karena nilai yang baru disimpan masih DRAFT. Siswa baru
-// boleh diberi tahu saat guru menekan "Bagikan ke Siswa" (RPC publish_rapor).
-// Untuk tabel lain, tetap pakai broadcast() biasa (SSE + FCM).
+// Helper notifikasi: semua tabel kini memakai broadcast() (SSE + FCM).
+//
+// Dulu `assessments` (nilai rapor) sengaja TIDAK dikirim sebagai push karena
+// nilainya masih DRAFT dan siswa belum boleh tahu. Sekarang penyaringan itu
+// ditangani di events.js lewat STAFF_ONLY_TABLES: push untuk nilai tetap
+// dikirim, TAPI hanya ke perangkat Guru/Admin (bukan siswa). Jadi guru lain
+// dan admin langsung tahu ada nilai baru, sementara siswa tetap menunggu
+// tombol "Bagikan ke Siswa" (RPC publish_rapor).
 function notify(type, table, actor, message) {
-  if (table === 'assessments') {
-    broadcastSilent(type, table, actor, message);
-  } else {
-    broadcast(type, table, actor, message);
-  }
+  broadcast(type, table, actor, message);
 }
 
 // --- Security guards -------------------------------------------------------

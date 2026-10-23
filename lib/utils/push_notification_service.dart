@@ -236,7 +236,15 @@ class PushNotificationService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('fcm_token', token);
 
+      // WAJIB menyertakan user_id: server memakainya untuk menentukan ROLE
+      // perangkat (staf via profiles.id, siswa via students.nis). Tanpa
+      // user_id, perangkat dianggap anonim dan tetap menerima push data
+      // internal (siswa/guru/kelas/nilai) yang seharusnya hanya untuk staf.
       final userId = prefs.getString('jwt_user_id');
+      if (userId == null || userId.isEmpty) {
+        debugPrint('FCM token ditunda: user_id belum ada (belum login)');
+        return;
+      }
       await ApiService().saveDeviceToken(token, userId: userId);
 
       // Token bisa berubah (refresh) — pastikan selalu terbaru.

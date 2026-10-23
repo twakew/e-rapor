@@ -11,6 +11,18 @@
 
 const clients = new Set();
 
+// Tabel yang notifikasinya HANYA untuk staf (Guru/Admin).
+// Siswa TIDAK boleh menerima push untuk tabel-tabel ini:
+//   - students/teachers/classes/batches/school_data : data internal sekolah
+//   - assessments : nilai masih DRAFT, siswa baru diberi tahu saat
+//                   guru menekan "Bagikan ke Siswa" (RPC publish_rapor)
+// Sebaliknya announcements/documentation tetap dikirim ke SEMUA (siswa perlu
+// tahu pengumuman & dokumentasi).
+const STAFF_ONLY_TABLES = new Set([
+  'students', 'teachers', 'classes', 'assessments', 'batches', 'school_data',
+]);
+const STAFF_ROLES = new Set(['Guru', 'Admin', 'Super Admin']);
+
 // Judul notifikasi per tabel (dipakai untuk push FCM).
 const TABLE_TITLES = {
   students: '👥 Data Siswa',
@@ -37,14 +49,31 @@ async function sendPush(table, message, actor) {
     if (!fcm.enabled) return;
 
     const db = require('./db');
+    // Resolusi ROLE tiap perangkat:
+    //   - staf  : device_tokens.user_id = profiles.id (uuid)
+    //   - siswa : device_tokens.user_id = students.nis (angka)
+    // Tanpa ini, push untuk data internal (siswa/guru/kelas/nilai) ikut
+    // terkirim ke HP siswa — padahal siswa tidak boleh tahu.
+    const r = await db.query(`
+      SELECT dt.token, dt.user_id,
+             COALESCE(p.role, CASE WHEN s.nis IS NOT NULL THEN 'User' END) AS role
+        FROM device_tokens dt
+        LEFT JOIN profiles p ON p.id::text = dt.user_id
+        LEFT JOIN students s ON s.nis = dt.user_id
+    `);
+
+    let rows = r.rows;
+    // Tabel internal -> hanya perangkat staf.
+    if (STAFF_ONLY_TABLES.has(table)) {
+      rows = rows.filter((x) => x.role && STAFF_ROLES.has(x.role));
+    }
     // Jangan kirim ke perangkat milik user yang MELAKUKAN aksi (dia sudah
     // tahu; biar tidak mengganggu). Kirim ke perangkat lain.
-    const r = actor
-      ? await db.query(
-          'SELECT token FROM device_tokens WHERE user_id IS NULL OR user_id <> $1',
-          [String(actor)])
-      : await db.query('SELECT token FROM device_tokens');
-    const tokens = r.rows.map((x) => x.token).filter(Boolean);
+    if (actor) {
+      rows = rows.filter((x) => String(x.user_id || '') !== String(actor));
+    }
+
+    const tokens = rows.map((x) => x.token).filter(Boolean);
     if (tokens.length === 0) return;
 
     const title = TABLE_TITLES[table] || '🔔 Notifikasi Sekolah';
