@@ -1058,15 +1058,6 @@ class _LoginPageState extends State<LoginPage> with LocaleAwareState {
               ),
             ],
           ),
-          const SizedBox(height: 2),
-          Text(
-            AppStrings.t('masuk_pakai_nis'),
-            style: TextStyle(
-              fontSize: 11.5,
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
         ],
       ),
     );
