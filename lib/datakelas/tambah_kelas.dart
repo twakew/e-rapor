@@ -23,10 +23,14 @@ class _TambahKelasPageState extends State<TambahKelasPage> with LocaleAwareState
 
   final _nameCtrl = TextEditingController();
   final _rombelCtrl = TextEditingController();
+  /// Nama kelas yang tampil ke pengguna (pengganti istilah "Rombel").
+  /// Bebas diisi, mis. "Kelas Bintang" atau "TKA A".
+  final _classNameCtrl = TextEditingController();
   final _batchCtrl = TextEditingController();
 
   List<Map<String, dynamic>> _teachers = [];
-  Map<String, dynamic>? _selectedTeacher;
+  /// Wali kelas bisa lebih dari satu — disimpan sebagai daftar guru terpilih.
+  List<Map<String, dynamic>> _selectedTeachers = [];
   bool _isFetchingTeachers = true;
 
   Color get primaryTeal => AppColors.isDark ? AppColors.brand : AppColors.primary;
@@ -48,6 +52,12 @@ class _TambahKelasPageState extends State<TambahKelasPage> with LocaleAwareState
       _nameCtrl.text = widget.classData!['name'] ?? widget.classData!['kelas'] ?? '';
       _rombelCtrl.text = widget.classData!['rombel'] ?? '';
       _batchCtrl.text = widget.classData!['batch'] ?? widget.classData!['angkatan'] ?? '';
+      // class_name = nama kelas yang ditampilkan (pengganti istilah Rombel).
+      // Data lama belum punya -> pakai gabungan jenjang + rombel.
+      final existing = (widget.classData!['class_name'] ?? '').toString().trim();
+      _classNameCtrl.text = existing.isNotEmpty
+          ? existing
+          : '${_nameCtrl.text.trim()} ${_rombelCtrl.text.trim()}'.trim();
     }
   }
 
@@ -57,41 +67,48 @@ class _TambahKelasPageState extends State<TambahKelasPage> with LocaleAwareState
       final List<Map<String, dynamic>> teachers = List<Map<String, dynamic>>.from(res);
       teachers.sort((a, b) => (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
       
+      // Ambil wali dari tabel relasi (bisa lebih dari satu) — dilakukan di
+      // luar setState karena berupa await. Kalau kosong, jatuh ke kolom lama.
+      List<Map<String, dynamic>> matched = [];
+      if (widget.classData != null) {
+        String superClean(dynamic val) {
+          if (val == null || val.toString().isEmpty || val.toString() == '-') return '';
+          return val.toString().toLowerCase()
+              .replaceAll('tk', '')
+              .replaceAll('kelompok', '')
+              .replaceAll('kelas', '')
+              .replaceAll('rombel', '')
+              .replaceAll('angkatan', '')
+              .replaceAll(RegExp(r'[^a-z0-9]'), '')
+              .trim();
+        }
+
+        final cid = widget.classData!['id']?.toString();
+        if (cid != null && cid.isNotEmpty) {
+          try {
+            final rel = await apiService.getClassTeachers(cid);
+            matched = List<Map<String, dynamic>>.from(rel);
+          } catch (_) {}
+        }
+        if (matched.isEmpty) {
+          final scClass = superClean(widget.classData!['name'] ?? widget.classData!['kelas']);
+          final scRombel = superClean(widget.classData!['rombel']);
+          final scBatch = superClean(widget.classData!['batch'] ?? widget.classData!['angkatan']);
+          matched = teachers.where((t) {
+            final tw = superClean(t['wali_kelas']);
+            final tr = superClean(t['rombel_wali']);
+            final tb = superClean(t['angkatan_wali']);
+            return (tw == scClass && tr == scRombel && tb == scBatch) ||
+                   (tw == scClass && tr == scRombel) ||
+                   (tw == scClass);
+          }).toList();
+        }
+      }
+
       if (mounted) {
         setState(() {
           _teachers = teachers;
-          if (widget.classData != null) {
-            String superClean(dynamic val) {
-              if (val == null || val.toString().isEmpty || val.toString() == '-') return '';
-              return val.toString().toLowerCase()
-                  .replaceAll('tk', '')
-                  .replaceAll('kelompok', '')
-                  .replaceAll('kelas', '')
-                  .replaceAll('rombel', '')
-                  .replaceAll('angkatan', '')
-                  .replaceAll(RegExp(r'[^a-z0-9]'), '')
-                  .trim();
-            }
-
-            final scClass = superClean(widget.classData!['name'] ?? widget.classData!['kelas']);
-            final scRombel = superClean(widget.classData!['rombel']);
-            final scBatch = superClean(widget.classData!['batch'] ?? widget.classData!['angkatan']);
-
-            try {
-              _selectedTeacher = teachers.firstWhere((t) {
-                final tw = superClean(t['wali_kelas']);
-                final tr = superClean(t['rombel_wali']);
-                final tb = superClean(t['angkatan_wali']);
-                
-                // Tiered matching for selection too
-                return (tw == scClass && tr == scRombel && tb == scBatch) ||
-                       (tw == scClass && tr == scRombel) ||
-                       (tw == scClass);
-              });
-            } catch (_) {
-              _selectedTeacher = null;
-            }
-          }
+          _selectedTeachers = matched;
           _isFetchingTeachers = false;
         });
       }
@@ -105,8 +122,36 @@ class _TambahKelasPageState extends State<TambahKelasPage> with LocaleAwareState
   void dispose() {
     _nameCtrl.dispose();
     _rombelCtrl.dispose();
+    _classNameCtrl.dispose();
     _batchCtrl.dispose();
     super.dispose();
+  }
+
+  /// Simpan daftar wali kelas ke tabel relasi (bisa lebih dari satu).
+  /// Kalau kelas baru, cari dulu id-nya berdasarkan name+rombel+batch.
+  Future<void> _saveClassTeachers(String className, String rombel, String batch) async {
+    if (_selectedTeachers.isEmpty) return;
+    try {
+      String? classId = widget.classData?['id']?.toString();
+      if (classId == null || classId.isEmpty) {
+        final rows = await apiService.getTable('classes', queryParameters: {
+          'name': className,
+          'rombel': rombel,
+          'batch': batch,
+        });
+        if (rows.isNotEmpty) {
+          classId = rows.first['id']?.toString();
+        }
+      }
+      if (classId == null || classId.isEmpty) return;
+
+      await apiService.setClassTeachers(
+        classId,
+        _selectedTeachers.map((t) => t['id'].toString()).toList(),
+      );
+    } catch (e) {
+      debugPrint('Gagal menyimpan wali kelas: $e');
+    }
   }
 
   Future<void> _saveClass() async {
@@ -117,11 +162,15 @@ class _TambahKelasPageState extends State<TambahKelasPage> with LocaleAwareState
       final className = _nameCtrl.text.trim();
       final rombel = _rombelCtrl.text.trim();
       final batch = _batchCtrl.text.trim();
+      final displayName = _classNameCtrl.text.trim().isEmpty
+          ? '$className $rombel'.trim()
+          : _classNameCtrl.text.trim();
 
       final data = {
         'name': className,
         'rombel': rombel,
         'batch': batch,
+        'class_name': displayName,
       };
 
       if (widget.classData != null && widget.classData!['id'] != null) {
@@ -130,19 +179,7 @@ class _TambahKelasPageState extends State<TambahKelasPage> with LocaleAwareState
         final oldRombel = widget.classData!['rombel'];
         final oldBatch = widget.classData!['batch'] ?? widget.classData!['angkatan'];
 
-        // 2. Clear previous homeroom teacher for this class
-        final matchingTeachers = await apiService.getTable('teachers', queryParameters: {
-          'wali_kelas': oldClassName,
-          'rombel_wali': oldRombel,
-          'angkatan_wali': oldBatch,
-        });
-        for (var t in matchingTeachers) {
-          await apiService.update('teachers', t['id'].toString(), {
-            'wali_kelas': null, 'rombel_wali': null, 'angkatan_wali': null
-          });
-        }
-
-        // 3. Update class data
+        // 2. Update class data
         await apiService.update('classes', widget.classData!['id'].toString(), data);
         
         // 4. Update student records as well (if they exist and depend on these fields)
@@ -163,13 +200,9 @@ class _TambahKelasPageState extends State<TambahKelasPage> with LocaleAwareState
         if (mounted) NotificationHelper.show(context, 'Berhasil menambah kelas baru');
       }
 
-      if (_selectedTeacher != null) {
-        await apiService.update('teachers', _selectedTeacher!['id'].toString(), {
-          'wali_kelas': className,
-          'rombel_wali': rombel,
-          'angkatan_wali': batch,
-        });
-      }
+      // Simpan daftar wali kelas (bisa lebih dari satu) lewat endpoint khusus
+      // supaya relasi class_teachers + kolom lama di teachers tetap sinkron.
+      await _saveClassTeachers(className, rombel, batch);
 
       if (mounted) {
         if (widget.onBack != null) {
@@ -261,13 +294,15 @@ class _TambahKelasPageState extends State<TambahKelasPage> with LocaleAwareState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _field(AppStrings.tr('Kelas'), _nameCtrl, 'Contoh: TKA', required: true, icon: Icons.meeting_room_rounded),
+                    _field(AppStrings.tr('Jenjang'), _nameCtrl, 'Contoh: TKA', required: true, icon: Icons.meeting_room_rounded),
                     const SizedBox(height: 20),
-                    _field(AppStrings.tr('Nama Kelas'), _rombelCtrl, 'Contoh: A', required: true, icon: Icons.groups_3_rounded),
+                    _field(AppStrings.tr('Nama Kelas'), _classNameCtrl,
+                        'Contoh: Kelas Bintang atau TKA A', required: true,
+                        icon: Icons.groups_3_rounded),
                     const SizedBox(height: 20),
                     _field(AppStrings.tr('Angkatan / Tahun Ajaran'), _batchCtrl, 'Contoh: 2024/2025', required: true, icon: Icons.calendar_today_rounded),
                     const SizedBox(height: 20),
-                    _teacherDropdown(),
+                    _teachersPicker(),
                     const SizedBox(height: 32),
                     SizedBox(
                       width: double.infinity,
@@ -303,14 +338,18 @@ class _TambahKelasPageState extends State<TambahKelasPage> with LocaleAwareState
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+      padding: const EdgeInsets.fromLTRB(16, 20, 12, 0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            widget.classData != null ? 'Edit Kelas' : 'Tambah Kelas Baru',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: textDark),
+          Expanded(
+            child: Text(
+              widget.classData != null ? 'Edit Kelas' : 'Tambah Kelas Baru',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textDark),
+            ),
           ),
+          const SizedBox(width: 8),
           Row(
             children: [
               if (widget.classData != null && widget.classData!['id'] != null) ...[
@@ -338,40 +377,143 @@ class _TambahKelasPageState extends State<TambahKelasPage> with LocaleAwareState
     );
   }
 
-  Widget _teacherDropdown() {
+  /// Pemilih wali kelas — bisa lebih dari satu (semua berperan sama).
+  Widget _teachersPicker() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(AppStrings.tr('Wali Kelas'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textDark)),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<Map<String, dynamic>>(
-          initialValue: _selectedTeacher,
-          hint: Text(_isFetchingTeachers ? 'Memuat guru...' : 'Pilih Wali Kelas', style: TextStyle(color: textMuted, fontSize: 13)),
-          decoration: InputDecoration(
-            prefixIcon: Icon(Icons.person_rounded, color: primaryTeal, size: 20),
-            filled: true,
-            fillColor: AppColors.backgroundColor,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: primaryTeal)),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          ),
-          items: [
-            DropdownMenuItem<Map<String, dynamic>>(
-              value: null,
-              child: Text(AppStrings.tr('Belum ada wali kelas'), style: const TextStyle(fontSize: 14)),
-            ),
-            ..._teachers.map((t) => DropdownMenuItem(
-              value: t,
-              child: Text(t['name'] ?? '-', style: const TextStyle(fontSize: 14)),
-            )),
+        Row(
+          children: [
+            Text(AppStrings.tr('Wali Kelas'),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textDark)),
+            const SizedBox(width: 8),
+            if (_selectedTeachers.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: primaryTeal.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text('${_selectedTeachers.length}',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primaryTeal)),
+              ),
           ],
-          onChanged: _isFetchingTeachers ? null : (val) {
-            setState(() => _selectedTeacher = val);
-          },
+        ),
+        const SizedBox(height: 8),
+        if (_selectedTeachers.isNotEmpty) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _selectedTeachers
+                .map((t) => Chip(
+                      avatar: CircleAvatar(
+                        backgroundColor: primaryTeal.withValues(alpha: 0.15),
+                        child: Text(
+                          (t['name'] ?? '?').toString().isNotEmpty
+                              ? t['name'].toString()[0].toUpperCase()
+                              : '?',
+                          style: TextStyle(fontSize: 11, color: primaryTeal, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      label: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 150),
+                        child: Text(t['name'] ?? '-',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12)),
+                      ),
+                      onDeleted: () => setState(() => _selectedTeachers.remove(t)),
+                      deleteIcon: const Icon(Icons.close_rounded, size: 16),
+                      backgroundColor: AppColors.cardWhite,
+                      side: BorderSide(color: borderColor),
+                    ))
+                .toList(),
+          ),
+          const SizedBox(height: 10),
+        ],
+        OutlinedButton.icon(
+          onPressed: _isFetchingTeachers ? null : _showTeacherPicker,
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: Text(_selectedTeachers.isEmpty
+              ? AppStrings.tr('Pilih Wali Kelas')
+              : AppStrings.tr('Tambah Wali Kelas')),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: primaryTeal,
+            side: BorderSide(color: primaryTeal.withValues(alpha: 0.5)),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          AppStrings.tr('Bisa pilih lebih dari satu wali kelas.'),
+          style: TextStyle(fontSize: 11, color: textMuted),
         ),
       ],
     );
+  }
+
+  Future<void> _showTeacherPicker() async {
+    final result = await showDialog<List<Map<String, dynamic>>>(
+      context: context,
+      builder: (ctx) {
+        final temp = <Map<String, dynamic>>[..._selectedTeachers];
+        return StatefulBuilder(
+          builder: (ctx, setDlg) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Text(AppStrings.tr('Pilih Wali Kelas'),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            content: SizedBox(
+              width: MediaQuery.of(ctx).size.width < 480
+                  ? MediaQuery.of(ctx).size.width * 0.82
+                  : 420,
+              height: MediaQuery.of(ctx).size.height < 700 ? 360 : 420,
+              child: _teachers.isEmpty
+                  ? Center(child: Text(AppStrings.tr('Belum ada data guru')))
+                  : ListView.builder(
+                      itemCount: _teachers.length,
+                      itemBuilder: (_, i) {
+                        final t = _teachers[i];
+                        final sel = temp.any((x) => x['id'] == t['id']);
+                        return CheckboxListTile(
+                          value: sel,
+                          onChanged: (v) {
+                            setDlg(() {
+                              if (v == true) {
+                                temp.add(t);
+                              } else {
+                                temp.removeWhere((x) => x['id'] == t['id']);
+                              }
+                            });
+                          },
+                          dense: true,
+                          title: Text(t['name'] ?? '-', style: const TextStyle(fontSize: 13)),
+                          subtitle: Text(
+                            '${t['role'] ?? 'Guru'}${(t['subject'] ?? '').toString().isNotEmpty ? ' • ${t['subject']}' : ''}',
+                            style: TextStyle(fontSize: 11, color: textMuted),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(AppStrings.tr('Batal')),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, temp),
+                style: ElevatedButton.styleFrom(backgroundColor: primaryTeal, foregroundColor: Colors.white),
+                child: Text(AppStrings.tr('Simpan')),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (result != null && mounted) {
+      setState(() => _selectedTeachers = result);
+    }
   }
 
   Widget _field(String label, TextEditingController ctrl, String hint, {bool required = false, IconData? icon}) {

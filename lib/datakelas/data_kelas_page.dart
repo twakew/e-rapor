@@ -121,6 +121,25 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
       }
       }
 
+      // 2c. Ambil relasi wali kelas (bisa lebih dari satu per kelas).
+      // Map: class_id -> [nama guru, ...]
+      final Map<String, List<String>> waliByClass = {};
+      if (widget.userRole != 'User') {
+        for (final c in classesData) {
+          final cid = c['id']?.toString();
+          if (cid == null || cid.isEmpty) continue;
+          try {
+            final rel = await apiService.getClassTeachers(cid);
+            if (rel.isNotEmpty) {
+              waliByClass[cid] = rel
+                  .map((t) => (t['name'] ?? '').toString())
+                  .where((s) => s.isNotEmpty)
+                  .toList();
+            }
+          } catch (_) {}
+        }
+      }
+
       if (!mounted) return;
 
       // Normalisasi super bersih buat perbandingan (Robust Matching)
@@ -159,6 +178,21 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
 
         String scClass = superClean(className);
         String scBatch = superClean(batchName);
+
+        // Nama kelas tampilan (pengganti istilah "Rombel"). Diambil dari
+        // classes.class_name; kalau kosong pakai gabungan jenjang + rombel.
+        String displayClassName = '';
+        for (final c in classesData) {
+          if (superClean(c['name'] ?? c['class']) == scClass &&
+              superClean(c['rombel']) == superClean(rombelName) &&
+              superClean(c['batch']) == scBatch) {
+            displayClassName = (c['class_name'] ?? '').toString().trim();
+            break;
+          }
+        }
+        if (displayClassName.isEmpty) {
+          displayClassName = '$className $rombelName'.trim();
+        }
 
         // Cari Wali Kelas.
         // Prioritas 1: match Kelas + Nama Kelas (rombel) + Angkatan (paling akurat).
@@ -214,10 +248,23 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
           'no': idx++,
           'tingkat': _deriveTingkat(className),
           'kelas': className,
+          'nama_kelas': displayClassName,
           'rombel': rombelName,
           'angkatan': batchName,
-          'wali': matchingTeachers.isEmpty ? '-' : matchingTeachers.map((t) => t['name']).join(' & '), 
-          'wali_list': matchingTeachers, 
+          'wali': (() {
+            final fromRel = classId != null ? waliByClass[classId] : null;
+            if (fromRel != null && fromRel.isNotEmpty) return fromRel.join(' & ');
+            return matchingTeachers.isEmpty
+                ? '-'
+                : matchingTeachers.map((t) => t['name']).join(' & ');
+          })(),
+          'wali_list': (() {
+            final fromRel = classId != null ? waliByClass[classId] : null;
+            if (fromRel != null && fromRel.isNotEmpty) {
+              return fromRel.map((n) => {'name': n}).toList();
+            }
+            return matchingTeachers;
+          })(),
           'role': matchingTeachers.isEmpty ? 'Guru Kelas' : matchingTeachers.first['role'],
           'siswa': students.length,
           'laki': students.where((s) => s['gender'] == 'L').length,
@@ -257,9 +304,18 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
           'no': idx++,
           'tingkat': _deriveTingkat(cn),
           'kelas': cn,
+          'nama_kelas': (c['class_name'] ?? '').toString().trim().isNotEmpty
+              ? c['class_name'].toString().trim()
+              : '$cn $cr'.trim(),
           'rombel': cr.isEmpty ? '-' : cr,
           'angkatan': cb.isEmpty ? '-' : cb,
-          'wali': matchingTeachers2.isEmpty ? '-' : matchingTeachers2.map((t) => t['name']).join(' & '),
+          'wali': (() {
+            final fromRel = waliByClass[c['id']?.toString()];
+            if (fromRel != null && fromRel.isNotEmpty) return fromRel.join(' & ');
+            return matchingTeachers2.isEmpty
+                ? '-'
+                : matchingTeachers2.map((t) => t['name']).join(' & ');
+          })(),
           'wali_list': matchingTeachers2,
           'role': matchingTeachers2.isEmpty ? 'Guru Kelas' : matchingTeachers2.first['role'],
           'siswa': 0,
@@ -279,7 +335,15 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
         _allData = processedData;
         _batches = ['Angkatan', ...processedData.map((e) => e['angkatan'].toString()).toSet().toList()..sort()];
         _classesList = ['Kelas', ...processedData.map((e) => e['kelas'].toString()).toSet().toList()..sort()];
-        _rombelList = ['Nama Kelas', ...processedData.map((e) => e['rombel'].toString()).toSet().toList()..sort()];
+        _rombelList = [
+          'Nama Kelas',
+          ...processedData
+              .map((e) => (e['nama_kelas'] ?? e['rombel']).toString())
+              .where((s) => s.isNotEmpty && s != '-')
+              .toSet()
+              .toList()
+            ..sort(),
+        ];
         _applyFilters();
         _loading = false;
       });
@@ -302,12 +366,13 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
     setState(() {
       _filteredData = _allData.where((item) {
         final matchesSearch = item['kelas'].toLowerCase().contains(_searchController.text.toLowerCase()) || 
-                             item['rombel'].toLowerCase().contains(_searchController.text.toLowerCase()) ||
+                             (item['nama_kelas'] ?? item['rombel']).toString().toLowerCase().contains(_searchController.text.toLowerCase()) ||
                              item['angkatan'].toLowerCase().contains(_searchController.text.toLowerCase()) ||
                              item['wali'].toLowerCase().contains(_searchController.text.toLowerCase());
         final matchesBatch = _selectedBatch == 'Angkatan' || item['angkatan'] == _selectedBatch;
         final matchesClass = _selectedClass == 'Kelas' || item['kelas'] == _selectedClass;
-        final matchesRombel = _selectedRombel == 'Nama Kelas' || item['rombel'] == _selectedRombel;
+        final matchesRombel = _selectedRombel == 'Nama Kelas' ||
+            (item['nama_kelas'] ?? item['rombel']) == _selectedRombel;
         final matchesStatus = _selectedStatus == 'Semua Status' || item['status'] == _selectedStatus;
 
         return matchesSearch && matchesBatch && matchesClass && matchesRombel && matchesStatus;
@@ -664,7 +729,7 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
                   ],
                 ),
               ),
-              _tableCell('${item['rombel']}', 2),
+              _tableCell('${item['nama_kelas'] ?? item['rombel']}', 2),
               _tableCell('${item['angkatan']}', 2),
               Expanded(
                 flex: 3,
@@ -875,7 +940,8 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
             ),
             const SizedBox(height: 8), // Reduced spacing
             // Detail Info with Icons
-            _cardInfoRow(Icons.groups_3_rounded, 'Nama Kelas', item['rombel'], const Color(0xFF0EA5E9)),
+            _cardInfoRow(Icons.groups_3_rounded, 'Nama Kelas',
+                '${item['nama_kelas'] ?? item['rombel']}', const Color(0xFF0EA5E9)),
             const SizedBox(height: 6),
             _cardInfoRow(Icons.calendar_today_rounded, 'Angkatan', item['angkatan'], const Color(0xFFF59E0B)),
             const SizedBox(height: 6),

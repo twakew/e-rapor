@@ -29,7 +29,8 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
 
   List<dynamic> _students = [];
   List<dynamic> _filteredStudents = [];
-  Map<String, dynamic>? _teacherData;
+  /// Wali kelas bisa lebih dari satu — semua ditampilkan di kartu profil.
+  List<Map<String, dynamic>> _teacherList = [];
   final TextEditingController _searchController = TextEditingController();
 
   // Stats
@@ -104,8 +105,9 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
               if (mounted) NotificationHelper.show(context, 'Gagal memuat data siswa', isError: true);
       }
 
-      // 2. Fetch Teacher Data (Wali Kelas)
+      // 2. Fetch Teacher Data (Wali Kelas) — bisa lebih dari satu.
       Map<String, dynamic>? teacher;
+      List<Map<String, dynamic>> teacherList = [];
       try {
         List<dynamic> teachersData = [];
         if (widget.userRole == 'User') {
@@ -141,6 +143,21 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
 
         if (matches.isNotEmpty) {
           teacher = matches.first;
+        }
+
+        // Wali dari tabel relasi (bisa lebih dari satu) diutamakan.
+        final cid = widget.classData['id']?.toString();
+        if (cid != null && cid.isNotEmpty) {
+          try {
+            final rel = await apiService.getClassTeachers(cid);
+            if (rel.isNotEmpty) {
+              teacherList = List<Map<String, dynamic>>.from(rel);
+              teacher = teacherList.first;
+            }
+          } catch (_) {}
+        }
+        if (teacherList.isEmpty && teacher != null) {
+          teacherList = [teacher];
         }
       } catch (e) {
         debugPrint('Error fetching teacher: $e');
@@ -178,7 +195,7 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
         setState(() {
           _students = students;
           _filteredStudents = students;
-          _teacherData = teacher;
+          _teacherList = teacherList;
           
           if (attendance.isNotEmpty) {
             int totalAtt = attendance.length;
@@ -336,47 +353,74 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
             ],
           ),
           const SizedBox(height: 20),
-          InkWell(
-            onTap: _teacherData != null ? () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => DetailGuruPage(
-                teacher: _teacherData!, 
-                userRole: widget.userRole ?? 'Admin',
-              )));
-            } : null,
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
+          // Daftar wali kelas — bisa lebih dari satu, semua bisa diklik.
+          if (_teacherList.isEmpty)
+            Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
                 children: [
                   MiniAvatar(
-                    photoUrl: _teacherData?['photo_url']?.toString(),
-                    name: _teacherData?['name']?.toString(),
+                    photoUrl: null,
+                    name: widget.classData['wali']?.toString(),
                     radius: 20,
                     background: primaryBlue.withValues(alpha: 0.1),
                     foreground: primaryBlue,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Text(
+                      widget.classData['wali'] ?? 'Wali Kelas belum ditentukan',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: darkNavy),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            Column(
+              children: _teacherList.map((t) {
+                return InkWell(
+                  onTap: () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => DetailGuruPage(
+                      teacher: t,
+                      userRole: widget.userRole ?? 'Admin',
+                    )));
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
                       children: [
-                        Text(
-                          _teacherData?['name'] ?? widget.classData['wali'] ?? '-', 
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: darkNavy)
+                        MiniAvatar(
+                          photoUrl: t['photo_url']?.toString(),
+                          name: t['name']?.toString(),
+                          radius: 20,
+                          background: primaryBlue.withValues(alpha: 0.1),
+                          foreground: primaryBlue,
                         ),
-                        Text(
-                          _teacherData != null ? 'Wali Kelas • Klik untuk profil' : 'Wali Kelas belum ditentukan', 
-                          style: TextStyle(fontSize: 11, color: textSecondary)
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t['name'] ?? '-',
+                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: darkNavy),
+                              ),
+                              Text(
+                                'Wali Kelas • Klik untuk profil',
+                                style: TextStyle(fontSize: 11, color: textSecondary),
+                              ),
+                            ],
+                          ),
                         ),
+                        Icon(Icons.chevron_right_rounded, color: textMuted, size: 20),
                       ],
                     ),
                   ),
-                  if (_teacherData != null)
-                    Icon(Icons.chevron_right_rounded, color: textMuted, size: 20),
-                ],
-              ),
+                );
+              }).toList(),
             ),
-          ),
         ],
       ),
     );

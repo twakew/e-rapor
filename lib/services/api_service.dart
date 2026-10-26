@@ -380,6 +380,20 @@ class ApiService {
     }
   }
 
+  // --- WALI KELAS (bisa lebih dari satu) ---
+  /// Daftar wali kelas untuk satu kelas.
+  Future<List<dynamic>> getClassTeachers(String classId) async {
+    final response = await _dio.get('/api/classes/$classId/teachers');
+    return response.data is List ? response.data as List : <dynamic>[];
+  }
+
+  /// Ganti seluruh daftar wali kelas sebuah kelas.
+  Future<void> setClassTeachers(String classId, List<String> teacherIds) async {
+    await _dio.put('/api/classes/$classId/teachers', data: {
+      'teacher_ids': teacherIds,
+    });
+  }
+
   // Untuk menggantikan fungsi RPC Supabase
   Future<dynamic> callRpc(
     String rpcName, {

@@ -140,6 +140,18 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
     return list;
   }
 
+  /// Peta nilai rombel -> label nama kelas yang ditampilkan ke pengguna.
+  /// Nilai yang dikirim ke API tetap rombel mentah; hanya tampilannya berubah.
+  Map<String, String> get _rombelLabels {
+    final m = <String, String>{};
+    for (final x in _classes) {
+      final r = (x['rombel'] ?? '').toString().trim();
+      final cn = (x['class_name'] ?? '').toString().trim();
+      if (r.isNotEmpty && cn.isNotEmpty && cn != r) m[r] = cn;
+    }
+    return m;
+  }
+
   /// Siswa yang cocok dengan filter sumber & masih Aktif.
   List<dynamic> get _matchedStudents {
     if (_srcClass == null || _srcBatch == null) return [];
@@ -194,7 +206,7 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
 
     // Konfirmasi
     final label = _mode == 'naik'
-        ? 'Naik Kelas ke $_dstClass ${_dstRombel ?? ''} ${_dstBatch ?? _nextBatch ?? ''}'
+        ? 'Naik Kelas ke $_dstClass ${_rombelLabels[_dstRombel] ?? _dstRombel ?? ''} ${_dstBatch ?? _nextBatch ?? ''}'
         : 'Luluskan';
     final ok = await showDialog<bool>(
       context: context,
@@ -483,9 +495,10 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
             ),
             const SizedBox(height: 12),
             _dropdown(
-              label: AppStrings.tr('Rombel'),
+              label: AppStrings.tr('Nama Kelas'),
               value: _srcRombel,
               items: _rombelsForSource,
+              labels: _rombelLabels,
               onChanged: (v) => setState(() {
                 _srcRombel = v;
                 _resetSelection();
@@ -510,9 +523,10 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _dropdown(
-                    label: AppStrings.tr('Rombel'),
+                    label: AppStrings.tr('Nama Kelas'),
                     value: _srcRombel,
                     items: _rombelsForSource,
+                    labels: _rombelLabels,
                     onChanged: (v) => setState(() {
                       _srcRombel = v;
                       _resetSelection();
@@ -568,9 +582,10 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
             ),
             const SizedBox(height: 12),
             _dropdown(
-              label: AppStrings.tr('Rombel Tujuan'),
+              label: AppStrings.tr('Nama Kelas Tujuan'),
               value: _dstRombel,
               items: _rombelsForSource,
+              labels: _rombelLabels,
               onChanged: (v) => setState(() => _dstRombel = v),
               allowEmpty: true,
             ),
@@ -596,9 +611,10 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _dropdown(
-                    label: AppStrings.tr('Rombel Tujuan'),
+                    label: AppStrings.tr('Nama Kelas Tujuan'),
                     value: _dstRombel,
                     items: _rombelsForSource,
+                    labels: _rombelLabels,
                     onChanged: (v) => setState(() => _dstRombel = v),
                     allowEmpty: true,
                   ),
@@ -877,6 +893,8 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
     required List<String> items,
     required Function(String?) onChanged,
     bool allowEmpty = false,
+    /// Opsional: ubah teks yang tampil tanpa mengubah nilai yang dikirim.
+    Map<String, String>? labels,
   }) {
     final valid = items.contains(value) ? value : null;
     return Column(
@@ -926,7 +944,7 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
                 ...items.map(
                   (e) => DropdownMenuItem<String>(
                     value: e,
-                    child: Text(e, overflow: TextOverflow.ellipsis),
+                    child: Text(labels?[e] ?? e, overflow: TextOverflow.ellipsis),
                   ),
                 ),
               ],

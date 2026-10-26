@@ -1026,6 +1026,94 @@ router.post('/rpc/publish_rapor', requireStaff, async (req, res) => {
 //   - Untuk kelulusan, kelas tidak diubah (hanya status) supaya riwayat
 //     kelas terakhir tetap terbaca di rapor.
 // ============================================================
+// === WALI KELAS (bisa lebih dari satu per kelas) ===
+// Tabel class_teachers menyimpan relasi banyak-ke-banyak antara classes dan
+// teachers. Kolom lama teachers.wali_kelas/rombel_wali/angkatan_wali tetap
+// dipertahankan supaya data & fitur lain tidak rusak, tapi sumber kebenaran
+// untuk daftar wali sekarang class_teachers.
+
+// GET daftar wali sebuah kelas
+router.get('/classes/:id/teachers', verifyToken, async (req, res) => {
+  try {
+    const { rows } = await db.query(
+      `select t.id, t.name, t.nip, t.photo_url, t.subject, t.role, ct.created_at
+         from class_teachers ct
+         join teachers t on t.id = ct.teacher_id
+        where ct.class_id = $1
+        order by t.name`,
+      [req.params.id]
+    );
+    res.json(rows);
+  } catch (err) {
+    sendError(res, err, 'GET /classes/:id/teachers');
+  }
+});
+
+// SET daftar wali sebuah kelas (ganti seluruh isi).
+// Body: { teacher_ids: ["uuid", ...] }
+router.put('/classes/:id/teachers', requireStaff, async (req, res) => {
+  const classId = req.params.id;
+  const ids = Array.isArray(req.body?.teacher_ids) ? req.body.teacher_ids : null;
+  if (!ids) return res.status(400).json({ error: 'teacher_ids harus berupa array' });
+
+  const client = await db.pool.connect();
+  try {
+    await client.query('begin');
+    const cls = await client.query('select id, class_name, name, rombel, batch from classes where id=$1', [classId]);
+    if (!cls.rowCount) {
+      await client.query('rollback');
+      return res.status(404).json({ error: 'Kelas tidak ditemukan' });
+    }
+    const k = cls.rows[0];
+    const before = await client.query(
+      'select teacher_id from class_teachers where class_id=$1',
+      [classId]
+    );
+    const beforeIds = before.rows.map((r) => r.teacher_id);
+    const afterSet = new Set(ids);
+    const removed = beforeIds.filter((id) => !afterSet.has(id));
+
+    await client.query('delete from class_teachers where class_id=$1', [classId]);
+    for (const tid of ids) {
+      await client.query(
+        'insert into class_teachers (class_id, teacher_id) values ($1,$2) on conflict do nothing',
+        [classId, tid]
+      );
+    }
+
+    // Sinkronkan kolom lama di teachers agar halaman lain (rapor, absensi,
+    // detail guru) yang masih membaca wali_kelas tetap menemukan wali benar.
+    // PENTING: hanya guru yang DITAMBAH ke kelas ini dan guru yang DILEPAS
+    // dari kelas ini yang disentuh. Guru yang sudah jadi wali di kelas lain
+    // tidak boleh ikut tertimpa.
+    for (const tid of ids) {
+      if (beforeIds.includes(tid)) continue; // sudah wali di sini, jangan ubah
+      await client.query(
+        `update teachers set wali_kelas=$1, rombel_wali=$2, angkatan_wali=$3
+          where id=$4`,
+        [k.name, k.rombel, k.batch, tid]
+      );
+    }
+    for (const tid of removed) {
+      await client.query(
+        `update teachers set wali_kelas=null, rombel_wali=null, angkatan_wali=null
+          where id=$1 and wali_kelas=$2
+            and coalesce(rombel_wali,'')=coalesce($3,'')
+            and coalesce(angkatan_wali,'')=coalesce($4,'')`,
+        [tid, k.name, k.rombel, k.batch]
+      );
+    }
+    await client.query('commit');
+    broadcast('update', 'classes', req.user?.email, `Wali kelas ${k.class_name} diperbarui`);
+    res.json({ ok: true, count: ids.length });
+  } catch (err) {
+    try { await client.query('rollback'); } catch (_) {}
+    sendError(res, err, 'PUT /classes/:id/teachers');
+  } finally {
+    client.release();
+  }
+});
+
 router.post('/rpc/naik_kelas', requireStaff, async (req, res) => {
   const {
     p_class, p_rombel, p_batch,
