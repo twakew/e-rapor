@@ -417,15 +417,31 @@ router.post('/:table', async (req, res) => {
     try {
       await client.query('BEGIN');
       for (const record of records) {
-        const keys = Object.keys(record || {});
-        const values = Object.values(record || {});
+        const rec = { ...(record || {}) };
+        const keys = Object.keys(rec);
         if (keys.length === 0) continue;
 
-        const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
-        const columns = keys.map(k => `"${k}"`).join(', ');
+        // SISWA BARU (termasuk hasil Import Excel) otomatis diberi kata sandi
+        // awal = NIS. Tanpa ini password_hash NULL dan siswa TIDAK PERNAH bisa
+        // login lewat /auth/student-login (fallback "password = NIS" sudah
+        // dihapus karena lubang keamanan). Admin tetap bisa mengganti nanti
+        // lewat Detail Siswa -> Atur Kata Sandi.
+        if (table === 'students' && rec.nis && !rec.password_hash) {
+          try {
+            const bcrypt = require('bcrypt');
+            rec.password_hash = await bcrypt.hash(String(rec.nis), 10);
+          } catch (e) {
+            console.warn('[api] gagal membuat password awal siswa:', e.message);
+          }
+        }
+
+        const k2 = Object.keys(rec);
+        const v2 = Object.values(rec);
+        const placeholders = k2.map((_, i) => `$${i + 1}`).join(', ');
+        const columns = k2.map(k => `"${k}"`).join(', ');
 
         const query = `INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`;
-        const result = await client.query(query, values);
+        const result = await client.query(query, v2);
         if (result.rows.length > 0) inserted.push(result.rows[0]);
       }
       await client.query('COMMIT');
