@@ -5,6 +5,7 @@ import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
 import '../utils/push_notification_service.dart';
+import '../widgets/photo_form_field.dart';
 
 class TambahSiswaPage extends StatefulWidget {
   final bool isEmbedded;
@@ -20,6 +21,9 @@ class TambahSiswaPage extends StatefulWidget {
 class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState {
   final _formKey = GlobalKey<FormState>();
   int _activeStep = 0;
+
+  /// URL foto profil (hasil unggah di [PhotoFormField]). Null = belum ada.
+  String? _photoUrl;
 
   // --- Controllers Data Pribadi (Step 1) ---
   final TextEditingController _nameController = TextEditingController();
@@ -115,6 +119,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
       _rombelController.text = s['rombel'] ?? '';
       _selectedStatus = s['status'] ?? 'Aktif';
       _selectedCurriculum = s['curriculum'];
+      _photoUrl = s['photo_url']?.toString();
     }
   }
 
@@ -202,6 +207,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
         'parent_district': _parentDistrictController.text.trim(),
         'parent_city': _parentCityController.text.trim(),
         'parent_province': _parentProvinceController.text.trim(),
+        'photo_url': _photoUrl,
       };
 
       if (widget.student != null) {
@@ -421,6 +427,12 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
           icon: Icons.info_outline,
           title: 'Informasi Dasar',
           children: [
+            PhotoFormField(
+              photoUrl: _photoUrl,
+              label: 'Foto Siswa',
+              onChanged: (url) => setState(() => _photoUrl = url),
+            ),
+            const SizedBox(height: 24),
             _field(AppStrings.tr('Nama Lengkap'), _nameController, 'Masukkan nama lengkap', required: true, prefixIcon: Icons.person_outline),
             const SizedBox(height: 24),
             _field('NIS', _nisController, 'Masukkan NIS', required: true, prefixIcon: Icons.badge_outlined),

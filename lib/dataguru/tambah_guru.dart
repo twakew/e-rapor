@@ -5,6 +5,7 @@ import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
 import '../utils/push_notification_service.dart';
+import '../widgets/photo_form_field.dart';
 
 class TambahGuruPage extends StatefulWidget {
   final Map<String, dynamic>? teacher;
@@ -18,6 +19,9 @@ class TambahGuruPage extends StatefulWidget {
 
 class _TambahGuruPageState extends State<TambahGuruPage> with LocaleAwareState {
   final _formKey = GlobalKey<FormState>();
+
+  /// URL foto profil (hasil unggah di [PhotoFormField]). Null = belum ada.
+  String? _photoUrl;
   int _activeStep = 0;
   bool _isLoading = false;
   final apiService = ApiService();
@@ -104,6 +108,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> with LocaleAwareState {
       _selectedWaliKelas = t['wali_kelas'] ?? 'Bukan Wali Kelas';
       _selectedAngkatanWali = t['angkatan_wali'] ?? '-';
       _selectedRombelWali = t['rombel_wali'] ?? '-';
+      _photoUrl = t['photo_url']?.toString();
     }
   }
 
@@ -300,6 +305,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> with LocaleAwareState {
         'wali_kelas': _selectedWaliKelas == 'Bukan Wali Kelas' ? null : _selectedWaliKelas,
         'rombel_wali': _selectedRombelWali == '-' ? null : _selectedRombelWali,
         'angkatan_wali': _selectedAngkatanWali == '-' ? null : _selectedAngkatanWali,
+        'photo_url': _photoUrl,
       };
 
       if (widget.teacher != null) {
@@ -534,6 +540,12 @@ class _TambahGuruPageState extends State<TambahGuruPage> with LocaleAwareState {
           icon: Icons.person_outline_rounded,
           title: 'Informasi Pribadi',
           children: [
+            PhotoFormField(
+              photoUrl: _photoUrl,
+              label: 'Foto Guru',
+              onChanged: (url) => setState(() => _photoUrl = url),
+            ),
+            const SizedBox(height: 20),
             _field(AppStrings.tr('NIP / NUPTK'), _nipCtrl, 'Masukkan NIP', required: true, prefixIcon: Icons.tag_rounded),
             const SizedBox(height: 20),
             _field(AppStrings.tr('Nama Lengkap'), _nameCtrl, 'Nama Sesuai Ijazah', required: true, prefixIcon: Icons.person_outline),
