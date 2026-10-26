@@ -103,3 +103,6 @@ backend/.env
 
 # Laporan skripsi (jangan masuk repo publik)
 UJI-RUBRIK-HASIL.md
+
+# Hasil build installer Windows (file besar, jangan di-commit)
+installer/output/
