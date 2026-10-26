@@ -289,7 +289,11 @@ class RaporPdfGenerator {
       if (items.isEmpty) continue;
 
       final List<pw.Widget> catSection = [];
-      catSection.add(_catHeader(title, icon));
+      // Header + narasi dibungkus satu blok yang tidak boleh pecah halaman,
+      // supaya banner oranye tidak pernah tertinggal sendirian di dasar
+      // halaman sementara narasinya lompat ke halaman berikutnya.
+      final List<pw.Widget> headBlock = [];
+      headBlock.add(_catHeader(title, icon));
       
       String combinedNotes = "";
       List<String> allUrls = [];
@@ -318,11 +322,26 @@ class RaporPdfGenerator {
       if (combinedNotes.isNotEmpty) {
         // Tanpa indentasi 8-spasi (dulu bikin baris pertama menjorok aneh);
         // pakai padding kiri agar rapi & konsisten di semua kategori.
-        catSection.add(pw.Padding(
+        headBlock.add(pw.Padding(
           padding: const pw.EdgeInsets.only(top: 8, left: 4, right: 4),
           child: pw.Text(combinedNotes, textAlign: pw.TextAlign.justify, style: const pw.TextStyle(fontSize: 10.5, lineSpacing: 1.25)),
         ));
       }
+
+      // Row = widget yang tidak bisa terpotong antar halaman pada paket pdf,
+      // jadi seluruh header + narasi dipindah utuh ke halaman berikutnya bila
+      // tidak cukup ruang (bukan terbelah dua).
+      catSection.add(pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Expanded(
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: headBlock,
+            ),
+          ),
+        ],
+      ));
       
       if (allUrls.isNotEmpty) {
         final List<String> distinctUrls = allUrls.toSet().take(3).toList();
@@ -334,8 +353,8 @@ class RaporPdfGenerator {
         for (var img in downloadedImages) {
           if (img != null) {
             imgs.add(pw.Container(
-              width: 120,
-              height: 90,
+              width: 104,
+              height: 76,
               decoration: pw.BoxDecoration(
                 border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
                 borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
@@ -350,8 +369,8 @@ class RaporPdfGenerator {
         }
         if (imgs.isNotEmpty) {
           catSection.add(pw.Padding(
-            padding: const pw.EdgeInsets.only(top: 10, bottom: 20, left: 8),
-            child: pw.Wrap(spacing: 12, runSpacing: 12, children: imgs),
+            padding: const pw.EdgeInsets.only(top: 8, bottom: 6, left: 6),
+            child: pw.Wrap(spacing: 10, runSpacing: 8, children: imgs),
           ));
         }
       }
@@ -384,8 +403,8 @@ class RaporPdfGenerator {
       // supaya pembaca tetap tahu kolomnya apa.
       pw.TableRow(repeat: true, decoration: const pw.BoxDecoration(color: PdfColors.orange100), children: [
         pw.Padding(padding: const pw.EdgeInsets.all(8), child: mosqueImg != null ? pw.Center(child: pw.Image(mosqueImg, width: 20, height: 20)) : pw.Center(child: pw.Text("No", style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9)))),
-        _p("PROGRAM UNGGULAN & MATERI", isBold: true),
-        _p("CAPAIAN / NARASI", isBold: true)
+        _p("PROGRAM UNGGULAN & MATERI", isBold: true, center: true),
+        _p("CAPAIAN / NARASI", isBold: true, center: true)
       ]),
       _tRow("1", "Qiroati", qM, _getD(grouped, "Qiro'ati", qM)),
       _tRow("2", "Ibadah", iM, _getD(grouped, "Ibadah", iM)),
@@ -401,7 +420,11 @@ class RaporPdfGenerator {
       _tRow("3", "Hadits-Hadits", hdM, _getD(grouped, "Hadits-Hadits", hdM)),
     ]));
 
-    mainWidgets.add(pw.SizedBox(height: 30));
+    // Refleksi Orang Tua dimulai di HALAMAN BARU: pada contoh rapor resmi,
+    // banner REFLEKSI ORANG TUA ada di paling atas halaman terakhir dengan
+    // paragrafnya langsung di bawahnya (bukan tertinggal di dasar halaman
+    // sebelumnya).
+    mainWidgets.add(pw.NewPage());
     final List<pw.Widget> refleksiContent = [];
     refleksiContent.add(_catHeader("REFLEKSI ORANG TUA", familyImg));
     refleksiContent.add(pw.SizedBox(height: 15));
@@ -487,7 +510,9 @@ class RaporPdfGenerator {
             pw.Text("Orang Tua/Wali",
                 style: const pw.TextStyle(fontSize: 10)),
             pw.SizedBox(height: 55),
-            pw.Text(".........................",
+            // Titik-titik dibuat lebih panjang (sesuai contoh resmi) supaya
+            // seimbang dengan lebar kolom dan ruang tanda tangan cukup.
+            pw.Text("...................................",
                 style: const pw.TextStyle(fontSize: 10)),
           ]),
         ),
@@ -516,7 +541,7 @@ class RaporPdfGenerator {
         ),
       ],
     ));
-    mainWidgets.add(pw.SizedBox(height: 35));
+    mainWidgets.add(pw.SizedBox(height: 55));
     mainWidgets.add(pw.Center(child: pw.Column(children: [
       pw.Text("Mengetahui,", style: const pw.TextStyle(fontSize: 11)),
       pw.Text(_schoolHeaderName(school), style: const pw.TextStyle(fontSize: 11)),
