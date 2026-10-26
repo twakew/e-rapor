@@ -86,11 +86,17 @@ class _AngkatanPageState extends State<AngkatanPage> with LocaleAwareState {
       List<dynamic> allStudents;
 
       if (_userRole == 'User' && widget.studentNis != null) {
-        // Siswa: hanya angkatan/kelasnya sendiri via RPC (tabel students
-        // staff-only). get_my_classmates SUDAH termasuk diri sendiri, jadi
-        // tidak perlu get_my_profile terpisah (hemat 1 request).
-        final classmates = await apiService.callRpc('get_my_classmates', params: {'p_nis': widget.studentNis});
-        allStudents = (classmates is List) ? classmates : <dynamic>[];
+        // Siswa: tampilkan SEMUA angkatan (2024, 2025, dst), bukan hanya
+        // angkatannya sendiri. Sebelumnya hanya 1 angkatan yang muncul
+        // sehingga daftar terlihat "cuma 2025". RPC ini mengirim kolom
+        // akademik saja (tanpa agama/alamat/NIK/telepon).
+        final allRows = await apiService.callRpc('get_angkatan_all');
+        allStudents = (allRows is List) ? allRows : <dynamic>[];
+        if (allStudents.isEmpty) {
+          // fallback: minimal angkatannya sendiri tetap tampil.
+          final batchRows = await apiService.callRpc('get_my_batch', params: {'p_nis': widget.studentNis});
+          allStudents = (batchRows is List) ? batchRows : <dynamic>[];
+        }
       } else {
         allStudents = await apiService.getTable('students');
       }

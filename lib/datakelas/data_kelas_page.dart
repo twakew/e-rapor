@@ -89,9 +89,15 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
       List<dynamic> studentsData = [];
       if (widget.userRole == 'User') {
         try {
-          // Siswa: hanya kelasnya sendiri via RPC (tabel students staff-only).
-          final rpc = await apiService.callRpc('get_my_classmates', params: {'p_nis': widget.studentNis ?? ''});
+          // Siswa: tampilkan SEMUA kelas (semua angkatan), bukan hanya
+          // rombelnya sendiri. Sebelumnya hanya 1 rombel terisi sehingga
+          // daftar kelas lain tampak kosong.
+          final rpc = await apiService.callRpc('get_angkatan_all');
           studentsData = rpc is List ? rpc : [];
+          if (studentsData.isEmpty) {
+            final fb = await apiService.callRpc('get_my_classmates', params: {'p_nis': widget.studentNis ?? ''});
+            studentsData = fb is List ? fb : [];
+          }
         } catch (e) {
           debugPrint('User Student Fetch Error: $e');
         }

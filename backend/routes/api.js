@@ -1380,6 +1380,55 @@ router.post('/rpc/get_my_attendance', async (req, res) => {
   }
 });
 
+// RPC: get_angkatan_all — SELURUH siswa dari SEMUA angkatan, dengan kolom
+// non-sensitif saja. Dipakai halaman Data Angkatan untuk akun siswa.
+//
+// Kenapa: sebelumnya akun siswa hanya menerima angkatannya sendiri
+// (get_my_batch), sehingga daftar angkatan tampak "cuma 2025". Siswa memang
+// perlu melihat struktur angkatan sekolah (2024, 2025, dst) — sama seperti
+// tampilan admin, hanya tanpa data pribadi (agama, alamat, NIK, telepon).
+router.post('/rpc/get_angkatan_all', async (req, res) => {
+  try {
+    if (!(await allowStudentOrVerifiedStaff(req, res))) return;
+    const result = await db.query(
+      `SELECT id, nis, name, gender, "class", rombel, batch, status, photo_url
+         FROM students ORDER BY batch DESC, "class", rombel, name`
+    );
+    res.json(result.rows);
+  } catch (err) {
+    sendError(res, err, 'POST /rpc/get_angkatan_all');
+  }
+});
+
+// RPC: get_my_batch — SEMUA siswa dalam satu angkatan (batch) dengan siswa
+// pemilik token. Dipakai halaman Data Angkatan untuk akun siswa.
+//
+// Kenapa perlu: get_my_classmates hanya mengembalikan 1 rombel (mis. TKA A
+// 2024 = 4 siswa), padahal satu angkatan 2024 berisi 16 siswa (TKA A/B,
+// TKB A/B). Akibatnya Data Angkatan di akun siswa tampak "sedikit".
+//
+// PRIVASI: kolom sensitif (agama, alamat, NIK, telepon) TIDAK dikirim ke
+// siswa — hanya identitas akademik yang memang tampil di UI.
+router.post('/rpc/get_my_batch', async (req, res) => {
+  const { p_nis } = req.body;
+  if (!p_nis) return res.json([]);
+  try {
+    if (!(await allowStaffOrSelf(req, res, p_nis))) return;
+    const myRes = await db.query('SELECT batch FROM students WHERE nis = $1 LIMIT 1', [p_nis]);
+    if (myRes.rows.length === 0) return res.json([]);
+    const batch = myRes.rows[0].batch;
+    if (!batch) return res.json([]);
+    const result = await db.query(
+      `SELECT id, nis, name, gender, "class", rombel, batch, status, photo_url
+         FROM students WHERE batch = $1 ORDER BY "class", rombel, name`,
+      [batch]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    sendError(res, err, 'POST /rpc/get_my_batch');
+  }
+});
+
 // RPC: get_my_classmates — teman sekelas berdasarkan NIS (siswa hanya miliknya sendiri)
 router.post('/rpc/get_my_classmates', async (req, res) => {
   const { p_nis } = req.body;
