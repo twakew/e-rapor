@@ -100,7 +100,10 @@ class _AngkatanPageState extends State<AngkatanPage> with LocaleAwareState {
         String batch = s['batch']?.toString().trim() ?? 'Lainnya';
         if (!batchMap.containsKey(batch)) {
           batchMap[batch] = {
-            'batch': batch, 'total': 0, 'lulus': 0, 'aktif': 0, 'tkA': 0, 'tkB': 0,
+            'batch': batch, 'total': 0, 'lulus': 0, 'aktif': 0,
+            // Hitungan per kelas dibuat dinamis (key = nama kelas tanpa spasi),
+            // supaya kelas baru seperti TK C ikut terhitung tanpa ubah kode.
+            'classCounts': <String, int>{},
             'students': [],
           };
         }
@@ -112,12 +115,14 @@ class _AngkatanPageState extends State<AngkatanPage> with LocaleAwareState {
         } else {
           batchMap[batch]!['aktif'] = (batchMap[batch]!['aktif'] as int) + 1;
         }
-        // Database menyimpan "TKA"/"TKB" (tanpa spasi); jangan bandingkan
-        // dengan "TK A" atau hitungan per kelas akan selalu 0.
-        String className =
+        // Database menyimpan "TKA"/"TKB" (tanpa spasi); normalisasi dulu
+        // supaya "TK A" dan "TKA" dianggap kelas yang sama.
+        final className =
             (s['class']?.toString() ?? '').toUpperCase().replaceAll(RegExp(r'\s+'), '');
-        if (className == 'TKA') batchMap[batch]!['tkA'] = (batchMap[batch]!['tkA'] as int) + 1;
-        if (className == 'TKB') batchMap[batch]!['tkB'] = (batchMap[batch]!['tkB'] as int) + 1;
+        if (className.isNotEmpty) {
+          final counts = batchMap[batch]!['classCounts'] as Map<String, int>;
+          counts[className] = (counts[className] ?? 0) + 1;
+        }
       }
 
       List<Map<String, dynamic>> result = batchMap.values.toList();
@@ -179,6 +184,18 @@ class _AngkatanPageState extends State<AngkatanPage> with LocaleAwareState {
             ],
           ),
     );
+  }
+
+  /// Ringkasan jumlah siswa per kelas untuk satu angkatan.
+  /// Contoh hasil: "TKA: 11 • TKB: 3". Kalau tidak ada kelas, "-".
+  String _classSummary(dynamic raw) {
+    if (raw is! Map) return '-';
+    final entries = raw.entries
+        .where((e) => (e.value as int) > 0)
+        .toList()
+      ..sort((a, b) => a.key.toString().compareTo(b.key.toString()));
+    if (entries.isEmpty) return '-';
+    return entries.map((e) => '${e.key}: ${e.value}').join(' • ');
   }
 
   Widget _buildHeaderBar() {
@@ -406,7 +423,7 @@ class _AngkatanPageState extends State<AngkatanPage> with LocaleAwareState {
                             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textDark),
                           ),
                           Text(
-                            'TK A: ${data['tkA']} • TK B: ${data['tkB']}',
+                            _classSummary(data['classCounts']),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 11, color: textMuted),
@@ -476,7 +493,9 @@ class _AngkatanPageState extends State<AngkatanPage> with LocaleAwareState {
             const SizedBox(height: 12), 
             Text('Angkatan $batch', style: TextStyle(fontSize: _isMobile ? 14 : 16, fontWeight: FontWeight.bold, color: textDark), maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 4), 
-            Text('Ringkasan statistik', style: TextStyle(fontSize: 11, color: textSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(_classSummary(data['classCounts']),
+                style: TextStyle(fontSize: 11, color: textMuted, fontWeight: FontWeight.w600),
+                maxLines: 1, overflow: TextOverflow.ellipsis),
             const Spacer(),
             const Divider(height: 16), 
             _statMiniRow('Total Siswa', total.toString(), textDark),

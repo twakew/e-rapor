@@ -4,6 +4,7 @@ import '../config/app_strings.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../datasiwa/detail_siswa.dart';
 import '../utils/notification_helper.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class DetailAngkatanPage extends StatefulWidget {
   final Map<String, dynamic> data;
@@ -59,6 +60,20 @@ class _DetailAngkatanPageState extends State<DetailAngkatanPage> with LocaleAwar
   /// TK A / TK B selalu kosong padahal siswanya ada.
   static String _normalizeClass(String? raw) =>
       (raw ?? '').toString().toUpperCase().replaceAll(RegExp(r'\s+'), '');
+
+  /// Daftar kelas yang benar-benar ada di angkatan ini, diambil dari data
+  /// siswa — bukan daftar tetap. Jadi kalau nanti ada TK C / kelompok lain,
+  /// tab filternya otomatis ikut tanpa perlu ubah kode.
+  List<String> get _classOptions {
+    final set = <String>{};
+    for (final s in _allStudents) {
+      final raw = (s['class'] ?? '').toString().trim();
+      if (raw.isEmpty) continue;
+      set.add(raw.toUpperCase().replaceAll(RegExp(r'\s+'), ''));
+    }
+    final list = set.toList()..sort();
+    return list;
+  }
 
   void _applyFilters() {
     final query = _searchController.text.toLowerCase();
@@ -278,10 +293,10 @@ class _DetailAngkatanPageState extends State<DetailAngkatanPage> with LocaleAwar
                   child: Row(
                     children: [
                       _filterTab('Semua'),
-                      const SizedBox(width: 8),
-                      _filterTab('TKA'),
-                      const SizedBox(width: 8),
-                      _filterTab('TKB'),
+                      for (final cls in _classOptions) ...[
+                        const SizedBox(width: 8),
+                        _filterTab(cls),
+                      ],
                     ],
                   ),
                 ),
@@ -384,13 +399,12 @@ class _DetailAngkatanPageState extends State<DetailAngkatanPage> with LocaleAwar
         ),
         child: Row(
           children: [
-            CircleAvatar(
+            MiniAvatar(
+              photoUrl: student['photo_url']?.toString(),
+              name: name,
               radius: 24,
-              backgroundColor: primaryBlue.withValues(alpha: 0.1),
-              child: Text(
-                name.isNotEmpty ? name[0].toUpperCase() : '?',
-                style: TextStyle(color: primaryBlue, fontWeight: FontWeight.bold, fontSize: 18),
-              ),
+              background: primaryBlue.withValues(alpha: 0.1),
+              foreground: primaryBlue,
             ),
             const SizedBox(width: 16),
             Expanded(

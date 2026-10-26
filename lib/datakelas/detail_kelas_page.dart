@@ -6,6 +6,7 @@ import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../datasiwa/detail_siswa.dart';
 import '../dataguru/detail_guru.dart';
 import '../utils/notification_helper.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class DetailKelasPage extends StatefulWidget {
   final Map<String, dynamic> classData;
@@ -347,10 +348,12 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
                 children: [
-                  CircleAvatar(
+                  MiniAvatar(
+                    photoUrl: _teacherData?['photo_url']?.toString(),
+                    name: _teacherData?['name']?.toString(),
                     radius: 20,
-                    backgroundColor: primaryBlue.withValues(alpha: 0.1),
-                    child: Icon(Icons.person, size: 20, color: primaryBlue),
+                    background: primaryBlue.withValues(alpha: 0.1),
+                    foreground: primaryBlue,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -573,19 +576,12 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
               ),
               child: Row(
                 children: [
-                  CircleAvatar(
+                  MiniAvatar(
+                    photoUrl: s['photo_url']?.toString(),
+                    name: s['name']?.toString(),
                     radius: 24,
-                    backgroundColor: primaryBlue.withValues(alpha: 0.1),
-                    child: Text(
-                      (s['name'] ?? '?').toString().isNotEmpty 
-                          ? s['name'].toString()[0].toUpperCase() 
-                          : '?',
-                      style: TextStyle(
-                        color: primaryBlue, 
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                      ),
-                    ),
+                    background: primaryBlue.withValues(alpha: 0.1),
+                    foreground: primaryBlue,
                   ),
                   const SizedBox(width: 16),
                   Expanded(

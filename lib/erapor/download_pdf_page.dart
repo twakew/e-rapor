@@ -9,6 +9,7 @@ import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'detail_rapor_page.dart';
 import '../utils/rapor_pdf_generator.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class DownloadPdfPage extends StatefulWidget {
   final String? studentNis;
@@ -785,15 +786,18 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> with LocaleAwareState
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          leading: CircleAvatar(
-            backgroundColor: isSelected ? primaryTeal : primaryTeal.withValues(alpha: 0.1),
-            child: isSelected 
-                ? const Icon(Icons.check, color: Colors.white)
-                : Text(
-                    student['name']?[0] ?? 'S', 
-                    style: TextStyle(fontWeight: FontWeight.bold, color: primaryTeal)
-                  ),
-          ),
+          leading: isSelected
+              ? CircleAvatar(
+                  backgroundColor: primaryTeal,
+                  child: const Icon(Icons.check, color: Colors.white),
+                )
+              : MiniAvatar(
+                  photoUrl: student['photo_url']?.toString(),
+                  name: student['name']?.toString(),
+                  radius: 20,
+                  background: primaryTeal.withValues(alpha: 0.1),
+                  foreground: primaryTeal,
+                ),
           title: Text(
             student['name'] ?? 'Tanpa Nama', 
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)

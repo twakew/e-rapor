@@ -11,6 +11,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../utils/notification_helper.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class AbsensiPage extends StatefulWidget {
   final String? studentNis;
@@ -1943,7 +1944,13 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
         child: Column(
           children: [
             ListTile(
-              leading: CircleAvatar(backgroundColor: primaryTeal.withValues(alpha: 0.1), child: Text(student['name'][0].toUpperCase(), style: TextStyle(color: primaryTeal, fontWeight: FontWeight.bold))),
+              leading: MiniAvatar(
+                photoUrl: student['photo_url']?.toString(),
+                name: student['name']?.toString(),
+                radius: 20,
+                background: primaryTeal.withValues(alpha: 0.1),
+                foreground: primaryTeal,
+              ),
               title: Text(student['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
               subtitle: Text(
                 "${student['class'] ?? '-'} • ${student['rombel'] ?? '-'}",
