@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class DaftarAkunPage extends StatefulWidget {
   final bool isEmbedded;
@@ -403,17 +404,12 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> with LocaleAwareState {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            CircleAvatar(
+            MiniAvatar(
+              photoUrl: userData['photo_url']?.toString(),
+              name: fullName,
               radius: 26,
-              backgroundColor: _getRoleColor(role).withValues(alpha: 0.1),
-              child: Text(
-                fullName[0].toUpperCase(),
-                style: TextStyle(
-                  color: _getRoleColor(role),
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                ),
-              ),
+              background: _getRoleColor(role).withValues(alpha: 0.1),
+              foreground: _getRoleColor(role),
             ),
             const SizedBox(width: 14),
             Expanded(

@@ -7,6 +7,7 @@ import '../services/realtime_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../datasiwa/detail_siswa.dart';
 import '../utils/notification_helper.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class AngkatanPage extends StatefulWidget {
   final String? studentNis;
@@ -715,19 +716,13 @@ class _AngkatanDetailSheetState extends State<_AngkatanDetailSheet> with LocaleA
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: widget.primaryBlue.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      name[0].toUpperCase(), 
-                      style: TextStyle(color: widget.primaryBlue, fontWeight: FontWeight.bold, fontSize: 18)
-                    ),
-                  ),
+                // Foto siswa (kalau ada) — sebelumnya hanya huruf inisial.
+                MiniAvatar(
+                  photoUrl: student['photo_url']?.toString(),
+                  name: name,
+                  radius: 24,
+                  background: widget.primaryBlue.withValues(alpha: 0.1),
+                  foreground: widget.primaryBlue,
                 ),
                 const SizedBox(width: 16),
                 Expanded(

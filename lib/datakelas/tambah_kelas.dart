@@ -4,6 +4,7 @@ import '../config/app_strings.dart';
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class TambahKelasPage extends StatefulWidget {
   final Map<String, dynamic>? classData;
@@ -406,14 +407,12 @@ class _TambahKelasPageState extends State<TambahKelasPage> with LocaleAwareState
             runSpacing: 8,
             children: _selectedTeachers
                 .map((t) => Chip(
-                      avatar: CircleAvatar(
-                        backgroundColor: primaryTeal.withValues(alpha: 0.15),
-                        child: Text(
-                          (t['name'] ?? '?').toString().isNotEmpty
-                              ? t['name'].toString()[0].toUpperCase()
-                              : '?',
-                          style: TextStyle(fontSize: 11, color: primaryTeal, fontWeight: FontWeight.bold),
-                        ),
+                      avatar: MiniAvatar(
+                        photoUrl: t['photo_url']?.toString(),
+                        name: t['name']?.toString(),
+                        radius: 14,
+                        background: primaryTeal.withValues(alpha: 0.15),
+                        foreground: primaryTeal,
                       ),
                       label: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 150),

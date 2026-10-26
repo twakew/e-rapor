@@ -7,6 +7,7 @@ import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
 import '../utils/push_notification_service.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class VerifikasiAkunPage extends StatefulWidget {
   final bool isEmbedded;
@@ -278,12 +279,12 @@ class _VerifikasiAkunPageState extends State<VerifikasiAkunPage> with LocaleAwar
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           contentPadding: const EdgeInsets.all(16),
-          leading: CircleAvatar(
-            backgroundColor: Colors.blue.shade50,
-            child: Text(
-              (userData['full_name'] ?? 'U')[0].toUpperCase(),
-              style: TextStyle(color: Colors.blue.shade800, fontWeight: FontWeight.bold),
-            ),
+          leading: MiniAvatar(
+            photoUrl: userData['photo_url']?.toString(),
+            name: userData['full_name']?.toString(),
+            radius: 20,
+            background: Colors.blue.shade50,
+            foreground: Colors.blue.shade800,
           ),
           title: Text(
             userData['full_name'] ?? 'Nama tidak diketahui',

@@ -13,6 +13,7 @@ import '../pengaturan/ganti_password_page.dart';
 import '../login&register/loginpath.dart';
 import '../utils/push_notification_service.dart';
 import '../dokumentasi/panduan_page.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class ProfilPage extends StatefulWidget {
   final String? userRole;
@@ -57,14 +58,6 @@ class _ProfilPageState extends State<ProfilPage> {
   Color get textSecondary => AppColors.textSecondary;
   Color get textMuted => AppColors.textMuted;
 
-  String get _initials {
-    final name = _userData?['name']?.toString() ?? '';
-    if (name.isEmpty) return '?';
-    final parts = name.split(' ');
-    if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    return parts[0][0].toUpperCase();
-  }
-
   @override
   void initState() {
     super.initState();
@@ -106,11 +99,20 @@ class _ProfilPageState extends State<ProfilPage> {
       }
 
       if (!isStudentToken && userToken != null && (_role == 'Admin' || _role == 'Guru')) {
-        final data = await apiService.getRow('profiles', userToken['id']);
+        // RPC ini mengembalikan profil akun LENGKAP dengan foto (dari data
+        // guru bila akun tertaut). Kalau gagal, fallback ke getRow lama.
+        Map<String, dynamic> data = {};
+        try {
+          final rpc = await apiService.callRpc('get_my_account_profile');
+          if (rpc is Map) data = Map<String, dynamic>.from(rpc);
+        } catch (_) {}
+        if (data.isEmpty) {
+          data = await apiService.getRow('profiles', userToken['id']);
+        }
         if (data.isNotEmpty) {
           _userData = {
             ...data,
-            'name': data['full_name'] ?? (_role == 'Admin' ? 'Admin' : 'Guru'),
+            'name': data['name'] ?? data['full_name'] ?? (_role == 'Admin' ? 'Admin' : 'Guru'),
             'email': data['email'] ?? userToken['email'],
             'phone': data['phone'] ?? '-',
             'address': data['address'] ?? '-',
@@ -490,26 +492,15 @@ class _ProfilPageState extends State<ProfilPage> {
                     color: AppColors.cardWhite,
                     shape: BoxShape.circle,
                   ),
-                  child: Container(
-                    width: 90,
-                    height: 90,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [AppColors.brand, AppColors.brandDark],
-                      ),
-                    ),
-                    child: Center(
-                      child: Text(
-                        _initials,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 32,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                    ),
+                  // Foto profil akun (dari Data Siswa / Data Guru).
+                  // Kalau belum ada foto, MiniAvatar otomatis menampilkan
+                  // inisial huruf sebagai cadangan.
+                  child: MiniAvatar(
+                    photoUrl: _userData?['photo_url']?.toString(),
+                    name: _userData?['name']?.toString(),
+                    radius: 45,
+                    background: AppColors.brand,
+                    foreground: Colors.white,
                   ),
                 ),
               ),

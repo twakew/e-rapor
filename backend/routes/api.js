@@ -29,7 +29,7 @@ function stripStudentSecrets(rows) {
 
 // K-5: kolom pribadi guru yang TIDAK boleh dilihat akun siswa.
 // NIK/NPWP/NIP/telepon/alamat/tanggal lahir = data identitas resmi (UU PDP).
-const TEACHER_PUBLIC_FIELDS = ['id', 'name', 'subject', 'gender', 'wali_kelas', 'rombel_wali', 'angkatan_wali', 'created_at', 'updated_at'];
+const TEACHER_PUBLIC_FIELDS = ['id', 'name', 'subject', 'gender', 'wali_kelas', 'rombel_wali', 'angkatan_wali', 'photo_url', 'created_at', 'updated_at'];
 function stripTeacherSecrets(rows) {
   const clean = (row) => {
     if (!row || typeof row !== 'object') return row;
@@ -316,6 +316,38 @@ router.delete('/device-tokens', async (req, res) => {
     sendError(res, err, 'DELETE /device-tokens');
   }
 });
+// --- Foto untuk daftar akun ------------------------------------------------
+// Tabel `profiles` (akun) menyimpan photo_url, tetapi akun guru lama tidak
+// punya nilai itu — fotonya ada di tabel `teachers`. Helper ini mengisi
+// photo_url dari guru yang tertaut (teacher_id -> email -> nama) supaya
+// avatar di Daftar Akun / Verifikasi Akun menampilkan foto, bukan inisial.
+async function attachProfilePhotos(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return rows;
+  try {
+    const teachers = await db.query('SELECT id, name, email, photo_url FROM teachers');
+    const byId = new Map();
+    const byEmail = new Map();
+    const byName = new Map();
+    for (const t of teachers.rows) {
+      if (t.photo_url) {
+        byId.set(t.id, t.photo_url);
+        if (t.email) byEmail.set(String(t.email).toLowerCase(), t.photo_url);
+        if (t.name) byName.set(String(t.name).toLowerCase().trim(), t.photo_url);
+      }
+    }
+    return rows.map((r) => {
+      if (r.photo_url) return r;
+      let photo = null;
+      if (r.teacher_id) photo = byId.get(r.teacher_id) || null;
+      if (!photo && r.email) photo = byEmail.get(String(r.email).toLowerCase()) || null;
+      if (!photo && r.full_name) photo = byName.get(String(r.full_name).toLowerCase().trim()) || null;
+      return photo ? { ...r, photo_url: photo } : r;
+    });
+  } catch (e) {
+    return rows;
+  }
+}
+
 // --- End device tokens -----------------------------------------------------
 
 // Generic GET for a table with query filters
@@ -365,6 +397,12 @@ router.get('/:table', async (req, res) => {
     // K-5: akun siswa hanya boleh menerima kolom publik guru.
     if (table === 'teachers' && req.tokenRole === 'User') {
       return res.json(stripTeacherSecrets(result.rows));
+    }
+    // Daftar akun: isi photo_url dari data guru bila akun belum punya foto
+    // sendiri (akun guru biasanya hanya tertaut lewat teacher_id/email/nama).
+    if (table === 'profiles') {
+      const rows = await attachProfilePhotos(result.rows);
+      return res.json(rows);
     }
     res.json(stripStudentSecrets(result.rows));
   } catch (err) {
@@ -848,13 +886,104 @@ router.post('/rpc/get_public_teachers', async (req, res) => {
     // (Data Kelas) bisa menampilkan nama Wali Kelas. Ini data penugasan, bukan
     // data pribadi sensitif (NIP/NIK/NPWP/telepon tetap tidak dikirim).
     const result = await db.query(`
-      SELECT id, name, subject, gender, wali_kelas, rombel_wali, angkatan_wali, created_at
+      SELECT id, name, subject, gender, wali_kelas, rombel_wali, angkatan_wali, photo_url, created_at
       FROM teachers
       ORDER BY name
     `);
     res.json(stripStudentSecrets(result.rows));
   } catch (err) {
     sendError(res, err, 'POST /rpc/get_public_teachers');
+  }
+});
+
+// RPC: get_my_account_profile — profil AKUN yang sedang login, LENGKAP dengan
+// foto. Untuk guru/admin, foto diambil dari baris `teachers` (lewat
+// profiles.teacher_id, atau dicocokkan email). Untuk siswa, dari `students`.
+// Tanpa RPC ini halaman Profil hanya menampilkan inisial huruf, padahal foto
+// sudah ada di Data Siswa / Data Guru.
+router.post('/rpc/get_my_account_profile', async (req, res) => {
+  try {
+    const userId = req.userId;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+    // Data akun (profiles) + users untuk email.
+    const acc = await db.query(
+      `SELECT p.id, p.full_name, p.role, p.is_verified, p.phone, p.address,
+              p.username, p.photo_url, p.teacher_id, p.created_at,
+              u.email
+         FROM profiles p LEFT JOIN users u ON u.id = p.id
+        WHERE p.id = $1 LIMIT 1`,
+      [userId]
+    );
+    if (acc.rows.length === 0) return res.status(404).json({ error: 'Profil tidak ditemukan' });
+    const p = acc.rows[0];
+
+    const out = {
+      id: p.id,
+      name: p.full_name || (p.role === 'Admin' ? 'Admin' : 'Guru'),
+      email: p.email || '-',
+      role: p.role,
+      phone: p.phone || '-',
+      address: p.address || '-',
+      username: p.username || (p.email ? String(p.email).split('@')[0] : '-'),
+      status: p.is_verified === false ? 'Menunggu Verifikasi' : 'Aktif',
+      created_at: p.created_at,
+      photo_url: p.photo_url || null,
+      teacher: null,
+    };
+
+    // Foto/data guru: utamakan relasi teacher_id, lalu fallback email.
+    let t = null;
+    if (p.teacher_id) {
+      const tr = await db.query(
+        `SELECT id, name, nip, nik, gender, birth_place, birth_date, religion,
+                address, last_education, major, university, role, subject,
+                phone, email, wali_kelas, rombel_wali, angkatan_wali, status,
+                photo_url
+           FROM teachers WHERE id = $1 LIMIT 1`,
+        [p.teacher_id]
+      );
+      if (tr.rows.length) t = tr.rows[0];
+    }
+    if (!t && p.email) {
+      const tr = await db.query(
+        `SELECT id, name, nip, nik, gender, birth_place, birth_date, religion,
+                address, last_education, major, university, role, subject,
+                phone, email, wali_kelas, rombel_wali, angkatan_wali, status,
+                photo_url
+           FROM teachers WHERE lower(email) = lower($1) LIMIT 1`,
+        [p.email]
+      );
+      if (tr.rows.length) t = tr.rows[0];
+    }
+    // Fallback terakhir: cocokkan NAMA akun dengan nama guru. Banyak akun guru
+    // didaftarkan memakai email pribadi (gmail) sehingga email tidak pernah
+    // sama dengan email sekolah di tabel teachers. Tanpa ini, foto guru tidak
+    // akan pernah muncul di halaman Profil.
+    if (!t && p.full_name) {
+      const tr = await db.query(
+        `SELECT id, name, nip, nik, gender, birth_place, birth_date, religion,
+                address, last_education, major, university, role, subject,
+                phone, email, wali_kelas, rombel_wali, angkatan_wali, status,
+                photo_url
+           FROM teachers WHERE lower(trim(name)) = lower(trim($1)) LIMIT 1`,
+        [p.full_name]
+      );
+      if (tr.rows.length) {
+        t = tr.rows[0];
+        // simpan tautan supaya pencarian berikutnya langsung (dan konsisten).
+        await db.query('UPDATE profiles SET teacher_id = $1 WHERE id = $2', [t.id, p.id])
+          .catch(() => {});
+      }
+    }
+
+    if (t) {
+      out.teacher = t;
+      if (!out.photo_url) out.photo_url = t.photo_url || null;
+    }
+    res.json(out);
+  } catch (err) {
+    sendError(res, err, 'POST /rpc/get_my_account_profile');
   }
 });
 
@@ -1263,7 +1392,7 @@ router.post('/rpc/get_my_classmates', async (req, res) => {
     // batch + status ikut dikirim supaya halaman siswa (Angkatan/Data Kelas)
     // tidak perlu memanggil get_my_profile terpisah lagi (hemat 1 request).
     const result = await db.query(
-      `SELECT id, nis, name, gender, "class", rombel, batch, status, religion, address FROM students WHERE "class" = $1 AND rombel = $2 ORDER BY name`,
+      `SELECT id, nis, name, gender, "class", rombel, batch, status, religion, address, photo_url FROM students WHERE "class" = $1 AND rombel = $2 ORDER BY name`,
       [cls, rombel]
     );
     // PRIVASI: siswa hanya boleh melihat data teman sekelas yang NON-sensitif.
