@@ -176,15 +176,17 @@ class _ProfilePhotoAvatarState extends State<ProfilePhotoAvatar> {
         // Desktop: image_picker tetap bisa, tapi kualitas diatur di bawah.
         final x = await picker.pickImage(
           source: ImageSource.gallery,
-          maxWidth: 900,
-          imageQuality: 80,
+          maxWidth: 512,
+          maxHeight: 512,
+          imageQuality: 75,
         );
         if (x != null) file = File(x.path);
       } else {
         final x = await picker.pickImage(
           source: source,
-          maxWidth: 900,
-          imageQuality: 80,
+          maxWidth: 512,
+          maxHeight: 512,
+          imageQuality: 75,
         );
         if (x != null) file = File(x.path);
       }
@@ -211,6 +213,85 @@ class _ProfilePhotoAvatarState extends State<ProfilePhotoAvatar> {
             isError: true);
       }
     }
+  }
+
+  /// Tampilkan foto ukuran penuh (bisa di-zoom) di halaman Detail.
+  ///
+  /// Ini yang dijalankan saat foto diklik — bukan langsung membuka galeri.
+  /// Tombol ganti/hapus tetap tersedia di dalam preview.
+  void _openPreview() {
+    showDialog(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Expanded(
+              child: GestureDetector(
+                onTap: () => Navigator.pop(ctx),
+                child: InteractiveViewer(
+                  minScale: 0.8,
+                  maxScale: 4,
+                  child: Center(
+                    child: Image.network(
+                      ApiService.mediaUrlAuth(_url),
+                      fit: BoxFit.contain,
+                      loadingBuilder: (_, child, p) => p == null
+                          ? child
+                          : const Center(
+                              child: CircularProgressIndicator(
+                                  color: Colors.white)),
+                      errorBuilder: (_, __, ___) => const Center(
+                        child: Text('Foto gagal dimuat',
+                            style: TextStyle(color: Colors.white70)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (widget.editable)
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _pickAndUpload();
+                    },
+                    icon: const Icon(Icons.swap_horiz_rounded,
+                        color: Colors.white, size: 18),
+                    label: const Text('Ganti Foto',
+                        style: TextStyle(color: Colors.white)),
+                  ),
+                const SizedBox(width: 12),
+                if (widget.editable)
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _removePhoto();
+                    },
+                    icon: const Icon(Icons.delete_outline_rounded,
+                        color: Colors.white70, size: 18),
+                    label: const Text('Hapus',
+                        style: TextStyle(color: Colors.white70)),
+                  ),
+                const SizedBox(width: 12),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Tutup',
+                      style: TextStyle(color: Colors.white70)),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _removePhoto() async {
@@ -276,7 +357,10 @@ class _ProfilePhotoAvatarState extends State<ProfilePhotoAvatar> {
       mainAxisSize: MainAxisSize.min,
       children: [
         GestureDetector(
-          onTap: widget.editable ? _pickAndUpload : null,
+          // Ada foto -> tampilkan ukuran penuh. Belum ada -> pilih foto.
+          onTap: hasPhoto
+              ? _openPreview
+              : (widget.editable ? _pickAndUpload : null),
           child: Stack(
             children: [
               Container(
