@@ -11,6 +11,7 @@ import 'dart:async';
 import '../utils/notification_helper.dart';
 import '../utils/push_notification_service.dart';
 import '../dasbhor/dasbhor.dart';
+import 'wajib_ganti_password_page.dart';
 import 'register.dart';
 
 /// Animasi Lottie untuk header halaman login.
@@ -439,18 +440,37 @@ class _LoginPageState extends State<LoginPage> with LocaleAwareState {
           PushNotificationService.setTag('role', 'user');
           debugPrint('FCM: Role Admin/Guru dibersihkan, di-set ke User');
 
+          // WAJIB GANTI KATA SANDI: kata sandi awal siswa = NIS (mudah
+          // ditebak: 1001, 1002, ...). Kalau belum diganti, arahkan ke
+          // halaman wajib ganti dulu — jangan langsung ke dashboard.
+          final bool mustChange =
+              student['must_change_password'] == true;
+
           if (mounted) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => DasbhorPage(
-                  initialRole: 'User',
-                  studentName: student['name'],
-                  studentNis: student['nis'],
-                  studentClass: student['class'],
+            if (mustChange) {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => WajibGantiPasswordPage(
+                    studentNis: student['nis'].toString(),
+                    studentName: student['name']?.toString() ?? 'Siswa',
+                    studentClass: student['class']?.toString(),
+                  ),
                 ),
-              ),
-            );
+              );
+            } else {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => DasbhorPage(
+                    initialRole: 'User',
+                    studentName: student['name'],
+                    studentNis: student['nis'],
+                    studentClass: student['class'],
+                  ),
+                ),
+              );
+            }
           }
           return;
         } catch (e) {

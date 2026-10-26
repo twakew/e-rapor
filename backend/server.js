@@ -12,6 +12,14 @@ const setupEmailRouter = require('./routes/setup_email');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Produksi: jangan pernah bocorkan framework/stack ke penyerang.
+app.disable('x-powered-by');
+
+// Percaya proxy Cloudflare Tunnel supaya req.ip = IP asli klien (bukan
+// 127.0.0.1). Tanpa ini SEMUA pengunjung terlihat satu IP -> rate limit
+// per-IP memblokir seluruh sekolah sekaligus.
+app.set('trust proxy', 1);
+
 // Rate limit in-memory untuk /auth (login/register) — cegah brute force.
 //
 // PENTING: dulu kuncinya IP. Di sekolah semua HP keluar lewat satu NAT/WiFi,
@@ -63,8 +71,10 @@ app.use(
     origin: (origin, cb) => cb(null, !origin || CORS_ORIGINS.includes(origin)),
   })
 );
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Batasi ukuran body: tanpa limit, penyerang bisa mengirim JSON 500MB
+// dan menghabiskan RAM server (DoS). 25MB cukup untuk import Excel.
+app.use(express.json({ limit: '25mb' }));
+app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 
 // T-1: rate limit GLOBAL untuk /api (sebelumnya hanya /auth yang dibatasi,
 // sehingga /api/* bisa di-spam -> DoS & scraping data massal).
@@ -102,6 +112,11 @@ app.use((req, res, next) => {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
+    'X-XSS-Protection': '1; mode=block',
+    'Permissions-Policy': 'geolocation=(), microphone=(), camera=()',
+    // Paksa HTTPS selama 1 tahun (Cloudflare sudah TLS; ini mencegah
+    // downgrade ke HTTP polos).
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   });
   next();
 });

@@ -76,7 +76,9 @@ router.post('/student-login', async (req, res) => {
     }
 
     const r = await db.query(
-      'SELECT id, nis, name, "class", rombel, batch, password_hash FROM students WHERE nis = $1 LIMIT 1',
+      `SELECT id, nis, name, "class", rombel, batch, password_hash,
+              COALESCE(must_change_password, false) AS must_change_password
+         FROM students WHERE nis = $1 LIMIT 1`,
       [nis]
     );
     // T-6: pesan seragam supaya NIS tidak bisa dienumerasi.
@@ -123,7 +125,15 @@ router.post('/student-login', async (req, res) => {
     );
     res.json({
       token,
-      user: { id: s.id, nis: s.nis, name: s.name, class: s.class, rombel: s.rombel, batch: s.batch, role: 'User' },
+      user: {
+        id: s.id, nis: s.nis, name: s.name, class: s.class, rombel: s.rombel,
+        batch: s.batch, role: 'User',
+        // true = kata sandi masih bawaan (sama dengan NIS). Aplikasi WAJIB
+        // memaksa pengguna menggantinya sebelum bisa memakai menu lain.
+        // Tanpa ini, siapa pun yang tahu NIS (mudah ditebak: 1001, 1002, ...)
+        // bisa masuk ke akun siswa mana pun.
+        must_change_password: s.must_change_password === true,
+      },
     });
   } catch (error) {
     console.error(error);
@@ -182,7 +192,10 @@ router.post('/update-password', verifyToken, async (req, res) => {
 
     if (req.tokenRole === 'User') {
       // Token siswa: id merujuk ke students.id (bukan users.id).
-      const r = await db.query('UPDATE students SET password_hash = $1 WHERE id = $2', [hash, req.userId]);
+      const r = await db.query(
+        'UPDATE students SET password_hash = $1, must_change_password = false WHERE id = $2',
+        [hash, req.userId]
+      );
       if (r.rowCount === 0) {
         return res.status(404).json({ error: 'Akun siswa tidak ditemukan' });
       }

@@ -67,6 +67,16 @@ android {
 
     buildTypes {
         release {
+            // HARDENING RILIS — mempersulit pembongkaran & pembajakan APK.
+            // R8/ProGuard menyamarkan nama kelas/metode, membuang kode mati,
+            // dan mengoptimasi ukuran. Tanpa ini APK rilis mudah di-decompile
+            // (jadwal.apk -> source) lalu dipakai ulang oleh orang lain.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             // Pakai kunci rilis bila key.properties tersedia; kalau belum ada
             // (dev), jatuh ke debug agar `flutter run --release` tetap jalan.
             signingConfig = if (keystorePropertiesFile.exists()) {
