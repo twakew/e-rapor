@@ -9,6 +9,7 @@ import 'tambah_guru.dart';
 import 'detail_guru.dart';
 import '../utils/notification_helper.dart';
 import '../utils/excel_helper.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class DataGuruPage extends StatefulWidget {
   final bool isEmbedded;
@@ -589,13 +590,12 @@ class _DataGuruPageState extends State<DataGuruPage> with LocaleAwareState {
                 flex: 4,
                 child: Row(
                   children: [
-                    CircleAvatar(
+                    MiniAvatar(
+                      photoUrl: t['photo_url']?.toString(),
+                      name: t['name']?.toString(),
                       radius: 16,
-                      backgroundColor: primaryTeal.withValues(alpha: 0.1),
-                      child: Text(
-                        (t['name'] ?? '?').toString().isNotEmpty ? t['name'].toString()[0].toUpperCase() : '?',
-                        style: TextStyle(color: primaryTeal, fontWeight: FontWeight.bold, fontSize: 13),
-                      ),
+                      background: primaryTeal.withValues(alpha: 0.1),
+                      foreground: primaryTeal,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -690,19 +690,12 @@ class _DataGuruPageState extends State<DataGuruPage> with LocaleAwareState {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                CircleAvatar(
+                MiniAvatar(
+                  photoUrl: t['photo_url']?.toString(),
+                  name: t['name']?.toString(),
                   radius: 24,
-                  backgroundColor: primaryTeal.withValues(alpha: 0.1),
-                  child: Text(
-                    (t['name'] ?? '?').toString().isNotEmpty 
-                        ? t['name'].toString()[0].toUpperCase() 
-                        : '?',
-                    style: TextStyle(
-                      color: primaryTeal, 
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
+                  background: primaryTeal.withValues(alpha: 0.1),
+                  foreground: primaryTeal,
                 ),
                 const SizedBox(width: 16),
                 Expanded(

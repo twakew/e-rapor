@@ -8,6 +8,62 @@ import '../config/app_strings.dart';
 import '../services/api_service.dart';
 import '../utils/notification_helper.dart';
 
+/// Avatar kecil untuk halaman DAFTAR (read-only, tanpa aksi upload).
+///
+/// Menampilkan foto dari [photoUrl] bila ada, kalau tidak inisial nama.
+/// Dipakai di daftar guru/siswa supaya foto yang diunggah di halaman Detail
+/// ikut tampil di list — bukan hanya huruf awal nama.
+class MiniAvatar extends StatelessWidget {
+  final String? photoUrl;
+  final String? name;
+  final double radius;
+  final Color? background;
+  final Color? foreground;
+
+  const MiniAvatar({
+    super.key,
+    this.photoUrl,
+    this.name,
+    this.radius = 16,
+    this.background,
+    this.foreground,
+  });
+
+  String get _initial {
+    final n = (name ?? '').trim();
+    if (n.isEmpty) return '?';
+    return n[0].toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasPhoto = photoUrl != null && photoUrl!.trim().isNotEmpty;
+    final bg = background ?? AppColors.brandSoft;
+    final fg = foreground ?? AppColors.brandText;
+
+    if (hasPhoto) {
+      return CircleAvatar(
+        radius: radius,
+        backgroundColor: bg,
+        backgroundImage: NetworkImage(ApiService.mediaUrlAuth(photoUrl)),
+        onBackgroundImageError: (_, __) {},
+      );
+    }
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: bg,
+      child: Text(
+        _initial,
+        style: TextStyle(
+          color: fg,
+          fontWeight: FontWeight.bold,
+          fontSize: radius * 0.82,
+        ),
+      ),
+    );
+  }
+}
+
 /// Avatar profil (siswa / guru) yang bisa diisi foto.
 ///
 /// Menampilkan:

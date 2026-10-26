@@ -9,6 +9,7 @@ import 'tambah_siswa.dart';
 import 'detail_siswa.dart';
 import '../utils/excel_helper.dart';
 import '../utils/notification_helper.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class DataSiswaPage extends StatefulWidget {
   final String? studentNis;
@@ -657,13 +658,12 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
                 flex: 4,
                 child: Row(
                   children: [
-                    CircleAvatar(
+                    MiniAvatar(
+                      photoUrl: s['photo_url']?.toString(),
+                      name: s['name']?.toString(),
                       radius: 16,
-                      backgroundColor: primaryTeal.withValues(alpha: 0.1),
-                      child: Text(
-                        (s['name'] ?? '?').toString().isNotEmpty ? s['name'].toString()[0].toUpperCase() : '?',
-                        style: TextStyle(color: primaryTeal, fontWeight: FontWeight.bold, fontSize: 13),
-                      ),
+                      background: primaryTeal.withValues(alpha: 0.1),
+                      foreground: primaryTeal,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -771,19 +771,12 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                CircleAvatar(
+                MiniAvatar(
+                  photoUrl: s['photo_url']?.toString(),
+                  name: s['name']?.toString(),
                   radius: 24,
-                  backgroundColor: primaryTeal.withValues(alpha: 0.1),
-                  child: Text(
-                    (s['name'] ?? '?').toString().isNotEmpty 
-                        ? s['name'].toString()[0].toUpperCase() 
-                        : '?',
-                    style: TextStyle(
-                      color: primaryTeal, 
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
+                  background: primaryTeal.withValues(alpha: 0.1),
+                  foreground: primaryTeal,
                 ),
                 const SizedBox(width: 16),
                 Expanded(
