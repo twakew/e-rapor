@@ -6,7 +6,25 @@ const { verifyToken } = require('../middleware/auth');
 const fs = require('fs');
 const { spawn } = require('child_process');
 
-// Ambil 1 frame dari video sebagai thumbnail (butuh ffmpeg di PATH).
+// Cari binary ffmpeg. PATH proses PM2 bisa berubah setelah reboot/`pm2 resurrect`,
+// jadi jangan hanya bergantung pada PATH: cek juga lokasi umum.
+function findFfmpeg() {
+  const os = require('os');
+  const candidates = [
+    process.env.FFMPEG_PATH,
+    path.join(os.homedir(), 'bin', 'ffmpeg'),
+    '/usr/local/bin/ffmpeg',
+    '/usr/bin/ffmpeg',
+  ].filter(Boolean);
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p)) return p;
+    } catch (_) {}
+  }
+  return 'ffmpeg'; // biar spawn yang memutuskan (bisa ketemu via PATH)
+}
+
+// Ambil 1 frame dari video sebagai thumbnail.
 // Hasil: file "<video>.<ext>.jpg" di folder uploads — URL-nya cukup dengan
 // menempel ".jpg" ke URL video, jadi tak perlu ubah skema tabel.
 function generateVideoThumbnail(videoAbsPath) {
@@ -17,7 +35,7 @@ function generateVideoThumbnail(videoAbsPath) {
     const done = (ok) => { if (!settled) { settled = true; resolve(ok ? outPath : null); } };
     let ff;
     try {
-      ff = spawn('ffmpeg', [
+      ff = spawn(findFfmpeg(), [
         '-y', '-ss', '1', '-i', videoAbsPath,
         '-frames:v', '1', '-vf', 'scale=640:-2', '-q:v', '4', outPath,
       ]);
