@@ -410,10 +410,24 @@ class RaporPdfGenerator {
     if (refleksiItems.isNotEmpty && refleksiItems.first['notes'] != null && refleksiItems.first['notes'].toString().isNotEmpty) {
       refleksiContent.add(pw.Padding(
         padding: const pw.EdgeInsets.symmetric(horizontal: 10),
-        child: pw.Text("        ${clean(refleksiItems.first['notes'])}", textAlign: pw.TextAlign.justify, style: const pw.TextStyle(fontSize: 10.5, lineSpacing: 1.15)),
+        child: pw.Text(clean(refleksiItems.first['notes']),
+            textAlign: pw.TextAlign.justify,
+            style: const pw.TextStyle(fontSize: 10.5, lineSpacing: 1.2)),
       ));
     } else {
-      refleksiContent.add(pw.Column(children: List.generate(3, (i) => pw.Padding(padding: const pw.EdgeInsets.only(bottom: 20), child: pw.Row(children: [pw.Expanded(child: pw.Container(height: 1, decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(style: pw.BorderStyle.dotted, width: 1.2)))))])))));
+      // Tiga baris titik-titik untuk ditulis tangan orang tua.
+      refleksiContent.add(pw.Column(children: List.generate(
+        3,
+        (i) => pw.Container(
+          width: double.infinity,
+          margin: const pw.EdgeInsets.only(bottom: 20, left: 10, right: 10),
+          decoration: const pw.BoxDecoration(
+            border: pw.Border(
+              bottom: pw.BorderSide(style: pw.BorderStyle.dotted, width: 1.2),
+            ),
+          ),
+        ),
+      )));
     }
     mainWidgets.add(pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: refleksiContent));
     
