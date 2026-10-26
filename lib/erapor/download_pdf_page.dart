@@ -246,16 +246,39 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> with LocaleAwareState
             .trim()
             .replaceAll(RegExp(r'\s+'), '_');
 
-        // Nama guru (wali kelas) untuk blok tanda tangan.
-        String? teacherName;
+        // Nama wali kelas — bisa lebih dari satu per kelas, semua dikumpulkan
+        // supaya tercetak lengkap di blok tanda tangan rapor.
+        final List<String> waliNames = [];
+        String? className;
         try {
-          final teachers = await apiService.getTable('teachers');
-          for (final t in teachers) {
-            if (t['wali_kelas']?.toString() == student['class']?.toString() &&
-                t['rombel_wali']?.toString() == student['rombel']?.toString() &&
-                t['angkatan_wali']?.toString() == student['batch']?.toString()) {
-              teacherName = t['name']?.toString();
-              break;
+          try {
+            final classes = await apiService.getTable('classes');
+            for (final c in classes) {
+              if (c['name']?.toString() == student['class']?.toString() &&
+                  c['rombel']?.toString() == student['rombel']?.toString() &&
+                  c['batch']?.toString() == student['batch']?.toString()) {
+                className = (c['class_name'] ?? '').toString().trim();
+                final cid = c['id']?.toString();
+                if (cid != null && cid.isNotEmpty) {
+                  final rel = await apiService.getClassTeachers(cid);
+                  for (final t in rel) {
+                    final n = (t['name'] ?? '').toString().trim();
+                    if (n.isNotEmpty) waliNames.add(n);
+                  }
+                }
+                break;
+              }
+            }
+          } catch (_) {}
+          if (waliNames.isEmpty) {
+            final teachers = await apiService.getTable('teachers');
+            for (final t in teachers) {
+              if (t['wali_kelas']?.toString() == student['class']?.toString() &&
+                  t['rombel_wali']?.toString() == student['rombel']?.toString() &&
+                  t['angkatan_wali']?.toString() == student['batch']?.toString()) {
+                final n = (t['name'] ?? '').toString().trim();
+                if (n.isNotEmpty) waliNames.add(n);
+              }
             }
           }
         } catch (_) {}
@@ -284,7 +307,9 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> with LocaleAwareState
           quranImg: quranImg,
           familyImg: familyImg,
           childrenImg: famlyImg,
-          teacherName: teacherName,
+          teacherName: waliNames.isEmpty ? null : waliNames.first,
+          teacherNames: waliNames,
+          className: className,
         );
 
         final bytes = await pdf.save();

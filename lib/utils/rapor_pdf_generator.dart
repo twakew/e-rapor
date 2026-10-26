@@ -70,12 +70,39 @@ class RaporPdfGenerator {
     pw.MemoryImage? quranImg,
     pw.MemoryImage? familyImg,
     pw.MemoryImage? childrenImg,
+    /// Satu nama wali kelas (cara lama — tetap didukung).
     String? teacherName,
+    /// Daftar wali kelas bila kelas punya lebih dari satu. Kalau diisi,
+    /// semua nama dicetak di blok tanda tangan.
+    List<String>? teacherNames,
+    /// Nama kelas tampilan (pengganti istilah "Rombel"). Kalau kosong,
+    /// dihitung dari jenjang + rombel.
+    String? className,
   }) async {
-    // 0. Tentukan Tanggal Rapor (Satu sumber untuk semua halaman)
-    final String reportDate = assessments.isNotEmpty 
-        ? _formatDate(assessments.firstWhere((a) => a['report_date'] != null, orElse: () => assessments.first)['report_date'] ?? assessments.first['created_at']) 
-        : _formatDate(DateTime.now().toIso8601String());
+    // 0. Tentukan Tanggal Rapor (Satu sumber untuk semua halaman).
+    // Diambil dari report_date yang diatur lewat menu "Edit Tanggal Rapor".
+    // Ditulis tanpa `orElse` bertipe ketat supaya aman untuk list bertipe
+    // apa pun (List<dynamic> maupun List<Map<String, Object>>).
+    String reportDate = _formatDate(DateTime.now().toIso8601String());
+    if (assessments.isNotEmpty) {
+      dynamic withDate;
+      for (final a in assessments) {
+        if (a is Map && a['report_date'] != null) {
+          withDate = a;
+          break;
+        }
+      }
+      final dynamic src = withDate ?? assessments.first;
+      final dynamic rawDate = (src is Map)
+          ? (src['report_date'] ?? src['created_at'])
+          : null;
+      reportDate = _formatDate(rawDate);
+    }
+
+    // Daftar wali kelas yang akan dicetak (bisa lebih dari satu).
+    final List<String> waliList = (teacherNames != null && teacherNames.isNotEmpty)
+        ? teacherNames.where((e) => e.trim().isNotEmpty).toList()
+        : (teacherName != null && teacherName.trim().isNotEmpty ? [teacherName] : <String>[]);
 
     // Normalisasi data siswa (Handle jika hasil join berupa List dari Supabase)
     final Map<String, dynamic> sData = (student is List && student.isNotEmpty) 
@@ -142,7 +169,11 @@ class RaporPdfGenerator {
       pw.SizedBox(height: 40),
       pw.Text("LAPORAN PERKEMBANGAN", style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
       pw.Text("PESERTA DIDIK TAMAN KANAK-KANAK ISLAM TERPADU", style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold), textAlign: pw.TextAlign.center),
-      pw.Text('"AL-HANIF LEDENG"', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+      pw.Text(
+        '"${(school['name']?.toString().trim().isNotEmpty == true ? school['name'].toString() : 'TKIT AL-HANIF LEDENG').toUpperCase()}"',
+        style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+        textAlign: pw.TextAlign.center,
+      ),
       pw.SizedBox(height: 80),
       pw.Container(width: double.infinity, padding: const pw.EdgeInsets.symmetric(horizontal: 100), child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         _coverRow("Nama Lembaga", ": ${school['name']?.toString().toUpperCase() ?? 'TKIT AL-HANIF LEDENG'}"),
@@ -231,7 +262,11 @@ class RaporPdfGenerator {
     final DateTime refDate = assessments.isNotEmpty && assessments.first['created_at'] != null ? DateTime.parse(assessments.first['created_at'].toString()) : DateTime.now();
 
     mainWidgets.add(pw.Row(children: [
-      pw.Expanded(child: pw.Column(children: [_box("Nama", val('name')), _box("Kelas", val('class')), _box("NIS", val('nis'))])),
+      pw.Expanded(child: pw.Column(children: [
+        _box("Nama", val('name')),
+        _box("Kelas", _classLabel(val('class'), val('rombel'), className)),
+        _box("NIS", val('nis')),
+      ])),
       pw.SizedBox(width: 20),
       pw.Expanded(child: pw.Column(children: [_box("Semester", semesterText), _box("Usia", _calcAge(val('birth_date'), refDate)), _box("Fase", "Fondasi")])),
     ]));
@@ -386,17 +421,19 @@ class RaporPdfGenerator {
     final List<pw.Widget> pertumbuhanContent = [];
     pertumbuhanContent.add(_catHeader("PERTUMBUHAN DAN KEHADIRAN ANAK", childrenImg));
     pertumbuhanContent.add(pw.SizedBox(height: 10));
+    // Lebar tetap (bukan Expanded) karena Row ini ada di dalam Column
+    // MultiPage yang tidak membatasi lebar -> Expanded memicu assertion.
     pertumbuhanContent.add(pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-      pw.Expanded(child: pw.Table(border: pw.TableBorder.all(), children: [
+      pw.SizedBox(width: 255, child: pw.Table(border: pw.TableBorder.all(), children: [
         _gRow("Berat Badan", "${getScore("Berat Badan")} kg"),
         _gRow("Tinggi Badan", "${getScore("Tinggi Badan")} cm"),
         _gRow("Lingkar Kepala", "${getScore("Lingkar Kepala")} cm"),
       ])),
       pw.SizedBox(width: 15),
-      pw.Expanded(child: pw.Table(border: pw.TableBorder.all(), children: [
+      pw.SizedBox(width: 255, child: pw.Table(border: pw.TableBorder.all(), children: [
         _gRow("Hadir", getScore("Hadir")),
-        _gRow("Sakit", getScore("Sakit")), 
-        _gRow("Izin", getScore("Izin")), 
+        _gRow("Sakit", getScore("Sakit")),
+        _gRow("Izin", getScore("Izin")),
         _gRow("Tanpa Keterangan", getScore("Tanpa Keterangan")),
       ])),
     ]));
@@ -406,28 +443,63 @@ class RaporPdfGenerator {
     // Blok tanda tangan: 2 kolom sejajar (Orang Tua/Wali & Guru Kelas),
     // lalu "Mengetahui Kepala Sekolah" di tengah bawah — bukan tabel
     // bersarang yang bikin nama guru berdesakan dengan titik-titik.
+    // Semua kolom tanda tangan dibagi RATA selebar halaman (Expanded), jadi
+    // blok Orang Tua/Wali bergeser ke kanan dan jaraknya seimbang dengan
+    // kolom wali kelas — tidak lagi menempel jauh di kiri.
+    // Lebar kolom dihitung eksplisit dari lebar area cetak A4 (595pt) minus
+    // margin 35pt kiri-kanan = 525pt. Expanded tidak dipakai karena Row ini
+    // berada di dalam Column MultiPage yang tidak memberi batas lebar.
+    // Tata letak mengikuti contoh rapor resmi (file DOCX):
+    //   kiri  : tanggal, "Orang Tua/Wali", titik-titik tanda tangan
+    //   kanan : "Guru Kelas <kelas>", lalu nama guru (kalau 2 wali,
+    //           kedua nama berdampingan rapi di bawah satu label)
+    const double sigArea = 510;
+    const double sigLeftW = 210;
+    final double sigRightW = sigArea - sigLeftW;
+    final List<String> namaGuru = waliList.isEmpty
+        ? [_teacherNames(student)]
+        : waliList;
+
     mainWidgets.add(pw.Row(
+      mainAxisSize: pw.MainAxisSize.min,
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Expanded(child: pw.Column(children: [
-          pw.Text(_signaturePlace(school, reportDate), style: const pw.TextStyle(fontSize: 10)),
-          pw.SizedBox(height: 4),
-          pw.Text("Orang Tua/Wali", style: const pw.TextStyle(fontSize: 10)),
-          pw.SizedBox(height: 55),
-          pw.Text("...................................", style: const pw.TextStyle(fontSize: 10)),
-        ])),
-        pw.SizedBox(width: 20),
-        pw.Expanded(child: pw.Column(children: [
-          pw.Text(" ", style: const pw.TextStyle(fontSize: 10)),
-          pw.SizedBox(height: 4),
-          pw.Text("Guru Kelas ${val('class')}", style: const pw.TextStyle(fontSize: 10)),
-          pw.SizedBox(height: 55),
-          pw.Text(
-            teacherName ?? _teacherNames(student),
-            textAlign: pw.TextAlign.center,
-            style: const pw.TextStyle(fontSize: 10),
-          ),
-        ])),
+        pw.SizedBox(
+          width: sigLeftW,
+          child: pw.Column(children: [
+            pw.Text(_signaturePlace(school, reportDate),
+                style: const pw.TextStyle(fontSize: 10)),
+            pw.SizedBox(height: 4),
+            pw.Text("Orang Tua/Wali",
+                style: const pw.TextStyle(fontSize: 10)),
+            pw.SizedBox(height: 55),
+            pw.Text(".........................",
+                style: const pw.TextStyle(fontSize: 10)),
+          ]),
+        ),
+        pw.SizedBox(
+          width: sigRightW,
+          child: pw.Column(children: [
+            pw.Text("Guru Kelas ${val('class')}",
+                textAlign: pw.TextAlign.center,
+                style: const pw.TextStyle(fontSize: 10)),
+            pw.SizedBox(height: 55),
+            // Nama guru: 1 wali -> satu baris; 2 wali -> berjajar sejajar.
+            pw.Row(
+              mainAxisSize: pw.MainAxisSize.min,
+              mainAxisAlignment: pw.MainAxisAlignment.center,
+              children: [
+                for (int i = 0; i < namaGuru.length; i++) ...[
+                  if (i > 0) pw.SizedBox(width: 14),
+                  pw.Text(namaGuru[i],
+                      textAlign: pw.TextAlign.center,
+                      style: pw.TextStyle(
+                          fontSize: 10, fontWeight: pw.FontWeight.bold)),
+                ],
+              ],
+            ),
+          ]),
+        ),
       ],
     ));
     mainWidgets.add(pw.SizedBox(height: 35));
@@ -445,8 +517,8 @@ class RaporPdfGenerator {
     ])));
 
     pdf.addPage(pw.MultiPage(
-      pageFormat: PdfPageFormat.a4, 
-      margin: const pw.EdgeInsets.all(35), 
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(35),
       build: (c) => mainWidgets,
     ));
   }
@@ -491,6 +563,19 @@ class RaporPdfGenerator {
   /// Nama lembaga untuk blok tanda tangan kepala sekolah, diambil dari data
   /// sekolah nyata (kolom `name`). Kalau kosong pakai label netral supaya tidak
   /// mencetak nama sekolah yang salah/hardcoded.
+  /// Label kelas untuk dicetak. Utamakan `class_name` (nama kelas bebas),
+  /// lalu gabungan jenjang + rombel, terakhir jenjang saja.
+  static String _classLabel(String kelas, String rombel, String? className) {
+    final cn = (className ?? '').trim();
+    if (cn.isNotEmpty) return cn;
+    final k = kelas.trim();
+    final r = rombel.trim();
+    if (k.isEmpty && r.isEmpty) return '-';
+    if (r.isEmpty) return k;
+    if (k.isEmpty) return r;
+    return '$k $r';
+  }
+
   static String _schoolHeaderName(dynamic school) {
     if (school is Map) {
       final n = school['name']?.toString().trim();

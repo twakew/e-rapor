@@ -202,20 +202,46 @@ class _DetailRaporPageState extends State<DetailRaporPage> with LocaleAwareState
 
       final school = await apiService.getFirstRow('school_data') ?? {};
 
-      // Cari nama wali kelas (guru) dari tabel teachers supaya blok tanda
-      // tangan menampilkan nama guru, bukan titik-titik.
-      String? teacherName;
+      // Cari nama wali kelas. Kelas bisa punya LEBIH DARI SATU wali, jadi
+      // semua nama dikumpulkan untuk dicetak di blok tanda tangan.
+      final List<String> waliNames = [];
+      String? className;
       try {
-        final teachers = await apiService.getTable('teachers');
         final cls = widget.student['class']?.toString();
         final rombel = widget.student['rombel']?.toString();
         final batch = widget.student['batch']?.toString();
-        for (final t in teachers) {
-          if (t['wali_kelas']?.toString() == cls &&
-              t['rombel_wali']?.toString() == rombel &&
-              t['angkatan_wali']?.toString() == batch) {
-            teacherName = t['name']?.toString();
-            break;
+
+        // 1. Lewat relasi class_teachers (sumber utama, mendukung multi wali).
+        try {
+          final classes = await apiService.getTable('classes');
+          for (final c in classes) {
+            if (c['name']?.toString() == cls &&
+                c['rombel']?.toString() == rombel &&
+                c['batch']?.toString() == batch) {
+              className = (c['class_name'] ?? '').toString().trim();
+              final cid = c['id']?.toString();
+              if (cid != null && cid.isNotEmpty) {
+                final rel = await apiService.getClassTeachers(cid);
+                for (final t in rel) {
+                  final n = (t['name'] ?? '').toString().trim();
+                  if (n.isNotEmpty) waliNames.add(n);
+                }
+              }
+              break;
+            }
+          }
+        } catch (_) {}
+
+        // 2. Fallback: kolom lama di tabel teachers.
+        if (waliNames.isEmpty) {
+          final teachers = await apiService.getTable('teachers');
+          for (final t in teachers) {
+            if (t['wali_kelas']?.toString() == cls &&
+                t['rombel_wali']?.toString() == rombel &&
+                t['angkatan_wali']?.toString() == batch) {
+              final n = (t['name'] ?? '').toString().trim();
+              if (n.isNotEmpty) waliNames.add(n);
+            }
           }
         }
       } catch (_) {}
@@ -253,7 +279,9 @@ class _DetailRaporPageState extends State<DetailRaporPage> with LocaleAwareState
         quranImg: images[6],
         familyImg: images[7],
         childrenImg: images[8],
-        teacherName: teacherName,
+        teacherName: waliNames.isEmpty ? null : waliNames.first,
+        teacherNames: waliNames,
+        className: className,
       );
 
       await Printing.layoutPdf(
