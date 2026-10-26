@@ -31,6 +31,9 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
   List<dynamic> _filteredStudents = [];
   /// Wali kelas bisa lebih dari satu — semua ditampilkan di kartu profil.
   List<Map<String, dynamic>> _teacherList = [];
+  /// Semua guru (dipakai dialog pilih wali kelas saat edit).
+  List<Map<String, dynamic>> _allTeachers = [];
+  bool _savingTeachers = false;
   final TextEditingController _searchController = TextEditingController();
 
   // Stats
@@ -108,6 +111,7 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
       // 2. Fetch Teacher Data (Wali Kelas) — bisa lebih dari satu.
       Map<String, dynamic>? teacher;
       List<Map<String, dynamic>> teacherList = [];
+      List<Map<String, dynamic>> allTeachersCache = [];
       try {
         List<dynamic> teachersData = [];
         if (widget.userRole == 'User') {
@@ -122,6 +126,10 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
         }
         
         final List allTeachers = teachersData;
+        allTeachersCache = List<Map<String, dynamic>>.from(
+          teachersData.map((e) => Map<String, dynamic>.from(e as Map)),
+        );
+        _allTeachers = allTeachersCache;
         final scTClass = superClean(widget.classData['kelas']);
         final scTRombel = superClean(widget.classData['rombel']);
         final scTBatch = superClean(widget.classData['angkatan']);
@@ -211,6 +219,114 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
     } catch (e) {
       debugPrint('Error fetching class data: $e');
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// Dialog untuk menambah/mengurangi wali kelas langsung dari Detail Kelas.
+  Future<void> _showEditWaliDialog() async {
+    final classId = widget.classData['id']?.toString();
+    if (classId == null || classId.isEmpty) {
+      NotificationHelper.show(context, 'Data kelas belum tersimpan, tidak bisa diubah', isError: true);
+      return;
+    }
+
+    // Pastikan daftar guru sudah dimuat.
+    if (_allTeachers.isEmpty) {
+      try {
+        final rows = await apiService.getTable('teachers');
+        _allTeachers = List<Map<String, dynamic>>.from(
+          rows.map((e) => Map<String, dynamic>.from(e as Map)),
+        );
+      } catch (e) {
+        if (mounted) {
+          NotificationHelper.show(context, 'Gagal memuat data guru', isError: true);
+        }
+        return;
+      }
+    }
+    if (!mounted) return;
+
+    final result = await showDialog<List<Map<String, dynamic>>>(
+      context: context,
+      builder: (ctx) {
+        final temp = <Map<String, dynamic>>[..._teacherList];
+        return StatefulBuilder(
+          builder: (ctx, setDlg) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Text(AppStrings.tr('Pilih Wali Kelas'),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            content: SizedBox(
+              width: MediaQuery.of(ctx).size.width < 480
+                  ? MediaQuery.of(ctx).size.width * 0.82
+                  : 420,
+              height: MediaQuery.of(ctx).size.height < 700 ? 360 : 420,
+              child: _allTeachers.isEmpty
+                  ? Center(child: Text(AppStrings.tr('Belum ada data guru')))
+                  : ListView.builder(
+                      itemCount: _allTeachers.length,
+                      itemBuilder: (_, i) {
+                        final t = _allTeachers[i];
+                        final sel = temp.any((x) => x['id'] == t['id']);
+                        return CheckboxListTile(
+                          value: sel,
+                          onChanged: (v) {
+                            setDlg(() {
+                              if (v == true) {
+                                temp.add(t);
+                              } else {
+                                temp.removeWhere((x) => x['id'] == t['id']);
+                              }
+                            });
+                          },
+                          dense: true,
+                          title: Text(t['name'] ?? '-', style: const TextStyle(fontSize: 13)),
+                          subtitle: Text(
+                            '${t['role'] ?? 'Guru'}${(t['subject'] ?? '').toString().isNotEmpty ? ' • ${t['subject']}' : ''}',
+                            style: TextStyle(fontSize: 11, color: textMuted),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(AppStrings.tr('Batal')),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, temp),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primaryBlue,
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(AppStrings.tr('Simpan')),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (result == null || !mounted) return;
+
+    setState(() => _savingTeachers = true);
+    try {
+      await apiService.setClassTeachers(
+        classId,
+        result.map((t) => t['id'].toString()).toList(),
+      );
+      if (!mounted) return;
+      setState(() {
+        _teacherList = result;
+        _savingTeachers = false;
+      });
+      NotificationHelper.show(context, 'Wali kelas berhasil diperbarui');
+      // Muat ulang supaya data wali dari server sinkron.
+      _fetchData();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _savingTeachers = false);
+      NotificationHelper.show(context, 'Gagal menyimpan wali kelas', isError: true);
     }
   }
 
@@ -350,6 +466,29 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
                 ),
               ),
               _statusBadge(widget.classData['status']),
+              if (widget.userRole != 'User') ...[
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: _savingTeachers ? null : _showEditWaliDialog,
+                  icon: _savingTeachers
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(Icons.edit_rounded, size: 15, color: textDark),
+                  label: Text(
+                    AppStrings.tr('Edit Wali'),
+                    style: TextStyle(color: textDark, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    side: BorderSide(color: borderColor),
+                    backgroundColor: AppColors.cardWhite,
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 20),
