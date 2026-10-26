@@ -54,11 +54,18 @@ class _DetailAngkatanPageState extends State<DetailAngkatanPage> with LocaleAwar
     super.dispose();
   }
 
+  /// Samakan bentuk nama kelas supaya "TK A" (label tab) dan "TKA"
+  /// (isi kolom class di database) dianggap sama. Tanpa ini filter
+  /// TK A / TK B selalu kosong padahal siswanya ada.
+  static String _normalizeClass(String? raw) =>
+      (raw ?? '').toString().toUpperCase().replaceAll(RegExp(r'\s+'), '');
+
   void _applyFilters() {
     final query = _searchController.text.toLowerCase();
     setState(() {
       _filteredStudents = _allStudents.where((s) {
-        final matchesFilter = _selectedFilter == 'Semua' || s['class']?.toString().toUpperCase() == _selectedFilter;
+        final matchesFilter = _selectedFilter == 'Semua' ||
+            _normalizeClass(s['class']?.toString()) == _normalizeClass(_selectedFilter);
         final name = (s['name'] ?? '').toString().toLowerCase();
         final matchesSearch = name.contains(query);
         return matchesFilter && matchesSearch;
@@ -272,9 +279,9 @@ class _DetailAngkatanPageState extends State<DetailAngkatanPage> with LocaleAwar
                     children: [
                       _filterTab('Semua'),
                       const SizedBox(width: 8),
-                      _filterTab('TK A'),
+                      _filterTab('TKA'),
                       const SizedBox(width: 8),
-                      _filterTab('TK B'),
+                      _filterTab('TKB'),
                     ],
                   ),
                 ),

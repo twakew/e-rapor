@@ -112,9 +112,12 @@ class _AngkatanPageState extends State<AngkatanPage> with LocaleAwareState {
         } else {
           batchMap[batch]!['aktif'] = (batchMap[batch]!['aktif'] as int) + 1;
         }
-        String className = s['class']?.toString().toUpperCase().trim() ?? '';
-        if (className == 'TK A') batchMap[batch]!['tkA'] = (batchMap[batch]!['tkA'] as int) + 1;
-        if (className == 'TK B') batchMap[batch]!['tkB'] = (batchMap[batch]!['tkB'] as int) + 1;
+        // Database menyimpan "TKA"/"TKB" (tanpa spasi); jangan bandingkan
+        // dengan "TK A" atau hitungan per kelas akan selalu 0.
+        String className =
+            (s['class']?.toString() ?? '').toUpperCase().replaceAll(RegExp(r'\s+'), '');
+        if (className == 'TKA') batchMap[batch]!['tkA'] = (batchMap[batch]!['tkA'] as int) + 1;
+        if (className == 'TKB') batchMap[batch]!['tkB'] = (batchMap[batch]!['tkB'] as int) + 1;
       }
 
       List<Map<String, dynamic>> result = batchMap.values.toList();
