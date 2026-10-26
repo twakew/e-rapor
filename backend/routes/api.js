@@ -3,7 +3,7 @@ const router = express.Router();
 const db = require('../db');
 const { verifyToken } = require('../middleware/auth');
 const lockout = require('../lockout');
-const { broadcast, broadcastSilent } = require('../events');
+const { broadcast, broadcastSilent, pushToStudent } = require('../events');
 
 // Tabel yang boleh diakses lewat API generik (satu sumber kebenaran).
 // CATATAN: 'batches' TIDAK ada di sini karena tabelnya tidak pernah dibuat —
@@ -80,6 +80,53 @@ function buildNotifMessage(table, type, row) {
 // tombol "Bagikan ke Siswa" (RPC publish_rapor).
 function notify(type, table, actor, message) {
   broadcast(type, table, actor, message);
+}
+
+// ---------------------------------------------------------------------------
+// Push ke SEMUA akun SISWA (bukan staf)
+// ---------------------------------------------------------------------------
+// Dipakai untuk pengumuman, dokumentasi, dan event yang relevan bagi siswa.
+// Penerima = device_tokens yang user_id-nya NIS siswa (bukan profiles.id).
+// Siswa yang baru dibuat otomatis punya password, jadi mereka bisa login dan
+// perangkatnya akan terdaftar -> langsung ikut menerima push berikutnya.
+async function pushToAllStudents(title, body, data) {
+  try {
+    const fcm = require('../firebase');
+    if (!fcm.enabled) return { sent: 0 };
+    const r = await db.query(`
+      SELECT DISTINCT dt.token
+        FROM device_tokens dt
+        JOIN students s ON s.nis = dt.user_id
+    `);
+    const tokens = r.rows.map((x) => x.token).filter(Boolean);
+    if (tokens.length === 0) return { sent: 0 };
+    const resp = await fcm.messaging.sendEachForMulticast({
+      tokens,
+      notification: { title, body },
+      data: Object.fromEntries(
+        Object.entries(data || {}).map(([k, v]) => [k, String(v)])
+      ),
+      android: {
+        priority: 'high',
+        notification: { channelId: 'lapor_sekolah_v2', sound: 'default' },
+      },
+    });
+    const invalid = [];
+    (resp.responses || []).forEach((rr, i) => {
+      const code = rr.error && rr.error.code;
+      if (code === 'messaging/registration-token-not-registered'
+        || code === 'messaging/invalid-registration-token') {
+        invalid.push(tokens[i]);
+      }
+    });
+    if (invalid.length > 0) {
+      await db.query('DELETE FROM device_tokens WHERE token = ANY($1)', [invalid]);
+    }
+    return { sent: resp.successCount || 0, failed: resp.failureCount || 0 };
+  } catch (e) {
+    console.warn('[FCM] pushToAllStudents gagal:', e && e.message);
+    return { sent: 0 };
+  }
 }
 
 // --- Security guards -------------------------------------------------------
@@ -293,12 +340,22 @@ router.post('/device-tokens', async (req, res) => {
     return res.status(400).json({ error: 'token wajib diisi' });
   }
   try {
+    const uid = user_id != null ? String(user_id) : null;
+    // Satu akun = SATU token aktif. Dulu token lama tidak dihapus, sehingga
+    // satu akun bisa punya 4 token (login berulang / reinstall) dan
+    // notifikasinya muncul DOBEL di HP yang sama. Sekarang token lama milik
+    // user ini dibuang lebih dulu.
+    if (uid) {
+      await db.query(
+        'DELETE FROM device_tokens WHERE user_id = $1 AND token <> $2', [uid, token]
+      );
+    }
     await db.query(
       `INSERT INTO device_tokens (token, user_id, platform, updated_at)
        VALUES ($1, $2, $3, now())
        ON CONFLICT (token) DO UPDATE
          SET user_id = EXCLUDED.user_id, updated_at = now()`,
-      [token, user_id != null ? String(user_id) : null, 'android']
+      [token, uid, 'android']
     );
     res.json({ success: true });
   } catch (err) {
@@ -498,6 +555,27 @@ router.post('/:table', async (req, res) => {
     // tidak membanjiri notifikasi.
     notify('insert', table, req.userId,
       await buildNotifMessage(table, 'insert', inserted[0]));
+
+    // SISWA BARU: kirim sapaan ke akun siswa itu sendiri (kalau perangkatnya
+    // sudah terdaftar). Password awal = NIS, jadi orang tua bisa langsung
+    // login lalu menerima notifikasi absensi/dokumentasi/rapor berikutnya.
+    if (table === 'students' && inserted.length > 0) {
+      const nisList = inserted.map((s) => s.nis).filter(Boolean);
+      if (nisList.length > 0) {
+        const t = await db.query(
+          'SELECT token FROM device_tokens WHERE user_id = ANY($1)',
+          [nisList.map(String)]
+        ).catch(() => ({ rows: [] }));
+        if (t.rows.length > 0) {
+          pushToStudent(
+            String(inserted[0].nis),
+            '👋 Akun Siswa Aktif',
+            `Akun ${inserted[0].name || 'siswa'} sudah dibuat. Kata sandi awal = NIS.`,
+            { table: 'students', screen: 'profil' }
+          );
+        }
+      }
+    }
 
     // Bulk -> balas array; single -> balas objek (kompatibel dengan klien lama).
     res.status(201).json(stripStudentSecrets(isBulk ? inserted : inserted[0]));
@@ -719,26 +797,58 @@ router.post('/:table/upsert', async (req, res) => {
     // Pesan notifikasi yang informatif: untuk absensi sebut NAMA SISWA + status
     // (mis. "Absensi: Ahmad Fauzi — Hadir"); untuk tabel lain pakai baris pertama.
     let notifMsg = null;
+
     if (table === 'attendance' && results.length > 0) {
+      // ABSENSI: kirim notifikasi ke AKUN SISWA MASING-MASING (per akun),
+      // bukan satu pesan gabungan ke semua perangkat.
+      //
+      // Alur: guru scan QR -> upsert attendance -> setiap siswa yang
+      // di-scan menerima push "Absensi: Ahmad Fauzi — Hadir" di HP-nya
+      // sendiri (walau aplikasi tertutup). Staf tetap dapat ringkasan
+      // lewat SSE/notifikasi biasa.
       const ids = [...new Set(results.map((r) => r.student_id).filter(Boolean))];
-      if (ids.length > 0) {
-        const nameRows = await db.query(
-          'SELECT id, name FROM students WHERE id = ANY($1)', [ids]);
-        const nameById = new Map(nameRows.rows.map((r) => [String(r.id), r.name]));
-        const parts = results
-          .filter((r) => r.status)
-          .slice(0, 3)
-          .map((r) => {
-            const nm = nameById.get(String(r.student_id)) || 'Siswa';
-            return `${nm} — ${r.status}`;
-          });
-        if (parts.length > 0) {
-          notifMsg = 'Absensi: ' + parts.join(', ') +
-            (results.length > 3 ? ` (+${results.length - 3} lagi)` : '');
-        }
+      const nameRows = ids.length
+        ? await db.query('SELECT id, name, nis FROM students WHERE id = ANY($1)', [ids])
+        : { rows: [] };
+      const byId = new Map(nameRows.rows.map((r) => [String(r.id), r]));
+
+      // Kirim satu push per siswa (maks 50 supaya tidak membanjiri FCM).
+      for (const row of results.slice(0, 50)) {
+        const st = byId.get(String(row.student_id));
+        if (!st || !st.nis || !row.status) continue;
+        pushToStudent(
+          st.nis,
+          '✅ Absensi Kehadiran',
+          `${st.name} — ${row.status}\n${row.date || ''}`.trim(),
+          { table: 'attendance', screen: 'absensi', nis: st.nis, status: row.status }
+        );
+      }
+
+      // Ringkasan untuk staf (SSE + push staf).
+      const parts = results
+        .filter((r) => r.status)
+        .slice(0, 3)
+        .map((r) => {
+          const st = byId.get(String(r.student_id));
+          return `${st ? st.name : 'Siswa'} — ${r.status}`;
+        });
+      if (parts.length > 0) {
+        notifMsg = 'Absensi: ' + parts.join(', ') +
+          (results.length > 3 ? ` (+${results.length - 3} lagi)` : '');
       }
     } else if (results.length > 0) {
       notifMsg = await buildNotifMessage(table, 'upsert', results[0]);
+    }
+
+    // DOKUMENTASI: siswa perlu tahu ada foto/kegiatan baru -> push ke semua
+    // akun siswa (bukan hanya staf). Judul memakai judul dokumentasi.
+    if (table === 'documentation' && results.length > 0) {
+      const d0 = results[0];
+      pushToAllStudents(
+        '📷 Dokumentasi Baru',
+        d0.title ? String(d0.title) : 'Ada dokumentasi kegiatan baru.',
+        { table: 'documentation', screen: 'dokumentasi' }
+      );
     }
 
     notify('upsert', table, req.userId, notifMsg);
@@ -788,7 +898,7 @@ router.post('/rpc/send-push-notification', requireStaff, async (req, res) => {
       ),
       android: {
         priority: 'high',
-        notification: { channelId: 'lapor_sekolah_channel', sound: 'default' },
+        notification: { channelId: 'lapor_sekolah_v2', sound: 'default' },
       },
     };
 
@@ -1118,7 +1228,7 @@ router.post('/rpc/publish_rapor', requireStaff, async (req, res) => {
             data: { table: 'assessments', screen: 'rapor', semester: String(sem ?? '') },
             android: {
               priority: 'high',
-              notification: { channelId: 'lapor_sekolah_channel', sound: 'default' },
+              notification: { channelId: 'lapor_sekolah_v2', sound: 'default' },
             },
           };
           const resp = await fcm.messaging.sendEachForMulticast(payload);

@@ -420,6 +420,23 @@ class PushNotificationService {
       final myId = _myUserId;
       if (myId != null && ev.actor != null && ev.actor == myId) return;
 
+      // CEGAH NOTIFIKASI DOBEL.
+      //
+      // Server mengirim DUA jalur untuk setiap perubahan:
+      //   1) SSE  -> app yang sedang TERBUKA menampilkan notifikasi lokal
+      //   2) FCM  -> push yang tampil walau app tertutup/background
+      //
+      // Kalau keduanya aktif bersamaan (app di background, SSE masih nyambung),
+      // user menerima DUA notifikasi untuk satu kejadian. Karena FCM sudah
+      // menangani SEMUA tabel (lihat sendPush() di backend), notifikasi lokal
+      // dari SSE tidak diperlukan lagi — cukup refresh data (sudah ditangani
+      // tiap halaman lewat RealtimeService).
+      //
+      // Catatan: kalau FCM tidak tersedia (mis. desktop, atau google-services
+      // belum dipasang), _fcmReady=false dan notifikasi lokal tetap dipakai
+      // supaya fitur tidak hilang.
+      if (_ready) return;
+
       final info = _tableInfo[ev.table];
       if (info == null) return;
 

@@ -1,6 +1,9 @@
 package com.alhanif.laporsekolaherapor
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.ContentValues
+import android.media.AudioAttributes
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -11,6 +14,56 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     private val channelName = "lapor/files"
+
+    companion object {
+        // Harus SAMA dengan default_notification_channel_id di AndroidManifest
+        // dan channelId pada payload FCM backend.
+        const val CHANNEL_ID = "lapor_sekolah_v2"
+    }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        createNotificationChannel()
+    }
+
+    /**
+     * Buat channel notifikasi dengan importance TINGGI secara eksplisit.
+     *
+     * Tanpa ini, FCM membuat channel default (importance DEFAULT) saat push
+     * pertama tiba. Channel itu "userSet=true" sehingga tidak bisa dinaikkan
+     * lagi oleh aplikasi — akibatnya notifikasi masuk ke arsip TAPI tidak
+     * muncul sebagai popup/banner di layar (persis bug yang dilaporkan).
+     *
+     * Channel yang dibuat di sini memakai importance HIGH + suara + getar,
+     * jadi notifikasi absensi/rapor/dokumentasi tampil walau app tertutup.
+     */
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val mgr = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        // ID baru (v2): channel lama "lapor_sekolah_channel" sudah terlanjur
+        // diturunkan importance-nya oleh sistem/user (userSet=true) sehingga
+        // TIDAK bisa dinaikkan lagi. Channel baru memaksa importance HIGH.
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            "Notifikasi Sekolah",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Absensi, rapor, dokumentasi, dan pengumuman sekolah"
+            enableLights(true)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 400, 200, 400)
+            setShowBadge(true)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            setSound(
+                android.provider.Settings.System.DEFAULT_NOTIFICATION_URI,
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+        }
+        mgr.createNotificationChannel(channel)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

@@ -67,6 +67,13 @@ async function sendPush(table, message, actor) {
     if (STAFF_ONLY_TABLES.has(table)) {
       rows = rows.filter((x) => x.role && STAFF_ROLES.has(x.role));
     }
+    // ABSENSI: push per-siswa sudah ditangani pushToStudent() di routes/api.js
+    // (satu notifikasi untuk akun yang di-scan). Kalau di sini juga dikirim,
+    // satu scan menghasilkan DUA notifikasi di HP siswa (dobel).
+    // Jadi untuk absensi: kirim HANYA ke perangkat staf.
+    if (table === 'attendance') {
+      rows = rows.filter((x) => x.role && STAFF_ROLES.has(x.role));
+    }
     // Jangan kirim ke perangkat milik user yang MELAKUKAN aksi (dia sudah
     // tahu; biar tidak mengganggu). Kirim ke perangkat lain.
     if (actor) {
@@ -85,7 +92,7 @@ async function sendPush(table, message, actor) {
       data: { table: String(table), screen: '' },
       android: {
         priority: 'high',
-        notification: { channelId: 'lapor_sekolah_channel', sound: 'default' },
+        notification: { channelId: 'lapor_sekolah_v2', sound: 'default' },
       },
     });
 
@@ -201,7 +208,7 @@ async function pushToRoles(roles, title, body, data) {
       ),
       android: {
         priority: 'high',
-        notification: { channelId: 'lapor_sekolah_channel', sound: 'default' },
+        notification: { channelId: 'lapor_sekolah_v2', sound: 'default' },
       },
     });
 
@@ -245,12 +252,66 @@ async function pushToUser(userId, title, body, data) {
       ),
       android: {
         priority: 'high',
-        notification: { channelId: 'lapor_sekolah_channel', sound: 'default' },
+        notification: { channelId: 'lapor_sekolah_v2', sound: 'default' },
       },
     });
     return { sent: resp.successCount, failed: resp.failureCount };
   } catch (e) {
     console.warn('[FCM] pushToUser gagal:', e && e.message);
+    return { sent: 0 };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// PUSH KHUSUS SATU SISWA (absensi)
+// ---------------------------------------------------------------------------
+// Absensi dikirim ke AKUN SISWA YANG DI-SCAN saja, bukan ke semua HP siswa.
+//
+// Kenapa perlu: sendPush(table,...) mengirim ke SEMUA perangkat (kecuali
+// staf-only). Untuk absensi itu salah — orang tua Ahmad tidak perlu menerima
+// notifikasi "Aisyah — Hadir". Di sini penerima ditentukan oleh NIS siswa.
+//
+// device_tokens.user_id untuk siswa berisi NIS (lihat loginpath.dart ->
+// PushNotificationService.login(nis)), jadi pencocokannya langsung.
+async function pushToStudent(nis, title, body, data) {
+  try {
+    if (!nis) return { sent: 0 };
+    const fcm = require('./firebase');
+    if (!fcm.enabled) return { sent: 0 };
+    const db = require('./db');
+
+    const r = await db.query(
+      'SELECT token FROM device_tokens WHERE user_id = $1', [String(nis)]
+    );
+    const tokens = [...new Set(r.rows.map((x) => x.token).filter(Boolean))];
+    if (tokens.length === 0) return { sent: 0 };
+
+    const resp = await fcm.messaging.sendEachForMulticast({
+      tokens,
+      notification: { title, body },
+      data: Object.fromEntries(
+        Object.entries(data || {}).map(([k, v]) => [k, String(v)])
+      ),
+      android: {
+        priority: 'high',
+        notification: { channelId: 'lapor_sekolah_v2', sound: 'default' },
+      },
+    });
+
+    const invalid = [];
+    resp.responses.forEach((rr, i) => {
+      const code = rr.error && rr.error.code;
+      if (code === 'messaging/registration-token-not-registered'
+        || code === 'messaging/invalid-registration-token') {
+        invalid.push(tokens[i]);
+      }
+    });
+    if (invalid.length > 0) {
+      await db.query('DELETE FROM device_tokens WHERE token = ANY($1)', [invalid]);
+    }
+    return { sent: resp.successCount, failed: resp.failureCount };
+  } catch (e) {
+    console.warn('[FCM] pushToStudent gagal:', e && e.message);
     return { sent: 0 };
   }
 }
@@ -261,5 +322,5 @@ function clientCount() {
 
 module.exports = {
   addClient, broadcast, broadcastSilent, clientCount,
-  pushToRoles, pushToUser,
+  pushToRoles, pushToUser, pushToStudent,
 };
