@@ -688,7 +688,7 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
                 activeColor: _primary,
                 onChanged: (v) => setState(() {
                   _selectAll = v ?? false;
-                  if (_selectAll) _selectedNis.clear();
+                  _selectedNis.clear();
                 }),
               ),
               Text(
@@ -728,20 +728,42 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
     );
   }
 
+  /// Ubah status centang satu siswa.
+  ///
+  /// Kasus penting: saat `_selectAll` masih true, `_selectedNis` kosong karena
+  /// "semua" tidak disimpan sebagai daftar. Kalau user melepas centang SATU
+  /// siswa, kita harus mengisi `_selectedNis` dengan siswa LAIN dulu — kalau
+  /// tidak, semua siswa ikut ter-uncheck dan hanya 1 yang dihitung terpilih.
+  void _toggleStudent(String nis) {
+    if (_selectAll) {
+      _selectedNis
+        ..clear()
+        ..addAll(_matchedStudents
+            .map((s) => (s['nis'] ?? '').toString())
+            .where((n) => n.isNotEmpty && n != nis));
+      _selectAll = false;
+      return;
+    }
+    if (_selectedNis.contains(nis)) {
+      _selectedNis.remove(nis);
+    } else {
+      _selectedNis.add(nis);
+    }
+    // Semua siswa tercentang lagi -> kembalikan ke mode "pilih semua".
+    if (_selectedNis.length == _matchedStudents.length &&
+        _matchedStudents.isNotEmpty) {
+      _selectAll = true;
+      _selectedNis.clear();
+    }
+  }
+
   Widget _studentRow(dynamic s, bool isMobile) {
     final nis = (s['nis'] ?? '').toString();
     final name = (s['name'] ?? '-').toString();
     final checked = _selectAll || _selectedNis.contains(nis);
 
     return InkWell(
-      onTap: () => setState(() {
-        _selectAll = false;
-        if (_selectedNis.contains(nis)) {
-          _selectedNis.remove(nis);
-        } else {
-          _selectedNis.add(nis);
-        }
-      }),
+      onTap: () => setState(() => _toggleStudent(nis)),
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
@@ -750,14 +772,7 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
             Checkbox(
               value: checked,
               activeColor: _primary,
-              onChanged: (v) => setState(() {
-                _selectAll = false;
-                if (v == true) {
-                  _selectedNis.add(nis);
-                } else {
-                  _selectedNis.remove(nis);
-                }
-              }),
+              onChanged: (v) => setState(() => _toggleStudent(nis)),
             ),
             Expanded(
               child: Column(
