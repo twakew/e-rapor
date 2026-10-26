@@ -1011,6 +1011,127 @@ router.post('/rpc/publish_rapor', requireStaff, async (req, res) => {
     sendError(res, err, 'POST /rpc/publish_rapor');
   }
 });
+// ============================================================
+// NAIK KELAS & KELULUSAN (massal per kelas/angkatan)
+// ------------------------------------------------------------
+// Body:
+//   p_class, p_rombel, p_batch  -> identitas kelas sumber (wajib)
+//   p_to_class, p_to_rombel, p_to_batch  -> tujuan naik kelas
+//     (p_to_batch opsional; default = tahun ajaran berikutnya)
+//   p_status -> 'Aktif' (naik kelas) atau 'Lulus' (kelulusan)
+//   p_nis_list -> opsional, batasi ke NIS tertentu saja
+// Aturan:
+//   - Hanya staf terverifikasi (requireStaff).
+//   - Siswa yang sudah 'Lulus'/'Keluar' tidak ikut diproses ulang.
+//   - Untuk kelulusan, kelas tidak diubah (hanya status) supaya riwayat
+//     kelas terakhir tetap terbaca di rapor.
+// ============================================================
+router.post('/rpc/naik_kelas', requireStaff, async (req, res) => {
+  const {
+    p_class, p_rombel, p_batch,
+    p_to_class, p_to_rombel, p_to_batch,
+    p_nis_list,
+  } = req.body || {};
+
+  if (!p_class || !p_batch) {
+    return res.status(400).json({ error: 'Kelas dan angkatan sumber wajib diisi' });
+  }
+
+  try {
+    // Bangun filter sumber. COALESCE dipakai karena sebagian data lama
+    // menyimpan rombel sebagai NULL, bukan '-'.
+    const params = [p_class, p_batch];
+    let where = `"class" = $1 AND batch = $2 AND COALESCE(status, 'Aktif') = 'Aktif'`;
+    if (p_rombel) {
+      params.push(p_rombel);
+      where += ` AND COALESCE(rombel, '-') = $${params.length}`;
+    }
+    if (Array.isArray(p_nis_list) && p_nis_list.length > 0) {
+      params.push(p_nis_list.map(String));
+      where += ` AND nis = ANY($${params.length})`;
+    }
+
+    const found = await db.query(
+      `SELECT id, nis, name FROM students WHERE ${where}`,
+      params
+    );
+    if (found.rows.length === 0) {
+      return res.json({ success: true, moved: 0, students: [] });
+    }
+
+    const ids = found.rows.map((r) => r.id);
+    const sets = [];
+    const upParams = [];
+    const add = (col, val) => {
+      upParams.push(val);
+      sets.push(`"${col}" = $${upParams.length}`);
+    };
+
+    if (p_to_class) add('class', p_to_class);
+    if (p_to_rombel) add('rombel', p_to_rombel);
+    if (p_to_batch) add('batch', String(p_to_batch));
+
+    upParams.push(ids);
+    const upd = await db.query(
+      `UPDATE students SET ${sets.join(', ')} WHERE id = ANY($${upParams.length}) RETURNING id, nis, name`,
+      upParams
+    );
+
+    notify('update', 'students', req.userId,
+      `${upd.rows.length} siswa naik kelas ke ${p_to_class ?? p_class} ${p_to_rombel ?? ''} ${p_to_batch ?? p_batch}`.trim());
+
+    res.json({
+      success: true,
+      moved: upd.rows.length,
+      from: { class: p_class, rombel: p_rombel ?? null, batch: p_batch },
+      to: { class: p_to_class ?? p_class, rombel: p_to_rombel ?? p_rombel ?? null, batch: p_to_batch ?? p_batch },
+      students: upd.rows,
+    });
+  } catch (err) {
+    sendError(res, err, 'POST /rpc/naik_kelas');
+  }
+});
+
+// Kelulusan: set status = 'Lulus'. Kelas TIDAK diubah agar riwayat kelas
+// terakhir tetap muncul di rapor & data siswa.
+router.post('/rpc/luluskan', requireStaff, async (req, res) => {
+  const { p_class, p_rombel, p_batch, p_nis_list } = req.body || {};
+
+  if (!p_class || !p_batch) {
+    return res.status(400).json({ error: 'Kelas dan angkatan wajib diisi' });
+  }
+
+  try {
+    const params = [p_class, p_batch];
+    let where = `"class" = $1 AND batch = $2 AND COALESCE(status, 'Aktif') = 'Aktif'`;
+    if (p_rombel) {
+      params.push(p_rombel);
+      where += ` AND COALESCE(rombel, '-') = $${params.length}`;
+    }
+    if (Array.isArray(p_nis_list) && p_nis_list.length > 0) {
+      params.push(p_nis_list.map(String));
+      where += ` AND nis = ANY($${params.length})`;
+    }
+
+    const upd = await db.query(
+      `UPDATE students SET status = 'Lulus' WHERE ${where} RETURNING id, nis, name, "class", rombel, batch`,
+      params
+    );
+
+    notify('update', 'students', req.userId,
+      `${upd.rows.length} siswa dinyatakan LULUS (${p_class} ${p_rombel ?? ''} ${p_batch})`.trim());
+
+    res.json({
+      success: true,
+      graduated: upd.rows.length,
+      class: { class: p_class, rombel: p_rombel ?? null, batch: p_batch },
+      students: upd.rows,
+    });
+  } catch (err) {
+    sendError(res, err, 'POST /rpc/luluskan');
+  }
+});
+
 router.post('/rpc/get_my_attendance', async (req, res) => {
   const { p_nis } = req.body;
   if (!p_nis) return res.status(400).json({ error: 'Missing p_nis' });

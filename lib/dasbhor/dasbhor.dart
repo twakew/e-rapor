@@ -35,6 +35,7 @@ import '../datasekolah/data_sekolah.dart';
 import '../datasekolah/edit_sekolah.dart';
 import '../datakelas/data_kelas_page.dart';
 import '../datakelas/detail_kelas_page.dart';
+import '../datakelas/naik_kelas_page.dart';
 import '../angkatan/detail_angkatan_page.dart';
 import '../dokumentasi/tambah_dokumentasi.dart';
 import '../dokumentasi/edit_dokumentasi.dart';
@@ -605,6 +606,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
                   _sidebarItem(Icons.person_outline, AppStrings.t('data_guru'), 28, isOtherActive: _selectedIndex == 16 || _selectedIndex == 11, isCollapsedOverride: effectivelyCollapsed),
                   _sidebarItem(Icons.business_outlined, AppStrings.t('data_kelas'), 12, isOtherActive: _selectedIndex == 17 || (_selectedIndex == 15 && _detailSiswaReturnIndex == 17), isCollapsedOverride: effectivelyCollapsed),
                   _sidebarItem(Icons.school_outlined, AppStrings.t('data_angkatan'), 6, isCollapsedOverride: effectivelyCollapsed),
+                  if (_userRole != 'User') _sidebarItem(Icons.trending_up_rounded, AppStrings.t('naik_kelas'), 32, isCollapsedOverride: effectivelyCollapsed),
 
                   _sidebarGroupLabel('KONTEN', effectivelyCollapsed),
                   _sidebarItem(Icons.image_outlined, AppStrings.t('dokumentasi'), 4, isCollapsedOverride: effectivelyCollapsed),
@@ -995,6 +997,12 @@ class _DasbhorPageState extends State<DasbhorPage> {
             });
           },
         );
+      case 32:
+        return NaikKelasPage(
+          userRole: _userRole,
+          isEmbedded: true,
+          onNavigate: (index) => setState(() => _selectedIndex = index),
+        );
       case 17:
         return DetailKelasPage(
           classData: _activeClassData ?? {},
@@ -1086,6 +1094,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
       if (_userRole != 'User') {'icon': Icons.edit_note_rounded, 'label': AppStrings.t('penilaian'), 'index': 3, 'color': AppColors.paleBlue},
       {'icon': Icons.picture_as_pdf_rounded, 'label': AppStrings.t('e_rapor_pdf'), 'index': 13, 'color': AppColors.paleGreen},
       {'icon': Icons.school_rounded, 'label': AppStrings.t('data_angkatan'), 'index': 6, 'color': AppColors.paleYellow},
+      if (_userRole != 'User') {'icon': Icons.trending_up_rounded, 'label': AppStrings.t('naik_kelas'), 'index': 32, 'color': AppColors.paleGreen},
       {'icon': Icons.collections_rounded, 'label': AppStrings.t('dokumentasi'), 'index': 4, 'color': AppColors.paleRed},
       {'icon': Icons.account_balance_rounded, 'label': AppStrings.t('profil_sekolah'), 'index': 7, 'color': AppColors.accent},
       {'icon': Icons.campaign_rounded, 'label': AppStrings.t('pengumuman'), 'index': 30, 'color': AppColors.paleBlue},
