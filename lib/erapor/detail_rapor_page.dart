@@ -10,6 +10,7 @@ import 'package:printing/printing.dart';
 import '../penilaian/input_nilai_page.dart';
 import '../utils/rapor_pdf_generator.dart';
 import '../utils/notification_helper.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class DetailRaporPage extends StatefulWidget {
   final dynamic student;
@@ -412,16 +413,14 @@ class _DetailRaporPageState extends State<DetailRaporPage> with LocaleAwareState
       ),
       child: Row(
         children: [
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(color: primaryGreen.withValues(alpha: 0.1), shape: BoxShape.circle),
-            child: Center(
-              child: Text(
-                widget.student['name']?[0]?.toUpperCase() ?? 'S',
-                style: TextStyle(color: primaryInk, fontWeight: FontWeight.bold, fontSize: 24),
-              ),
-            ),
+          // Foto profil siswa (bukan inisial huruf) — konsisten dengan
+          // halaman Data Siswa / Absensi / Detail Kelas.
+          MiniAvatar(
+            photoUrl: widget.student['photo_url']?.toString(),
+            name: widget.student['name']?.toString(),
+            radius: 30,
+            background: primaryGreen.withValues(alpha: 0.1),
+            foreground: primaryInk,
           ),
           const SizedBox(width: 16),
           Expanded(
