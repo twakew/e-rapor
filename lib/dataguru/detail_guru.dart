@@ -5,6 +5,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
 import 'tambah_guru.dart';
+import '../services/api_service.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class DetailGuruPage extends StatefulWidget {
   final dynamic teacher;
@@ -64,6 +66,28 @@ class _DetailGuruPageState extends State<DetailGuruPage> with LocaleAwareState, 
     if (front.isNotEmpty) full = "$front $full";
     if (back.isNotEmpty) full = "$full, $back";
     return full;
+  }
+
+  /// Simpan URL foto profil ke tabel teachers. String kosong = hapus foto.
+  Future<void> _savePhoto(String url) async {
+    final id = _teacher['id'];
+    if (id == null) return;
+    try {
+      final apiService = ApiService();
+      await apiService.update('teachers', id.toString(), {
+        'photo_url': url.isEmpty ? null : url,
+      });
+      if (!mounted) return;
+      setState(() {
+        _teacher = Map<String, dynamic>.from(_teacher)
+          ..['photo_url'] = url.isEmpty ? null : url;
+      });
+    } catch (e) {
+      if (mounted) {
+        NotificationHelper.show(context, 'Gagal menyimpan foto', isError: true);
+      }
+      rethrow;
+    }
   }
 
   Future<void> _launchWhatsApp(String phone) async {
@@ -182,15 +206,12 @@ class _DetailGuruPageState extends State<DetailGuruPage> with LocaleAwareState, 
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 80,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    color: AppColors.borderColor,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: Icon(Icons.person, size: 40, color: textMuted),
+                ProfilePhotoAvatar(
+                  photoUrl: _teacher['photo_url']?.toString(),
+                  name: _formatFullName(),
+                  size: 80,
+                  editable: widget.userRole != 'User',
+                  onSaved: (url) => _savePhoto(url),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -255,15 +276,12 @@ class _DetailGuruPageState extends State<DetailGuruPage> with LocaleAwareState, 
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 90,
-                  height: 110,
-                  decoration: BoxDecoration(
-                    color: AppColors.borderColor,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: Icon(Icons.person, size: 48, color: textMuted),
+                ProfilePhotoAvatar(
+                  photoUrl: _teacher['photo_url']?.toString(),
+                  name: _formatFullName(),
+                  size: 90,
+                  editable: widget.userRole != 'User',
+                  onSaved: (url) => _savePhoto(url),
                 ),
                 const SizedBox(width: 16),
                 Expanded(

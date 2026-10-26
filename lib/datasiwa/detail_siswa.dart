@@ -9,6 +9,7 @@ import 'package:screenshot/screenshot.dart';
 import 'package:gal/gal.dart';
 import 'dart:typed_data';
 import '../utils/notification_helper.dart';
+import '../widgets/profile_photo_avatar.dart';
 
 class DetailSiswaPage extends StatefulWidget {
   final dynamic student;
@@ -101,6 +102,27 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
   void dispose() {
     _tabController.dispose();
     super.dispose();
+  }
+
+  /// Simpan URL foto profil ke tabel students. String kosong = hapus foto.
+  Future<void> _savePhoto(String url) async {
+    final id = _student?['id'];
+    if (id == null) return;
+    try {
+      final apiService = ApiService();
+      await apiService.update('students', id.toString(), {
+        'photo_url': url.isEmpty ? null : url,
+      });
+      if (!mounted) return;
+      setState(() {
+        _student = Map<String, dynamic>.from(_student!)..['photo_url'] = url.isEmpty ? null : url;
+      });
+    } catch (e) {
+      if (mounted) {
+        NotificationHelper.show(context, 'Gagal menyimpan foto', isError: true);
+      }
+      rethrow;
+    }
   }
 
   Future<void> _refreshStudentData() async {
@@ -279,20 +301,12 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
               children: [
                 Column(
                   children: [
-                    Container(
-                      width: 70,
-                      height: 70,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.borderColor, width: 2),
-                        color: AppColors.borderColor,
-                      ),
-                      child: Center(
-                        child: Text(
-                          (_student['name'] ?? '?')[0].toUpperCase(),
-                          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: primaryTeal),
-                        ),
-                      ),
+                    ProfilePhotoAvatar(
+                      photoUrl: _student['photo_url']?.toString(),
+                      name: _student['name']?.toString(),
+                      size: 70,
+                      editable: widget.userRole != 'User',
+                      onSaved: (url) => _savePhoto(url),
                     ),
                     const SizedBox(height: 8),
                     _statusBadge(_student['status']),
@@ -382,20 +396,12 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 85,
-                height: 85,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.borderColor, width: 2),
-                  color: AppColors.borderColor,
-                ),
-                child: Center(
-                  child: Text(
-                    (_student['name'] ?? '?')[0].toUpperCase(),
-                    style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: primaryTeal),
-                  ),
-                ),
+              ProfilePhotoAvatar(
+                photoUrl: _student['photo_url']?.toString(),
+                name: _student['name']?.toString(),
+                size: 85,
+                editable: widget.userRole != 'User',
+                onSaved: (url) => _savePhoto(url),
               ),
               const SizedBox(height: 8),
               _statusBadge(_student['status']),
