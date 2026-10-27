@@ -202,8 +202,11 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
   ///
   /// Semua perbandingan memakai nilai yang sudah dinormalisasi, sehingga
   /// siswa dengan data "TK A"/"2025/2026"/rombel kosong tetap ikut terpilih.
+  ///
+  /// Angkatan WAJIB dipilih: tanpa angkatan, preview akan menampilkan semua
+  /// batch padahal backend memproses batch kosong saja (preview != hasil).
   List<dynamic> get _matchedStudents {
-    if (_srcClass == null) return [];
+    if (_srcClass == null || _srcBatch == null) return [];
     return _students.where((s) {
       // Kelas: bandingkan setelah normalisasi ("TK A" == "TKA").
       if (_normClass(s['class']) != _normClass(_srcClass)) return false;
