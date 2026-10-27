@@ -8,6 +8,7 @@ import '../services/api_service.dart';
 import '../services/raport_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../utils/notification_helper.dart';
+import '../widgets/date_picker_theme.dart';
 
 class InputNilaiPage extends StatefulWidget {
   final dynamic student;
@@ -630,18 +631,8 @@ class _InputNilaiPageState extends State<InputNilaiPage> with LocaleAwareState {
       initialDate: _reportDate,
       firstDate: DateTime(2020),
       lastDate: DateTime(2030),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: primaryGreen,
-              onPrimary: Colors.white,
-              onSurface: darkNavy,
-            ),
-          ),
-          child: child!,
-        );
-      },
+      // Tema kalender adaptif (terang/gelap) — lihat date_picker_theme.dart.
+      builder: datePickerThemeBuilder(accent: primaryGreen),
     );
     if (picked != null && picked != _reportDate) {
       if (mounted) {

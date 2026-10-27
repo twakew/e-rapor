@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../services/file_save_service.dart';
 import '../services/api_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
+import '../widgets/date_picker_theme.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'detail_rapor_page.dart';
 import '../utils/rapor_pdf_generator.dart';
@@ -508,16 +509,10 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> with LocaleAwareState
                       initialDate: _pbPublishDate,
                       firstDate: DateTime(2020),
                       lastDate: DateTime(2035),
-                      builder: (ctx, child) => Theme(
-                        data: Theme.of(ctx).copyWith(
-                          colorScheme: ColorScheme.light(
-                            primary: primaryTeal,
-                            onPrimary: Colors.white,
-                            onSurface: AppColors.textDark,
-                          ),
-                        ),
-                        child: child!,
-                      ),
+                      // Tema kalender adaptif (terang/gelap) — lihat
+                      // date_picker_theme.dart. Dulu dipaksa ColorScheme.light()
+                      // sehingga di mode gelap tanggal tidak terbaca.
+                      builder: datePickerThemeBuilder(accent: primaryTeal),
                     );
                     if (picked != null) {
                       setSheetState(() => _pbPublishDate = picked);

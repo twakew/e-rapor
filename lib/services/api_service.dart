@@ -292,8 +292,18 @@ class ApiService {
     return response.data;
   }
 
-  Future<void> delete(String table, String id) async {
-    await _dio.delete('/api/$table/$id');
+  Future<Map<String, dynamic>?> delete(
+    String table,
+    String id, {
+    bool hard = false,
+  }) async {
+    final res = await _dio.delete(
+      '/api/$table/$id',
+      // hard=true -> hapus permanen. Tanpa ini backend melakukan soft delete
+      // (students: status jadi 'Nonaktif', data nilai & absensi dipertahankan).
+      queryParameters: hard ? {'hard': 'true'} : null,
+    );
+    return res.data is Map ? Map<String, dynamic>.from(res.data) : null;
   }
 
   Future<void> deleteBulk(String table, Map<String, dynamic> where) async {

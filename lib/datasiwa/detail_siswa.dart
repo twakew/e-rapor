@@ -721,42 +721,89 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
   }
 
   Future<void> _deleteStudent() async {
-    // Show confirmation dialog
-    final confirmed = await showDialog<bool>(
+    // Dua pilihan: nonaktifkan (data nilai tetap) atau hapus permanen.
+    final pilihan = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(AppStrings.tr('Hapus Data')),
-        content: Text('Apakah Anda yakin ingin menghapus data siswa ${_student['name']}? Tindakan ini tidak dapat dibatalkan.'),
+        content: Text(
+          'Pilih cara menghapus data siswa ${_student['name']}:\n\n'
+          '• Nonaktifkan — data nilai & absensi tetap tersimpan, bisa dipulihkan.\n'
+          '• Hapus permanen — data siswa beserta nilai & absensinya hilang total '
+          'dan tidak bisa dikembalikan.',
+        ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(context, null),
             child: Text(AppStrings.tr('Batal')),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(context, 'soft'),
+            style: TextButton.styleFrom(foregroundColor: Colors.orange.shade800),
+            child: const Text('Nonaktifkan'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'hard'),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: Text(AppStrings.tr('Hapus')),
+            child: const Text('Hapus Permanen'),
           ),
         ],
       ),
     );
 
-    if (confirmed == true) {
-      try {
-        await ApiService().delete('students', _student['id'].toString());
-        
-        if (!mounted) return;
-        NotificationHelper.show(context, 'Data siswa berhasil dihapus');
-        if (widget.onNavigate != null) {
-          widget.onNavigate!(1); // Back to list
-        } else {
-          Navigator.pop(context);
-        }
-      } catch (e) {
-        debugPrint('Error deleting student: $e');
-        if (!mounted) return;
-        NotificationHelper.show(context, 'Gagal menghapus data siswa', isError: true);
+    if (pilihan == null) return;
+
+    if (pilihan == 'hard') {
+      if (!mounted) return;
+      final yakin = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Yakin hapus permanen?'),
+          content: Text(
+            'Data ${_student['name']} (NIS ${_student['nis']}) akan dihapus '
+            'PERMANEN beserta seluruh nilai dan riwayat absensinya.\n\n'
+            'Tindakan ini TIDAK BISA dibatalkan.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(AppStrings.tr('Batal')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Ya, Hapus Permanen'),
+            ),
+          ],
+        ),
+      );
+      if (yakin != true) return;
+    }
+
+    try {
+      final res = await ApiService().delete(
+        'students',
+        _student['id'].toString(),
+        hard: pilihan == 'hard',
+      );
+      final bool soft = res?['soft_deleted'] == true;
+
+      if (!mounted) return;
+      NotificationHelper.show(
+        context,
+        soft
+            ? '${_student['name']} dinonaktifkan'
+            : '${_student['name']} berhasil dihapus permanen',
+      );
+      if (widget.onNavigate != null) {
+        widget.onNavigate!(1); // Back to list
+      } else {
+        Navigator.pop(context);
       }
+    } catch (e) {
+      debugPrint('Error deleting student: $e');
+      if (!mounted) return;
+      NotificationHelper.show(context, 'Gagal menghapus data siswa', isError: true);
     }
   }
 

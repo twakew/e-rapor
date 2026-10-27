@@ -11,6 +11,7 @@ import '../penilaian/input_nilai_page.dart';
 import '../utils/rapor_pdf_generator.dart';
 import '../utils/notification_helper.dart';
 import '../widgets/profile_photo_avatar.dart';
+import '../widgets/date_picker_theme.dart';
 
 class DetailRaporPage extends StatefulWidget {
   final dynamic student;
@@ -68,18 +69,8 @@ class _DetailRaporPageState extends State<DetailRaporPage> with LocaleAwareState
       initialDate: _reportDate ?? DateTime.now(),
       firstDate: DateTime(2020),
       lastDate: DateTime(2030),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: primaryGreen,
-              onPrimary: Colors.white,
-              onSurface: darkNavy,
-            ),
-          ),
-          child: child!,
-        );
-      },
+      // Tema kalender adaptif (terang/gelap) — lihat date_picker_theme.dart.
+      builder: datePickerThemeBuilder(accent: primaryGreen),
     );
 
     if (picked != null && picked != _reportDate) {
@@ -123,16 +114,8 @@ class _DetailRaporPageState extends State<DetailRaporPage> with LocaleAwareState
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
       helpText: 'Tanggal Pembagian Rapor',
-      builder: (ctx, child) => Theme(
-        data: Theme.of(ctx).copyWith(
-          colorScheme: ColorScheme.light(
-            primary: primaryGreen,
-            onPrimary: Colors.white,
-            onSurface: darkNavy,
-          ),
-        ),
-        child: child!,
-      ),
+      // Tema kalender adaptif (terang/gelap) — lihat date_picker_theme.dart.
+      builder: datePickerThemeBuilder(accent: primaryGreen),
     );
     if (picked == null) return;
 

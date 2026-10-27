@@ -2,9 +2,11 @@ import 'dart:async';
 import '../config/locale_controller.dart';
 import '../config/app_strings.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
 import '../services/realtime_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
+import '../widgets/profile_photo_avatar.dart';
 import 'input_nilai_page.dart';
 
 class PenilaianPage extends StatefulWidget {
@@ -30,6 +32,9 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
   bool _isLoading = true;
   List<dynamic> _students = [];
   List<dynamic> _filteredStudents = [];
+  /// Pesan kegagalan pemuatan; null = tidak ada masalah.
+  /// Tanpa ini kegagalan API hanya menghasilkan layar kosong tanpa penjelasan.
+  String? _loadError;
   String _selectedAngkatan = 'Semua';
   String _selectedClass = 'Semua';
   String _selectedRombel = 'Semua';
@@ -82,10 +87,31 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
     try {
       List<dynamic> response;
       List<dynamic> assessmentsResponse;
-      if (widget.userRole == 'User' && widget.studentNis != null) {
-        // Siswa: data sendiri via RPC (direct select ditolak RLS).
-        response = await apiService.callRpc('get_my_profile', params: {'p_nis': widget.studentNis!});
-        assessmentsResponse = await apiService.callRpc('get_my_rapor', params: {'p_nis': widget.studentNis!});
+      final bool isStudent = widget.userRole == 'User';
+
+      if (isStudent) {
+        // --- JALUR SISWA ---------------------------------------------------
+        // Siswa TIDAK boleh memanggil /api/students (server menolak 403).
+        // Dulu syaratnya `studentNis != null`; kalau NIS kosong (mis. halaman
+        // dibuka dari notifikasi tanpa argumen) kode jatuh ke jalur staf,
+        // kena 403, lalu UI hanya menampilkan kotak kosong tanpa penjelasan.
+        // Sekarang NIS diambil dari sesi tersimpan bila tidak diberikan.
+        final nis = widget.studentNis ?? await _resolveSessionNis();
+        if (nis == null || nis.isEmpty) {
+          if (mounted) {
+            setState(() {
+              _students = [];
+              _filteredStudents = [];
+              _isLoading = false;
+              _loadError = 'NIS tidak ditemukan pada sesi ini. Silakan masuk ulang.';
+            });
+          }
+          return;
+        }
+        final profile = await apiService.callRpc('get_my_profile', params: {'p_nis': nis});
+        response = profile is List ? profile : <dynamic>[];
+        final rapor = await apiService.callRpc('get_my_rapor', params: {'p_nis': nis});
+        assessmentsResponse = rapor is List ? rapor : <dynamic>[];
       } else {
         final res = await apiService.getTable('students');
         response = res..sort((a, b) => (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
@@ -104,6 +130,14 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
 
       if (mounted) {
         setState(() {
+          // Siswa dengan rapor yang belum dibagikan: bukan error, tapi juga
+          // bukan "siswa tidak ditemukan" (menyesatkan). Beri pesan yang benar.
+          if (isStudent && response.isEmpty) {
+            _loadError = 'Rapor kamu belum dibagikan oleh guru. '
+                'Silakan hubungi wali kelas.';
+          } else {
+            _loadError = null;
+          }
           _students = response.map((s) {
             String sid = s['id'].toString();
             // Total categories is 19 based on InputNilaiPage
@@ -117,8 +151,30 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
       }
     } catch (e) {
       debugPrint('Error fetching data: $e');
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          // Tampilkan penyebabnya, jangan diam-diam kosong.
+          _loadError = widget.userRole == 'User'
+              ? 'Gagal memuat data rapor. Periksa koneksi internet lalu coba lagi.'
+              : 'Gagal memuat data penilaian. Periksa koneksi internet lalu coba lagi.';
+        });
+      }
     }
+  }
+
+  /// Ambil NIS dari sesi tersimpan (dipakai bila halaman dibuka tanpa argumen,
+  /// mis. dari notifikasi push).
+  Future<String?> _resolveSessionNis() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final nis = prefs.getString('student_nis') ?? prefs.getString('nis');
+      if (nis != null && nis.isNotEmpty) return nis;
+      // Cadangan: ambil dari profil akun yang sedang login.
+      final me = await apiService.callRpc('get_my_account_profile');
+      if (me is Map && me['nis'] != null) return me['nis'].toString();
+    } catch (_) {}
+    return null;
   }
 
   void _applyFilters() {
@@ -506,19 +562,12 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
                   Expanded(
                     child: Row(
                         children: [
-                          Container(
-                            width: _isMobile ? 48 : 50,
-                            height: _isMobile ? 48 : 50,
-                            decoration: BoxDecoration(
-                              color: primaryGreen.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Center(
-                              child: Text(
-                                student['name']?[0]?.toUpperCase() ?? 'S',
-                                style: TextStyle(color: primaryInk, fontWeight: FontWeight.w900, fontSize: _isMobile ? 18 : 20),
-                              ),
-                            ),
+                          // Foto siswa (bukan inisial) supaya konsisten dengan
+                          // Data Siswa, Detail Kelas, Data Guru, dan Profil.
+                          MiniAvatar(
+                            photoUrl: student['photo_url']?.toString(),
+                            name: student['name']?.toString(),
+                            radius: _isMobile ? 24 : 25,
                           ),
                           const SizedBox(width: 16),
                           Expanded(
@@ -788,8 +837,11 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
 
     try {
       // Siswa (role User) tak boleh baca tabel assessments mentah — pakai RPC.
-      final assessments = (widget.userRole == 'User' && widget.studentNis != null)
-          ? await apiService.callRpc('get_my_rapor', params: {'p_nis': widget.studentNis})
+      // NIS diambil dari widget ATAU sesi tersimpan; dulu hanya widget, jadi
+      // saat NIS kosong panggilan jatuh ke tabel mentah dan ditolak 403.
+      final nisForRpc = widget.studentNis ?? await _resolveSessionNis();
+      final assessments = (widget.userRole == 'User' && nisForRpc != null)
+          ? await apiService.callRpc('get_my_rapor', params: {'p_nis': nisForRpc})
           : await apiService.getTable('assessments', queryParameters: {
               'student_id': student['id'],
               'semester': semester,
@@ -821,14 +873,44 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
   }
 
   Widget _buildEmptyState() {
+    // Kalau ada pesan kegagalan, tampilkan itu — jangan "tidak ditemukan"
+    // yang menyesatkan (dulu layar kosong tanpa sebab saat API menolak 403).
+    final bool hasError = _loadError != null;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(80),
+      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 60),
       child: Column(
         children: [
-          Icon(Icons.search_off_rounded, size: 64, color: textMuted),
+          Icon(
+            hasError ? Icons.cloud_off_rounded : Icons.search_off_rounded,
+            size: 64,
+            color: hasError ? AppColors.errorRed : textMuted,
+          ),
           const SizedBox(height: 16),
-          Text(AppStrings.tr('Siswa tidak ditemukan'), style: TextStyle(color: textMuted, fontWeight: FontWeight.bold)),
+          Text(
+            hasError ? _loadError! : AppStrings.tr('Siswa tidak ditemukan'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: hasError ? AppColors.errorRed : textMuted,
+              fontWeight: FontWeight.bold,
+              height: 1.5,
+            ),
+          ),
+          if (hasError) ...[
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              onPressed: () => _fetchData(),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Coba Lagi'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.brand,
+                side: BorderSide(color: AppColors.brand.withValues(alpha: 0.4)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

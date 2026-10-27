@@ -652,7 +652,34 @@ class _DasbhorPageState extends State<DasbhorPage> {
     );
   }
 
+  /// Navigasi menu yang menghormati pembatasan peran (role).
+  ///
+  /// BUG LAMA: fungsi ini tidak memeriksa peran sama sekali — namanya
+  /// "RestrictedAccess" tetapi isinya hanya `_selectedIndex = index`.
+  /// Akibatnya akun SISWA bisa membuka halaman staf (Data Siswa, Penilaian,
+  /// Naik Kelas, Tambah/Edit Guru) lewat bottom nav. Halaman itu memanggil
+  /// /api/students yang menolak siswa dengan 403, sehingga UI hanya menampilkan
+  /// kotak kosong tanpa penjelasan (mis. "Penilaian Rapor" blank).
+  ///
+  /// Sekarang: index staf diblokir untuk peran 'User' dan pengguna diberi tahu.
+  static const Set<int> _staffOnlyIndexes = {
+    1,  // Data Siswa
+    3,  // Penilaian Rapor
+    10, // Tambah Siswa
+    11, // Tambah/Edit Guru
+    32, // Naik Kelas
+  };
+
   void _handleRestrictedAccess(String label, int index) {
+    // Siswa tidak boleh masuk halaman khusus staf.
+    if (_userRole == 'User' && _staffOnlyIndexes.contains(index)) {
+      NotificationHelper.show(
+        context,
+        'Halaman "$label" hanya untuk Guru dan Admin',
+        isError: true,
+      );
+      return;
+    }
     setState(() {
       if (index == 9) _profileReturnIndex = _selectedIndex;
       _selectedIndex = index;
@@ -1751,10 +1778,17 @@ class _DasbhorPageState extends State<DasbhorPage> {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _bottomNavItem(Icons.home_rounded, AppStrings.t('beranda'), 0),
-              _bottomNavItem(Icons.people_rounded, AppStrings.t('siswa'), 1),
+              // "Siswa" = Data Siswa (khusus staf). Dulu selalu tampil walau
+              // peran User, sehingga siswa bisa membuka halaman yang menolak
+              // mereka (403) dan hanya melihat layar kosong.
+              if (_userRole != 'User')
+                _bottomNavItem(Icons.people_rounded, AppStrings.t('siswa'), 1),
               const SizedBox(width: 60), // Space for the standout Menu button
               if (_userRole == 'User') _bottomNavItem(Icons.fact_check_rounded, AppStrings.t('absensi'), 5),
+              // Untuk siswa, "Rapor" membuka daftar rapor miliknya (bukan form
+              // penilaian staf). Index 3 (PenilaianPage) khusus Guru/Admin.
               if (_userRole != 'User') _bottomNavItem(Icons.edit_note_rounded, AppStrings.t('rapor'), 3),
+              if (_userRole == 'User') _bottomNavItem(Icons.picture_as_pdf_rounded, AppStrings.t('rapor'), 13),
               _bottomNavItem(Icons.person_rounded, AppStrings.t('profil'), 9),
             ],
           ),
