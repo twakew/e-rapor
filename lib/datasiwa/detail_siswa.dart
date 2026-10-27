@@ -60,6 +60,10 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
   // Nama wali kelas siswa ini — diambil dari data guru nyata (kolom wali_kelas /
   // rombel_wali), bukan nama hardcoded. Kosong -> tampil '-'.
   String _waliKelasName = '-';
+  // Foto wali kelas (photo_url dari tabel teachers). Null -> tampilkan inisial.
+  // Dulu baris "Wali Kelas" memakai logo sekolah assets/tk-it.png, bukan foto
+  // guru yang sebenarnya — tidak konsisten dengan Data Guru / Profil.
+  String? _waliKelasPhotoUrl;
 
   @override
   void initState() {
@@ -80,19 +84,44 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
       final myClass = (_student?['class'] ?? '').toString().trim().toLowerCase();
       final myRombel = (_student?['rombel'] ?? '').toString().trim().toLowerCase();
       if (myClass.isEmpty && myRombel.isEmpty) return;
+      // Normalisasi: "TK A" == "TKA", "tk-b" == "TKB". Data di database tidak
+      // seragam (sebagian pakai spasi, sebagian tidak), tanpa ini wali kelas
+      // tidak ketemu walau datanya ada.
+      String norm(String v) =>
+          v.trim().toLowerCase().replaceAll(RegExp(r'[\s\-_]'), '');
+      final nClass = norm(myClass);
+      final nRombel = norm(myRombel);
       String found = '-';
+      String? foundPhoto;
       for (final t in res) {
         if (t is! Map) continue;
-        final wk = (t['wali_kelas'] ?? '').toString().trim().toLowerCase();
-        final rw = (t['rombel_wali'] ?? '').toString().trim().toLowerCase();
-        final matchClass = wk.isNotEmpty && (wk == myClass || wk == myRombel);
-        final matchRombel = rw.isNotEmpty && (rw == myRombel || rw == myClass);
+        final wk = norm((t['wali_kelas'] ?? '').toString());
+        final rw = norm((t['rombel_wali'] ?? '').toString());
+        // Cocok bila salah satu kolom guru sama dengan kelas/rombel siswa.
+        // Juga tangani kasus guru menulis "TKA A" (kelas + rombel sekaligus).
+        final matchClass = wk.isNotEmpty &&
+            (wk == nClass ||
+                wk == nRombel ||
+                wk == '$nClass$nRombel' ||
+                wk == '$nRombel$nClass');
+        final matchRombel = rw.isNotEmpty &&
+            (rw == nRombel ||
+                rw == nClass ||
+                rw == '$nClass$nRombel' ||
+                rw == '$nRombel$nClass');
         if (matchClass || matchRombel) {
           found = (t['name'] ?? '-').toString();
+          final p = (t['photo_url'] ?? '').toString().trim();
+          if (p.isNotEmpty) foundPhoto = p;
           break;
         }
       }
-      if (mounted && found != '-') setState(() => _waliKelasName = found);
+      if (mounted && found != '-') {
+        setState(() {
+          _waliKelasName = found;
+          _waliKelasPhotoUrl = foundPhoto;
+        });
+      }
     } catch (_) {
       // Gagal mengambil wali kelas tidak boleh mengganggu halaman.
     }
@@ -1109,7 +1138,12 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
                   else if (isTeacher)
                     Row(
                       children: [
-                        const CircleAvatar(radius: 10, backgroundImage: AssetImage('assets/tk-it.png')),
+                        // Foto wali kelas asli (sama seperti di Data Guru/Profil).
+                        MiniAvatar(
+                          photoUrl: _waliKelasPhotoUrl,
+                          name: _waliKelasName,
+                          radius: 13,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(child: Text(value?.toString() ?? '-', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textDark))),
                       ],
@@ -1149,7 +1183,12 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
                 : isTeacher 
                     ? Row(
                         children: [
-                          const CircleAvatar(radius: 10, backgroundImage: AssetImage('assets/tk-it.png')),
+                          // Foto wali kelas asli (sama seperti di Data Guru/Profil).
+                          MiniAvatar(
+                            photoUrl: _waliKelasPhotoUrl,
+                            name: _waliKelasName,
+                            radius: 13,
+                          ),
                           const SizedBox(width: 8),
                           Text(value?.toString() ?? '-', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textDark)),
                         ],

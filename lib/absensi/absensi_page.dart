@@ -238,6 +238,10 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
           'nis': student['nis'],
           'class': student['class'],
           'rombel': student['rombel'],
+          // Foto diteruskan supaya daftar & riwayat absensi menampilkan foto
+          // siswa, bukan inisial/titik warna saja.
+          'photo_url': student['photo_url'],
+          'batch': student['batch'],
           'status': att?['status'] ?? 'Alfa', // Default harus Alfa, bukan Hadir
         });
       }
@@ -318,7 +322,7 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
                   'date': a['date'],
                   'status': a['status'],
                   'student_id': s['id'],
-                  'students': {'name': s['name'], 'class': s['class'], 'rombel': s['rombel'], 'batch': s['batch']},
+                  'students': {'name': s['name'], 'class': s['class'], 'rombel': s['rombel'], 'batch': s['batch'], 'photo_url': s['photo_url']},
                 }).toList()
             : [];
       } else {
@@ -332,7 +336,7 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
             'date': a['date'],
             'status': a['status'],
             'student_id': a['student_id'],
-            'students': s != null ? {'name': s['name'], 'class': s['class'], 'rombel': s['rombel'], 'batch': s['batch']} : null,
+            'students': s != null ? {'name': s['name'], 'class': s['class'], 'rombel': s['rombel'], 'batch': s['batch'], 'photo_url': s['photo_url']} : null,
           };
         }).where((a) => a['students'] != null).toList();
         attendanceData.sort((a, b) => b['date'].toString().compareTo(a['date'].toString()));
@@ -401,6 +405,8 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
         group['students'].add({
           'name': student['name'],
           'status': status,
+          // Foto ikut dibawa agar riwayat absensi menampilkan foto siswa.
+          'photo_url': student['photo_url'],
         });
       }
 
@@ -1195,12 +1201,20 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
                                     padding: const EdgeInsets.only(bottom: 12),
                                     child: Row(
                                       children: [
+                                        // Foto siswa (bukan sekadar titik warna) supaya
+                                        // konsisten dengan Data Siswa, Penilaian, dll.
+                                        MiniAvatar(
+                                          photoUrl: s['photo_url']?.toString(),
+                                          name: s['name']?.toString(),
+                                          radius: 15,
+                                        ),
+                                        const SizedBox(width: 10),
                                         Container(
-                                          width: 10,
-                                          height: 10,
+                                          width: 8,
+                                          height: 8,
                                           decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
                                         ),
-                                        const SizedBox(width: 14),
+                                        const SizedBox(width: 10),
                                         Expanded(
                                           child: Text(
                                             s['name'],

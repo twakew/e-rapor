@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../config/app_colors.dart';
 import '../config/app_strings.dart';
 import '../config/locale_controller.dart';
 import '../services/api_service.dart';
+import '../services/realtime_service.dart';
 import '../utils/notification_helper.dart';
 
 /// Halaman Naik Kelas & Kelulusan.
@@ -35,6 +37,7 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
 
   List<dynamic> _students = [];
   List<dynamic> _classes = [];
+  StreamSubscription<RealtimeEvent>? _rtSub;
 
   // Sumber
   String? _srcClass;
@@ -65,6 +68,18 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
   void initState() {
     super.initState();
     _fetchData();
+    // Realtime: siswa/kelas baru langsung muncul tanpa perlu buka ulang halaman.
+    _rtSub = RealtimeService.instance.events.listen((ev) {
+      if (mounted && ev.touches(['students', 'classes'])) {
+        _fetchData();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _rtSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _fetchData() async {
@@ -84,57 +99,88 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
     if (mounted) setState(() => _loading = false);
   }
 
+  /// Normalisasi nama kelas: "TK A", "TKA", "tk-a", "TK  A" -> "TKA".
+  ///
+  /// Kenapa perlu: data di database tidak seragam. Ada siswa tersimpan sebagai
+  /// "TKA" (19 siswa) dan ada yang "TK A" (12 siswa). Tanpa normalisasi,
+  /// siswa berformat "TK A" TIDAK PERNAH cocok dengan kelas "TKA" dari tabel
+  /// classes, sehingga mereka tidak muncul di daftar Naik Kelas / Kelulusan.
+  static String _normClass(dynamic raw) {
+    return (raw ?? '')
+        .toString()
+        .toUpperCase()
+        .replaceAll(RegExp(r'[\s\-_]+'), '');
+  }
+
+  /// Normalisasi angkatan: "2025/2026" -> "2025" (ambil tahun pertama),
+  /// "2025" -> "2025", kosong -> ''.
+  ///
+  /// Data campur: sebagian siswa punya batch "2025", sebagian "2025/2026",
+  /// dan 8 siswa belum punya batch sama sekali. Tanpa ini, siswa dengan
+  /// "2025/2026" tidak cocok dengan filter "2025".
+  static String _normBatch(dynamic raw) {
+    final s = (raw ?? '').toString().trim();
+    if (s.isEmpty) return '';
+    final m = RegExp(r'(\d{4})').firstMatch(s);
+    return m != null ? m.group(1)! : s;
+  }
+
   /// Daftar angkatan (batch) unik dari data siswa + kelas.
+  /// Batch kosong ditampilkan sebagai "(Belum diisi)" agar siswa tanpa
+  /// angkatan tetap bisa diproses, tidak menghilang dari daftar.
   List<String> get _batches {
     final s = <String>{};
     for (final x in _students) {
-      final b = (x['batch'] ?? '').toString().trim();
-      if (b.isNotEmpty) s.add(b);
+      final b = _normBatch(x['batch']);
+      s.add(b.isEmpty ? _noBatch : b);
     }
     for (final x in _classes) {
-      final b = (x['batch'] ?? '').toString().trim();
+      final b = _normBatch(x['batch']);
       if (b.isNotEmpty) s.add(b);
     }
     final list = s.toList()..sort((a, b) => b.compareTo(a));
     return list;
   }
 
-  /// Daftar nama kelas dari tabel classes (fallback: dari data siswa).
+  static const String _noBatch = '(Belum diisi)';
+
+  /// Daftar nama kelas dari tabel classes (fallback: dari data siswa),
+  /// dinormalisasi & di-dedupe supaya "TKA" dan "TK A" tidak muncul dua kali.
   List<String> get _classNames {
     final s = <String>{};
     for (final x in _classes) {
-      final n = (x['name'] ?? '').toString().trim();
+      final n = _normClass(x['name']);
       if (n.isNotEmpty) s.add(n);
     }
-    if (s.isEmpty) {
-      for (final x in _students) {
-        final n = (x['class'] ?? '').toString().trim();
-        if (n.isNotEmpty) s.add(n);
-      }
+    for (final x in _students) {
+      final n = _normClass(x['class']);
+      if (n.isNotEmpty) s.add(n);
     }
     final list = s.toList()..sort();
     return list;
   }
 
   /// Rombel yang tersedia untuk kelas + angkatan terpilih.
+  /// Perbandingan memakai nilai ternormalisasi agar "TK A" ikut terdeteksi.
   List<String> get _rombelsForSource {
     if (_srcClass == null) return [];
     final s = <String>{};
+    final wantClass = _normClass(_srcClass);
+    final wantBatch = _srcBatch == null
+        ? null
+        : (_srcBatch == _noBatch ? '' : _normBatch(_srcBatch));
+
     for (final x in _classes) {
-      if ((x['name'] ?? '').toString() == _srcClass &&
-          (_srcBatch == null || (x['batch'] ?? '').toString() == _srcBatch)) {
-        final r = (x['rombel'] ?? '').toString().trim();
-        if (r.isNotEmpty) s.add(r);
-      }
+      if (_normClass(x['name']) != wantClass) continue;
+      if (wantBatch != null && _normBatch(x['batch']) != wantBatch) continue;
+      final r = (x['rombel'] ?? '').toString().trim();
+      if (r.isNotEmpty) s.add(r);
     }
-    if (s.isEmpty) {
-      for (final x in _students) {
-        if ((x['class'] ?? '').toString() == _srcClass &&
-            (_srcBatch == null || (x['batch'] ?? '').toString() == _srcBatch)) {
-          final r = (x['rombel'] ?? '').toString().trim();
-          if (r.isNotEmpty) s.add(r);
-        }
-      }
+    for (final x in _students) {
+      if (_normClass(x['class']) != wantClass) continue;
+      if (wantBatch != null && _normBatch(x['batch']) != wantBatch) continue;
+      final r = (x['rombel'] ?? '').toString().trim();
+      if (r.isNotEmpty) s.add(r);
     }
     final list = s.toList()..sort();
     return list;
@@ -153,14 +199,27 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
   }
 
   /// Siswa yang cocok dengan filter sumber & masih Aktif.
+  ///
+  /// Semua perbandingan memakai nilai yang sudah dinormalisasi, sehingga
+  /// siswa dengan data "TK A"/"2025/2026"/rombel kosong tetap ikut terpilih.
   List<dynamic> get _matchedStudents {
-    if (_srcClass == null || _srcBatch == null) return [];
+    if (_srcClass == null) return [];
     return _students.where((s) {
-      if ((s['class'] ?? '').toString() != _srcClass) return false;
-      if ((s['batch'] ?? '').toString() != _srcBatch) return false;
-      if (_srcRombel != null && (s['rombel'] ?? '').toString() != _srcRombel) {
-        return false;
+      // Kelas: bandingkan setelah normalisasi ("TK A" == "TKA").
+      if (_normClass(s['class']) != _normClass(_srcClass)) return false;
+
+      // Angkatan: "(Belum diisi)" menangkap siswa tanpa batch.
+      if (_srcBatch != null) {
+        final sb = _normBatch(s['batch']);
+        final want = _srcBatch == _noBatch ? '' : _normBatch(_srcBatch);
+        if (sb != want) return false;
       }
+
+      // Nama kelas / rombel: bandingkan ternormalisasi juga.
+      if (_srcRombel != null && _srcRombel!.isNotEmpty) {
+        if (_normClass(s['rombel']) != _normClass(_srcRombel)) return false;
+      }
+
       final st = (s['status'] ?? 'Aktif').toString();
       return st == 'Aktif';
     }).toList();
@@ -238,22 +297,31 @@ class _NaikKelasPageState extends State<NaikKelasPage> with LocaleAwareState {
     try {
       final nisList = targets.map((s) => (s['nis'] ?? '').toString()).toList();
 
+      // "(Belum diisi)" adalah label tampilan, bukan nilai database.
+      // Kirim string kosong supaya backend mencocokkan siswa ber-batch kosong.
+      final srcBatchParam =
+          (_srcBatch == _noBatch || _srcBatch == null) ? '' : _srcBatch;
+      // Sama untuk tujuan: jangan pernah kirim label "(Belum diisi)" ke server.
+      final rawDst = _dstBatch ?? _nextBatch;
+      final dstBatchParam =
+          (rawDst == _noBatch || rawDst == null) ? '' : rawDst;
+
       dynamic res;
       if (_mode == 'naik') {
         res = await apiService.callRpc('naik_kelas', params: {
           'p_class': _srcClass,
           'p_rombel': _srcRombel,
-          'p_batch': _srcBatch,
+          'p_batch': srcBatchParam,
           'p_to_class': _dstClass,
           'p_to_rombel': _dstRombel,
-          'p_to_batch': _dstBatch ?? _nextBatch,
+          'p_to_batch': dstBatchParam,
           'p_nis_list': nisList,
         });
       } else {
         res = await apiService.callRpc('luluskan', params: {
           'p_class': _srcClass,
           'p_rombel': _srcRombel,
-          'p_batch': _srcBatch,
+          'p_batch': srcBatchParam,
           'p_nis_list': nisList,
         });
       }

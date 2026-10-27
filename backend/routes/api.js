@@ -1376,18 +1376,30 @@ router.post('/rpc/naik_kelas', requireStaff, async (req, res) => {
     p_nis_list,
   } = req.body || {};
 
-  if (!p_class || !p_batch) {
-    return res.status(400).json({ error: 'Kelas dan angkatan sumber wajib diisi' });
+  // p_batch boleh string kosong: itu berarti "siswa yang angkatannya belum
+  // diisi", bukan input tidak valid. Hanya kelas yang wajib.
+  if (!p_class) {
+    return res.status(400).json({ error: 'Kelas sumber wajib diisi' });
   }
 
   try {
-    // Bangun filter sumber. COALESCE dipakai karena sebagian data lama
-    // menyimpan rombel sebagai NULL, bukan '-'.
+    // Filter sumber TOLERAN terhadap format data yang tidak seragam:
+    //  - kelas: "TK A" & "TKA" dianggap sama (buang spasi/tanda hubung).
+    //  - angkatan: "2025/2026" dianggap "2025" (ambil 4 digit pertama).
+    // Tanpa ini siswa dengan penulisan berbeda tidak ikut terpindah.
+    const normCls = (col) =>
+      `UPPER(REGEXP_REPLACE(COALESCE(${col},''), '[\\s\\-_]', '', 'g'))`;
+    const normBatch = (col) =>
+      `SUBSTRING(COALESCE(${col},'') FROM '[0-9]{4}')`;
+
     const params = [p_class, p_batch];
-    let where = `"class" = $1 AND batch = $2 AND COALESCE(status, 'Aktif') = 'Aktif'`;
+    let where =
+      `${normCls('"class"')} = ${normCls('$1')}` +
+      ` AND COALESCE(${normBatch('batch')}, '') = COALESCE(${normBatch('$2')}, '')` +
+      ` AND COALESCE(status, 'Aktif') = 'Aktif'`;
     if (p_rombel) {
       params.push(p_rombel);
-      where += ` AND COALESCE(rombel, '-') = $${params.length}`;
+      where += ` AND COALESCE(${normCls('rombel')}, '') = COALESCE(${normCls('$' + params.length)}, '')`;
     }
     if (Array.isArray(p_nis_list) && p_nis_list.length > 0) {
       params.push(p_nis_list.map(String));
@@ -1440,16 +1452,27 @@ router.post('/rpc/naik_kelas', requireStaff, async (req, res) => {
 router.post('/rpc/luluskan', requireStaff, async (req, res) => {
   const { p_class, p_rombel, p_batch, p_nis_list } = req.body || {};
 
-  if (!p_class || !p_batch) {
-    return res.status(400).json({ error: 'Kelas dan angkatan wajib diisi' });
+  // p_batch boleh kosong = siswa yang angkatannya belum diisi.
+  if (!p_class) {
+    return res.status(400).json({ error: 'Kelas wajib diisi' });
   }
 
   try {
+    // Sama seperti naik_kelas: bandingkan kelas & angkatan secara ternormalisasi
+    // supaya siswa berformat "TK A"/"2025/2026" ikut diluluskan.
+    const normCls = (col) =>
+      `UPPER(REGEXP_REPLACE(COALESCE(${col},''), '[\\s\\-_]', '', 'g'))`;
+    const normBatch = (col) =>
+      `SUBSTRING(COALESCE(${col},'') FROM '[0-9]{4}')`;
+
     const params = [p_class, p_batch];
-    let where = `"class" = $1 AND batch = $2 AND COALESCE(status, 'Aktif') = 'Aktif'`;
+    let where =
+      `${normCls('"class"')} = ${normCls('$1')}` +
+      ` AND COALESCE(${normBatch('batch')}, '') = COALESCE(${normBatch('$2')}, '')` +
+      ` AND COALESCE(status, 'Aktif') = 'Aktif'`;
     if (p_rombel) {
       params.push(p_rombel);
-      where += ` AND COALESCE(rombel, '-') = $${params.length}`;
+      where += ` AND COALESCE(${normCls('rombel')}, '') = COALESCE(${normCls('$' + params.length)}, '')`;
     }
     if (Array.isArray(p_nis_list) && p_nis_list.length > 0) {
       params.push(p_nis_list.map(String));
