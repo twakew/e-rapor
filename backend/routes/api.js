@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const cache = require('../lib/cache');
 const { verifyToken } = require('../middleware/auth');
 const lockout = require('../lockout');
 const { broadcast, broadcastSilent, pushToStudent } = require('../events');
@@ -11,8 +12,72 @@ const { broadcast, broadcastSilent, pushToStudent } = require('../events');
 // terdaftar di sini sehingga GET /api/batches selalu 500 (relation not exist).
 const ALLOWED_TABLES = ['students', 'teachers', 'classes', 'attendance', 'assessments', 'school_data', 'documentation', 'profiles', 'announcements'];
 
+// Tabel yang aman di-cache. SENGAJA tidak termasuk `attendance` dan
+// `assessments`: dua tabel itu berubah terus (absensi harian, input nilai)
+// dan memuat data per-siswa, jadi untung cache-nya jauh lebih kecil daripada
+// risiko menampilkan nilai/absensi basi.
+const CACHEABLE_TABLES = new Set([
+  'students', 'teachers', 'classes', 'school_data', 'documentation', 'profiles', 'announcements',
+]);
+
+// TTL per tabel. Data yang hampir tidak pernah berubah dapat TTL panjang.
+const TABLE_TTL_MS = {
+  school_data: 30 * 60 * 1000, // 30 menit — praktis statis (1 baris)
+  teachers: 5 * 60 * 1000,     // 5 menit
+  classes: 5 * 60 * 1000,      // 5 menit
+  students: 2 * 60 * 1000,     // 2 menit — sering diedit saat tahun ajaran baru
+  profiles: 2 * 60 * 1000,
+  documentation: 2 * 60 * 1000,
+  announcements: 60 * 1000,    // 1 menit — harus cepat tampil
+};
+
+// Invalidasi: setiap penulisan sukses membuang SELURUH cache.
+// Kenapa borongan, bukan per-tabel: satu aksi bisnis sering menyentuh banyak
+// tabel sekaligus (mis. naik_kelas mengubah students + classes + profiles).
+// Membuang semuanya dijamin benar; biaya isi-ulang cache kecil (query-nya
+// sudah ter-index dan hanya terjadi sekali setelah edit).
+function invalidateAll(reason) {
+  const n = cache.size();
+  cache.clear();
+  if (n > 0 && process.env.CACHE_DEBUG === '1') {
+    console.log(`[cache] clear ${n} entri (${reason})`);
+  }
+}
+
+
 // Apply JWT authentication middleware to all API routes
 router.use(verifyToken);
+
+// Invalidasi cache SETELAH setiap penulisan yang berhasil.
+//
+// Ditempatkan sebagai middleware, bukan ditambal di tiap handler, supaya
+// tidak ada jalur tulis yang terlewat (ada belasan: POST/PUT/DELETE per tabel,
+// bulk, upsert, naik_kelas, luluskan, set password, dst). `res.on('finish')`
+// dipakai karena status akhir baru diketahui setelah handler selesai; kalau
+// request gagal (4xx/5xx) cache TIDAK dibuang — tidak ada data yang berubah.
+//
+// PENGECUALIAN PENTING: banyak RPC read-only memakai method POST
+// (/rpc/get_public_teachers, /rpc/get_student_stats_summary,
+// /rpc/get_my_rapor, ...). Kalau semua POST dianggap penulisan, cache yang
+// baru saja diisi oleh RPC itu langsung dibuang di request yang sama —
+// cache jadi tidak pernah terpakai. Karena itu path /rpc/ dikecualikan;
+// RPC yang benar-benar menulis (publish_rapor, naik_kelas, luluskan, dst)
+// sudah memanggil invalidateAll sendiri.
+function isWriteRequest(req) {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return false;
+  if (req.path.startsWith('/rpc/')) return false;
+  return true;
+}
+
+router.use((req, res, next) => {
+  if (!isWriteRequest(req)) return next();
+  res.on('finish', () => {
+    if (res.statusCode < 400) invalidateAll(`${req.method} ${req.originalUrl}`);
+  });
+  next();
+});
+
+
 
 // Jangan pernah kirim hash kata sandi siswa ke client, walau query pakai
 // SELECT * . Dipakai di GET /:table dan /:table/:id untuk tabel students.
@@ -381,7 +446,14 @@ router.delete('/device-tokens', async (req, res) => {
 async function attachProfilePhotos(rows) {
   if (!Array.isArray(rows) || rows.length === 0) return rows;
   try {
-    const teachers = await db.query('SELECT id, name, email, photo_url FROM teachers');
+    // Data guru dipakai HANYA untuk memetakan foto; query penuh tabel ini
+    // dijalankan setiap kali daftar profil dibuka. Di-cache 5 menit karena
+    // foto/nama guru nyaris tidak berubah.
+    const teachers = await cache.wrap(
+      'teachers:photo-map',
+      5 * 60 * 1000,
+      () => db.query('SELECT id, name, email, photo_url FROM teachers')
+    );
     const byId = new Map();
     const byEmail = new Map();
     const byName = new Map();
@@ -449,8 +521,22 @@ router.get('/:table', async (req, res) => {
         query += ` LIMIT ${Math.min(lim, 1000)}`;
       }
     }
-    
-    const result = await db.query(query, values);
+
+    // Cache: hanya untuk tabel yang aman, dan hanya untuk response yang
+    // TIDAK bergantung pada peran pemanggil. `teachers` punya dua bentuk
+    // (versi siswa tanpa NIP/telepon vs versi staf lengkap), jadi kuncinya
+    // harus memuat peran — kalau tidak, siswa bisa menerima data guru
+    // lengkap yang tersimpan dari request staf.
+    let cacheKey = null;
+    if (CACHEABLE_TABLES.has(table)) {
+      const role = table === 'teachers' ? `:${req.tokenRole || 'anon'}` : '';
+      cacheKey = `tbl:${table}${role}:${query}:${JSON.stringify(values)}`;
+    }
+
+    const runQuery = () => db.query(query, values);
+    const result = cacheKey
+      ? await cache.wrap(cacheKey, TABLE_TTL_MS[table] || 60 * 1000, runQuery)
+      : await runQuery();
     // K-5: akun siswa hanya boleh menerima kolom publik guru.
     if (table === 'teachers' && req.tokenRole === 'User') {
       return res.json(stripTeacherSecrets(result.rows));
@@ -974,14 +1060,14 @@ router.post('/rpc/record_login_failure', requireStaff, async (req, res) => {
 router.post('/rpc/get_student_stats_summary', async (req, res) => {
   try {
     if (!(await allowStudentOrVerifiedStaff(req, res))) return;
-    const result = await db.query(`
+    const result = await cache.wrap('rpc:student-stats', 2 * 60 * 1000, () => db.query(`
       SELECT 
         "class" as class_name,
         COUNT(*) as total_count,
         COUNT(*) FILTER (WHERE status = 'Lulus') as lulus_count
       FROM students
       GROUP BY "class"
-    `);
+    `));
     res.json(stripStudentSecrets(result.rows));
   } catch (err) {
     sendError(res, err, 'POST /rpc/get_student_stats_summary');
@@ -995,11 +1081,13 @@ router.post('/rpc/get_public_teachers', async (req, res) => {
     // wali_kelas/rombel_wali/angkatan_wali ikut dikirim supaya halaman siswa
     // (Data Kelas) bisa menampilkan nama Wali Kelas. Ini data penugasan, bukan
     // data pribadi sensitif (NIP/NIK/NPWP/telepon tetap tidak dikirim).
-    const result = await db.query(`
+    // Daftar guru publik dipanggil tiap siswa membuka Data Kelas — isinya
+    // sama untuk semua siswa, jadi aman di-cache.
+    const result = await cache.wrap('rpc:public-teachers', 5 * 60 * 1000, () => db.query(`
       SELECT id, name, subject, gender, wali_kelas, rombel_wali, angkatan_wali, photo_url, created_at
       FROM teachers
       ORDER BY name
-    `);
+    `));
     res.json(stripStudentSecrets(result.rows));
   } catch (err) {
     sendError(res, err, 'POST /rpc/get_public_teachers');
@@ -1254,6 +1342,8 @@ router.post('/rpc/publish_rapor', requireStaff, async (req, res) => {
     // Beri tahu klien lain (app terbuka) bahwa rapor berubah.
     notify('update', 'assessments', req.userId,
       `Rapor dibagikan ke ${students.length} siswa`);
+    invalidateAll('rpc/publish_rapor');
+
 
     res.json({
       success: true,
@@ -1434,6 +1524,8 @@ router.post('/rpc/naik_kelas', requireStaff, async (req, res) => {
 
     notify('update', 'students', req.userId,
       `${upd.rows.length} siswa naik kelas ke ${p_to_class ?? p_class} ${p_to_rombel ?? ''} ${p_to_batch ?? p_batch}`.trim());
+    invalidateAll('rpc/naik_kelas');
+
 
     res.json({
       success: true,
@@ -1486,6 +1578,8 @@ router.post('/rpc/luluskan', requireStaff, async (req, res) => {
 
     notify('update', 'students', req.userId,
       `${upd.rows.length} siswa dinyatakan LULUS (${p_class} ${p_rombel ?? ''} ${p_batch})`.trim());
+    invalidateAll('rpc/luluskan');
+
 
     res.json({
       success: true,
@@ -1626,6 +1720,8 @@ router.post('/rpc/verify_user_by_admin', requireAdmin, async (req, res) => {
     } catch (_) {}
 
     res.json({ message: 'User verified successfully' });
+    invalidateAll('rpc/verify_user_by_admin');
+
   } catch (err) {
     sendError(res, err, 'POST /rpc/verify_user_by_admin');
   }
@@ -1679,6 +1775,8 @@ router.post('/rpc/delete_user_by_admin', requireAdmin, async (req, res) => {
     }
 
     res.json({ message: 'User deleted successfully' });
+    invalidateAll('rpc/delete_user_by_admin');
+
   } catch (err) {
     sendError(res, err, 'POST /rpc/delete_user_by_admin');
   }
@@ -1713,7 +1811,9 @@ router.post('/rpc/set_student_password', requireStaff, async (req, res) => {
       [hash, String(p_nis)]
     );
     if (r.rows.length === 0) return res.status(404).json({ error: 'Siswa tidak ditemukan' });
+    invalidateAll('rpc/set_student_password');
     // Password hanya dikembalikan SEKALI saat digenerate otomatis.
+
     res.json({
       success: true,
       nis: r.rows[0].nis,
