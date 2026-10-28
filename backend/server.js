@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const compression = require('compression');
 require('dotenv').config();
 const path = require('path');
 
@@ -75,6 +76,15 @@ app.use(
 // dan menghabiskan RAM server (DoS). 25MB cukup untuk import Excel.
 app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+
+// Kompresi response. JSON daftar siswa/guru/kelas gampang 100-400 KB dan
+// dikirim ke HP lewat wifi sekolah — gzip memotongnya ~80%. `threshold: 1024`
+// supaya response kecil (mis. health check) tidak dibungkus gzip sia-sia.
+app.use(compression({ threshold: 1024 }));
+
+// ETag: response yang isinya sama persis dibalas `304 Not Modified` tanpa
+// body, jadi HP tidak mengunduh ulang daftar yang tidak berubah.
+app.set('etag', 'strong');
 
 // T-1: rate limit GLOBAL untuk /api (sebelumnya hanya /auth yang dibatasi,
 // sehingga /api/* bisa di-spam -> DoS & scraping data massal).
