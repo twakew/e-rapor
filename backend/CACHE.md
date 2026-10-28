@@ -119,11 +119,43 @@ Tanpa index, cache hanya menunda masalah — query pertama tetap lambat.
 ## Tes
 
 ```bash
-node test_cache.js        # cache dasar: hit, TTL, invalidasi, isolasi peran
-node test_cache_write.js  # RPC penulis membuang cache
+node test_cache.js            # cache dasar: hit, TTL, invalidasi, isolasi peran (6/6)
+node test_cache_write.js      # RPC penulis membuang cache (3/3)
 ```
 
-Keduanya tidak butuh Postgres (db di-stub), jadi bisa jalan di mana saja.
+Dua di atas tidak butuh Postgres (db di-stub), jadi bisa jalan di mana saja.
+
+Tes terhadap **API sungguhan + database live** (read-only, kecuali satu
+announcement probe yang langsung dihapus):
+
+```bash
+# 1. jalankan server di port lain pakai .env live
+PORT=3999 node server.js
+
+# 2. di terminal lain
+node test_api_live.js         # GET berulang: cache menghemat waktu (3/3)
+node test_api_invalidate.js   # tulis -> cache dibuang -> terisi lagi (4/4)
+```
+
+### Hasil pengukuran nyata (46 siswa, 8 guru, DB live)
+
+| Endpoint | Request ke-1 | Ke-2 (cache) | Ke-3 (cache) |
+|---|---|---|---|
+| `/api/teachers` | 167.9 ms | **4.4 ms** | 4.3 ms |
+| `/api/students` | 30.4 ms | **7.7 ms** | 6.5 ms |
+| `/api/classes` | 8.9 ms | **4.4 ms** | 5.5 ms |
+
+Invalidasi terbukti bekerja:
+
+```
+GET teachers (cache)        3.0 ms
+POST /api/announcements     201
+GET teachers (cache dibuang) 137.1 ms   <- query ulang ke DB
+GET teachers (cache lagi)     2.3 ms
+```
+
+Response `/api/students` 35.837 B terkirim sebagai **gzip**.
+
 
 ---
 
