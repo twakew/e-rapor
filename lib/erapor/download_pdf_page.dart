@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/file_save_service.dart';
 import '../services/api_service.dart';
+import '../utils/academic_normalize.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../widgets/date_picker_theme.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -458,14 +459,36 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> with LocaleAwareState
         builder: (context, setSheetState) {
           final allStudents = _groupedHistory.values.map((v) => v['student'] as Map<String, dynamic>).toList();
           
-          final batches = ['Semua', ...allStudents.map((s) => (s['batch'] ?? '').toString()).where((a) => a.isNotEmpty).toSet().toList()..sort()];
-          
-          final tempForClass = allStudents.where((s) => _pbBatch == 'Semua' || s['batch'] == _pbBatch).toList();
-          final classes = ['Semua', ...tempForClass.map((s) => (s['class'] ?? '').toString()).where((c) => c.isNotEmpty).toSet().toList()..sort()];
+          // Angkatan unik ternormalisasi ("2025/2026" == "2025").
+          final pbBatchMap = <String, String>{};
+          for (final s in allStudents) {
+            final k = normBatch(s['batch']);
+            if (k.isNotEmpty) pbBatchMap.putIfAbsent(k, () => k);
+          }
+          final batches = ['Semua', ...pbBatchMap.values.toList()..sort()];
+
+          final tempForClass = allStudents
+              .where((s) => _pbBatch == 'Semua' || sameBatch(s['batch'], _pbBatch))
+              .toList();
+          // Kelas unik ternormalisasi ("TK A" == "TKA").
+          final pbClassMap = <String, String>{};
+          for (final s in tempForClass) {
+            final k = normClass(s['class']);
+            if (k.isNotEmpty) pbClassMap.putIfAbsent(k, () => k);
+          }
+          final classes = ['Semua', ...pbClassMap.values.toList()..sort()];
           if (!classes.contains(_pbClass)) _pbClass = 'Semua';
 
-          final tempForRombel = tempForClass.where((s) => _pbClass == 'Semua' || s['class'] == _pbClass).toList();
-          final rombels = ['Semua', ...tempForRombel.map((s) => (s['rombel'] ?? '').toString()).where((r) => r.isNotEmpty).toSet().toList()..sort()];
+          final tempForRombel = tempForClass
+              .where((s) => _pbClass == 'Semua' || sameClass(s['class'], _pbClass))
+              .toList();
+          final pbRombelMap = <String, String>{};
+          for (final s in tempForRombel) {
+            final raw = (s['rombel'] ?? '').toString().trim();
+            final k = normClass(raw);
+            if (k.isNotEmpty) pbRombelMap.putIfAbsent(k, () => raw);
+          }
+          final rombels = ['Semua', ...pbRombelMap.values.toList()..sort()];
           if (!rombels.contains(_pbRombel)) _pbRombel = 'Semua';
 
           return Container(
@@ -586,9 +609,12 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> with LocaleAwareState
       final filteredIds = _groupedHistory.entries
         .where((e) {
           final s = e.value['student'];
-          final matchesBatch = _pbBatch == 'Semua' || s['batch'] == _pbBatch;
-          final matchesClass = _pbClass == 'Semua' || s['class'] == _pbClass;
-          final matchesRombel = _pbRombel == 'Semua' || s['rombel'] == _pbRombel;
+          final matchesBatch =
+              _pbBatch == 'Semua' || sameBatch(s['batch'], _pbBatch);
+          final matchesClass =
+              _pbClass == 'Semua' || sameClass(s['class'], _pbClass);
+          final matchesRombel =
+              _pbRombel == 'Semua' || sameClass(s['rombel'], _pbRombel);
           return matchesBatch && matchesClass && matchesRombel;
         })
         .map((e) => e.key)
@@ -641,21 +667,46 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> with LocaleAwareState
         builder: (context, setSheetState) {
           final allStudents = _groupedHistory.values.map((v) => v['student'] as Map<String, dynamic>).toList();
           
-          // 1. Unique Batches
-          final batches = ['Semua', ...allStudents.map((s) => (s['batch'] ?? '').toString()).where((a) => a.isNotEmpty).toSet().toList()..sort()];
-          
+          // 1. Angkatan unik ternormalisasi ("2025/2026" == "2025").
+          final dlBatchMap = <String, String>{};
+          for (final s in allStudents) {
+            final k = normBatch(s['batch']);
+            if (k.isNotEmpty) dlBatchMap.putIfAbsent(k, () => k);
+          }
+          final batches = ['Semua', ...dlBatchMap.values.toList()..sort()];
+
           // 2. Filter for Class choices
-          final tempForClass = allStudents.where((s) => _dlBatch == 'Semua' || s['batch'] == _dlBatch).toList();
-          final classes = ['Semua', ...tempForClass.map((s) => (s['class'] ?? '').toString()).where((c) => c.isNotEmpty).toSet().toList()..sort()];
+          final tempForClass = allStudents
+              .where((s) => _dlBatch == 'Semua' || sameBatch(s['batch'], _dlBatch))
+              .toList();
+          // Kelas unik ternormalisasi ("TK A" == "TKA").
+          final dlClassMap = <String, String>{};
+          for (final s in tempForClass) {
+            final k = normClass(s['class']);
+            if (k.isNotEmpty) dlClassMap.putIfAbsent(k, () => k);
+          }
+          final classes = ['Semua', ...dlClassMap.values.toList()..sort()];
           if (!classes.contains(_dlClass)) _dlClass = 'Semua';
 
           // 3. Filter for Rombel choices
-          final tempForRombel = tempForClass.where((s) => _dlClass == 'Semua' || s['class'] == _dlClass).toList();
-          final rombels = ['Semua', ...tempForRombel.map((s) => (s['rombel'] ?? '').toString()).where((r) => r.isNotEmpty).toSet().toList()..sort()];
+          final tempForRombel = tempForClass
+              .where((s) => _dlClass == 'Semua' || sameClass(s['class'], _dlClass))
+              .toList();
+          final dlRombelMap = <String, String>{};
+          for (final s in tempForRombel) {
+            final raw = (s['rombel'] ?? '').toString().trim();
+            final k = normClass(raw);
+            if (k.isNotEmpty) dlRombelMap.putIfAbsent(k, () => raw);
+          }
+          final rombels = ['Semua', ...dlRombelMap.values.toList()..sort()];
           if (!rombels.contains(_dlRombel)) _dlRombel = 'Semua';
 
-          // Final count based on filters
-          final filteredCount = tempForRombel.where((s) => _dlRombel == 'Semua' || s['rombel'] == _dlRombel).length;
+          // Final count based on filters — pakai perbandingan ternormalisasi,
+          // kalau tidak jumlah rapor yang dicetak bisa lebih sedikit dari
+          // yang seharusnya (siswa "TK A" tidak terhitung saat pilih "TKA").
+          final filteredCount = tempForRombel
+              .where((s) => _dlRombel == 'Semua' || sameClass(s['rombel'], _dlRombel))
+              .length;
 
           return Container(
             decoration: BoxDecoration(
@@ -695,9 +746,12 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> with LocaleAwareState
                       final targetIds = _groupedHistory.entries
                         .where((e) {
                           final s = e.value['student'];
-                          final matchesBatch = _dlBatch == 'Semua' || s['batch'] == _dlBatch;
-                          final matchesClass = _dlClass == 'Semua' || s['class'] == _dlClass;
-                          final matchesRombel = _dlRombel == 'Semua' || s['rombel'] == _dlRombel;
+                          final matchesBatch =
+                              _dlBatch == 'Semua' || sameBatch(s['batch'], _dlBatch);
+                          final matchesClass =
+                              _dlClass == 'Semua' || sameClass(s['class'], _dlClass);
+                          final matchesRombel =
+                              _dlRombel == 'Semua' || sameClass(s['rombel'], _dlRombel);
                           return matchesBatch && matchesClass && matchesRombel;
                         })
                         .map((e) => e.key)

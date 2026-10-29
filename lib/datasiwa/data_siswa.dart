@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../config/locale_controller.dart';
 import '../config/app_strings.dart';
 import '../services/api_service.dart';
+import '../utils/academic_normalize.dart';
 import '../services/realtime_service.dart';
 import 'dart:async';
 import 'package:laporsekolaherapor/config/app_colors.dart';
@@ -131,9 +132,14 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
         final parent = (s['father_name'] ?? s['mother_name'] ?? '').toString().toLowerCase();
         
         final matchesSearch = name.contains(query) || nis.contains(query) || nik.contains(query) || parent.contains(query);
-        final matchesBatch = _selectedBatch == 'Angkatan' || s['batch'] == _selectedBatch;
-        final matchesClass = _selectedClass == 'Kelas' || s['class'] == _selectedClass;
-        final matchesRombel = _selectedRombel == 'Nama Kelas' || s['rombel'] == _selectedRombel;
+        // Bandingkan ternormalisasi ("TK A" == "TKA", "2025/2026" == "2025"),
+        // kalau tidak siswa berformat berbeda tidak muncul di daftar.
+        final matchesBatch =
+            _selectedBatch == 'Angkatan' || sameBatch(s['batch'], _selectedBatch);
+        final matchesClass =
+            _selectedClass == 'Kelas' || sameClass(s['class'], _selectedClass);
+        final matchesRombel =
+            _selectedRombel == 'Nama Kelas' || sameClass(s['rombel'], _selectedRombel);
         final matchesStatus = _selectedStatus == 'Semua Status' || s['status'] == _selectedStatus;
 
         return matchesSearch && matchesBatch && matchesClass && matchesRombel && matchesStatus;
@@ -377,25 +383,42 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
     double screenWidth = MediaQuery.of(context).size.width;
     bool isMobile = screenWidth < 600;
 
-    // 1. Dapatkan daftar Angkatan (selalu dari semua data)
-    final batchesList = ['Angkatan', ..._all.map((s) => s['batch']?.toString()).whereType<String>().toSet().toList()..sort()];
-    
-    // 2. Filter data sementara berdasarkan Angkatan untuk mendapatkan list Kelas yang tersedia
-    final tempForClass = _all.where((s) {
-      return _selectedBatch == 'Angkatan' || s['batch'] == _selectedBatch;
-    }).toList();
-    final classesList = ['Kelas', ...tempForClass.map((s) => s['class']?.toString()).whereType<String>().toSet().toList()..sort()];
+    // 1. Angkatan unik ternormalisasi ("2025/2026" == "2025") supaya tidak
+    //    muncul dua pilihan berbeda untuk tahun yang sama.
+    final batchMap = <String, String>{};
+    for (final s in _all) {
+      final k = normBatch(s['batch']);
+      if (k.isNotEmpty) batchMap.putIfAbsent(k, () => k);
+    }
+    final batchesList = ['Angkatan', ...batchMap.values.toList()..sort()];
+
+    // 2. Filter for Class choices based on Angkatan (ternormalisasi).
+    final tempForClass = _all
+        .where((s) => _selectedBatch == 'Angkatan' || sameBatch(s['batch'], _selectedBatch))
+        .toList();
+    final classMap = <String, String>{};
+    for (final s in tempForClass) {
+      final k = normClass(s['class']);
+      if (k.isNotEmpty) classMap.putIfAbsent(k, () => k);
+    }
+    final classesList = ['Kelas', ...classMap.values.toList()..sort()];
 
     // Validasi: Jika kelas terpilih tidak ada di list baru, reset
     if (!classesList.contains(_selectedClass)) {
       _selectedClass = 'Kelas';
     }
 
-    // 3. Filter data sementara berdasarkan Angkatan & Kelas untuk mendapatkan list Rombel yang tersedia
-    final tempForRombel = tempForClass.where((s) {
-      return _selectedClass == 'Kelas' || s['class'] == _selectedClass;
-    }).toList();
-    final rombelList = ['Nama Kelas', ...tempForRombel.map((s) => s['rombel']?.toString()).whereType<String>().toSet().toList()..sort()];
+    // 3. Filter for Rombel choices based on Angkatan & Kelas (ternormalisasi).
+    final tempForRombel = tempForClass
+        .where((s) => _selectedClass == 'Kelas' || sameClass(s['class'], _selectedClass))
+        .toList();
+    final rombelMap = <String, String>{};
+    for (final s in tempForRombel) {
+      final raw = (s['rombel'] ?? '').toString().trim();
+      final k = normClass(raw);
+      if (k.isNotEmpty) rombelMap.putIfAbsent(k, () => raw);
+    }
+    final rombelList = ['Nama Kelas', ...rombelMap.values.toList()..sort()];
 
     // Validasi: Jika rombel terpilih tidak ada di list baru, reset
     if (!rombelList.contains(_selectedRombel)) {

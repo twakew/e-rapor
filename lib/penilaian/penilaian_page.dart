@@ -7,6 +7,7 @@ import '../services/api_service.dart';
 import '../services/realtime_service.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../widgets/profile_photo_avatar.dart';
+import '../utils/academic_normalize.dart';
 import 'input_nilai_page.dart';
 
 class PenilaianPage extends StatefulWidget {
@@ -191,9 +192,14 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
                             angkatan.contains(query) ||
                             studentClass.contains(query);
                             
-        bool matchesAngkatan = _selectedAngkatan == 'Semua' || angkatan == _selectedAngkatan;
-        bool matchesClass = _selectedClass == 'Semua' || (s['class'] ?? '') == _selectedClass;
-        bool matchesRombel = _selectedRombel == 'Semua' || (s['rombel'] ?? '') == _selectedRombel;
+        // Bandingkan ternormalisasi ("TK A" == "TKA", "2025/2026" == "2025"),
+        // kalau tidak siswa berformat berbeda tidak pernah muncul.
+        bool matchesAngkatan =
+            _selectedAngkatan == 'Semua' || sameBatch(angkatan, _selectedAngkatan);
+        bool matchesClass =
+            _selectedClass == 'Semua' || sameClass(s['class'], _selectedClass);
+        bool matchesRombel =
+            _selectedRombel == 'Semua' || sameClass(s['rombel'], _selectedRombel);
         
         return matchesSearch && matchesAngkatan && matchesClass && matchesRombel;
       }).toList();
@@ -269,15 +275,28 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
   }
 
   Widget _buildFilterSection() {
-    // 1. Dapatkan daftar unik untuk Angkatan (selalu dari semua data)
-    final angkatanList = ['Semua', ..._students.map((s) => (s['batch'] ?? s['angkatan'] ?? '').toString()).where((a) => a.isNotEmpty).toSet().toList()..sort()];
+    // 1. Daftar angkatan unik, dinormalisasi supaya "2025" dan "2025/2026"
+    //    tidak muncul sebagai dua pilihan terpisah.
+    final batchMap = <String, String>{}; // nilai ternormalisasi -> label tampil
+    for (final s in _students) {
+      final raw = batchOf(s);
+      final key = normBatch(raw);
+      if (key.isNotEmpty) batchMap.putIfAbsent(key, () => key);
+    }
+    final angkatanList = ['Semua', ...batchMap.values.toList()..sort()];
     
     // 2. Filter data sementara berdasarkan Angkatan untuk mendapatkan list Kelas yang tersedia
     final tempForClass = _students.where((s) {
-      final angkatan = (s['batch'] ?? s['angkatan'] ?? '').toString();
-      return _selectedAngkatan == 'Semua' || angkatan == _selectedAngkatan;
+      return _selectedAngkatan == 'Semua' ||
+          sameBatch(batchOf(s), _selectedAngkatan);
     }).toList();
-    final classList = ['Semua', ...tempForClass.map((s) => (s['class'] ?? '').toString()).where((c) => c.isNotEmpty).toSet().toList()..sort()];
+    // Kelas unik ternormalisasi: "TK A" & "TKA" jadi satu pilihan "TKA".
+    final classMap = <String, String>{};
+    for (final s in tempForClass) {
+      final key = normClass(s['class']);
+      if (key.isNotEmpty) classMap.putIfAbsent(key, () => key);
+    }
+    final classList = ['Semua', ...classMap.values.toList()..sort()];
 
     // Validasi: Jika kelas terpilih tidak ada di list baru, reset ke Semua
     if (!classList.contains(_selectedClass)) {
@@ -286,9 +305,16 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
 
     // 3. Filter data sementara berdasarkan Angkatan & Kelas untuk mendapatkan list Rombel yang tersedia
     final tempForRombel = tempForClass.where((s) {
-      return _selectedClass == 'Semua' || (s['class'] ?? '') == _selectedClass;
+      return _selectedClass == 'Semua' || sameClass(s['class'], _selectedClass);
     }).toList();
-    final rombelList = ['Semua', ...tempForRombel.map((s) => (s['rombel'] ?? '').toString()).where((r) => r.isNotEmpty).toSet().toList()..sort()];
+    // Rombel unik ternormalisasi.
+    final rombelMap = <String, String>{};
+    for (final s in tempForRombel) {
+      final raw = (s['rombel'] ?? '').toString().trim();
+      final key = normClass(raw);
+      if (key.isNotEmpty) rombelMap.putIfAbsent(key, () => raw);
+    }
+    final rombelList = ['Semua', ...rombelMap.values.toList()..sort()];
 
     // Validasi: Jika rombel terpilih tidak ada di list baru, reset ke Semua
     if (!rombelList.contains(_selectedRombel)) {

@@ -3,6 +3,7 @@ import '../config/locale_controller.dart';
 import '../config/app_strings.dart';
 import 'dart:async';
 import '../services/api_service.dart';
+import '../utils/academic_normalize.dart';
 import '../services/realtime_service.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
@@ -1575,13 +1576,34 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
         child: StatefulBuilder(
           builder: (context, setModalState) {
             // Dynamic logic using _rawFilterData (similar to _buildFilters)
-            final batchesList = ['Angkatan', ..._rawFilterData.map((e) => e['batch']?.toString()).whereType<String>().toSet().toList()..sort()];
-            
-            final tempForClass = _rawFilterData.where((e) => _selectedBatch == 'Angkatan' || e['batch']?.toString() == _selectedBatch).toList();
-            final classesList = ['Kelas', ...tempForClass.map((e) => e['class']?.toString()).whereType<String>().toSet().toList()..sort()];
+            // Daftar filter ternormalisasi: "TK A" == "TKA", "2025/2026" == "2025".
+            final mBatchMap = <String, String>{};
+            for (final e in _rawFilterData) {
+              final k = normBatch(e['batch']);
+              if (k.isNotEmpty) mBatchMap.putIfAbsent(k, () => k);
+            }
+            final batchesList = ['Angkatan', ...mBatchMap.values.toList()..sort()];
 
-            final tempForRombel = tempForClass.where((e) => _selectedClass == 'Kelas' || e['class']?.toString() == _selectedClass).toList();
-            final rombelsList = ['Nama Kelas', ...tempForRombel.map((e) => e['rombel']?.toString()).whereType<String>().toSet().toList()..sort()];
+            final tempForClass = _rawFilterData
+                .where((e) => _selectedBatch == 'Angkatan' || sameBatch(e['batch'], _selectedBatch))
+                .toList();
+            final mClassMap = <String, String>{};
+            for (final e in tempForClass) {
+              final k = normClass(e['class']);
+              if (k.isNotEmpty) mClassMap.putIfAbsent(k, () => k);
+            }
+            final classesList = ['Kelas', ...mClassMap.values.toList()..sort()];
+
+            final tempForRombel = tempForClass
+                .where((e) => _selectedClass == 'Kelas' || sameClass(e['class'], _selectedClass))
+                .toList();
+            final mRombelMap = <String, String>{};
+            for (final e in tempForRombel) {
+              final raw = (e['rombel'] ?? '').toString().trim();
+              final k = normClass(raw);
+              if (k.isNotEmpty) mRombelMap.putIfAbsent(k, () => raw);
+            }
+            final rombelsList = ['Nama Kelas', ...mRombelMap.values.toList()..sort()];
 
             return SingleChildScrollView(
               child: Column(
@@ -1598,11 +1620,18 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
                     setModalState(() {
                       _selectedBatch = v!;
                       // Cascading reset logic inside modal
-                      final currentClasses = ['Kelas', ..._rawFilterData.where((e) => _selectedBatch == 'Angkatan' || e['batch']?.toString() == _selectedBatch).map((e) => e['class']?.toString()).whereType<String>().toSet()];
+                      final currentClasses = ['Kelas', ..._rawFilterData
+                          .where((e) => _selectedBatch == 'Angkatan' || sameBatch(e['batch'], _selectedBatch))
+                          .map((e) => normClass(e['class']))
+                          .where((c) => c.isNotEmpty).toSet()];
                       if (!currentClasses.contains(_selectedClass)) {
                         _selectedClass = 'Kelas';
                       }
-                      final currentRombels = ['Nama Kelas', ..._rawFilterData.where((e) => (_selectedBatch == 'Angkatan' || e['batch']?.toString() == _selectedBatch) && (_selectedClass == 'Kelas' || e['class']?.toString() == _selectedClass)).map((e) => e['rombel']?.toString()).whereType<String>().toSet()];
+                      final currentRombels = ['Nama Kelas', ..._rawFilterData
+                          .where((e) => (_selectedBatch == 'Angkatan' || sameBatch(e['batch'], _selectedBatch))
+                              && (_selectedClass == 'Kelas' || sameClass(e['class'], _selectedClass)))
+                          .map((e) => normClass(e['rombel']))
+                          .where((r) => r.isNotEmpty).toSet()];
                       if (!currentRombels.contains(_selectedRombel)) {
                         _selectedRombel = 'Nama Kelas';
                       }
@@ -1615,7 +1644,11 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
                     setModalState(() {
                       _selectedClass = v!;
                       // Cascading reset logic inside modal
-                      final currentRombels = ['Nama Kelas', ..._rawFilterData.where((e) => (_selectedBatch == 'Angkatan' || e['batch']?.toString() == _selectedBatch) && (_selectedClass == 'Kelas' || e['class']?.toString() == _selectedClass)).map((e) => e['rombel']?.toString()).whereType<String>().toSet()];
+                      final currentRombels = ['Nama Kelas', ..._rawFilterData
+                          .where((e) => (_selectedBatch == 'Angkatan' || sameBatch(e['batch'], _selectedBatch))
+                              && (_selectedClass == 'Kelas' || sameClass(e['class'], _selectedClass)))
+                          .map((e) => normClass(e['rombel']))
+                          .where((r) => r.isNotEmpty).toSet()];
                       if (!currentRombels.contains(_selectedRombel)) {
                         _selectedRombel = 'Nama Kelas';
                       }
@@ -1830,16 +1863,37 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
   }
 
   Widget _buildFilters() {
-    // 1. Unique Batches (Always from full data)
-    final batchesList = ['Angkatan', ..._rawFilterData.map((e) => e['batch']?.toString()).whereType<String>().toSet().toList()..sort()];
-    
-    // 2. Filter for Class choices based on Angkatan
-    final tempForClass = _rawFilterData.where((e) => _selectedBatch == 'Angkatan' || e['batch'] == _selectedBatch).toList();
-    final classesList = ['Kelas', ...tempForClass.map((e) => e['class']?.toString()).whereType<String>().toSet().toList()..sort()];
+    // 1. Angkatan unik ternormalisasi ("2025/2026" == "2025") supaya tidak
+    //    muncul dua pilihan berbeda untuk tahun yang sama.
+    final batchMap = <String, String>{};
+    for (final e in _rawFilterData) {
+      final k = normBatch(e['batch']);
+      if (k.isNotEmpty) batchMap.putIfAbsent(k, () => k);
+    }
+    final batchesList = ['Angkatan', ...batchMap.values.toList()..sort()];
 
-    // 3. Filter for Rombel choices based on Angkatan & Kelas
-    final tempForRombel = tempForClass.where((e) => _selectedClass == 'Kelas' || e['class'] == _selectedClass).toList();
-    final rombelsList = ['Nama Kelas', ...tempForRombel.map((e) => e['rombel']?.toString()).whereType<String>().toSet().toList()..sort()];
+    // 2. Filter for Class choices based on Angkatan (ternormalisasi).
+    final tempForClass = _rawFilterData
+        .where((e) => _selectedBatch == 'Angkatan' || sameBatch(e['batch'], _selectedBatch))
+        .toList();
+    final classMap = <String, String>{};
+    for (final e in tempForClass) {
+      final k = normClass(e['class']);
+      if (k.isNotEmpty) classMap.putIfAbsent(k, () => k);
+    }
+    final classesList = ['Kelas', ...classMap.values.toList()..sort()];
+
+    // 3. Filter for Rombel choices based on Angkatan & Kelas (ternormalisasi).
+    final tempForRombel = tempForClass
+        .where((e) => _selectedClass == 'Kelas' || sameClass(e['class'], _selectedClass))
+        .toList();
+    final rombelMap = <String, String>{};
+    for (final e in tempForRombel) {
+      final raw = (e['rombel'] ?? '').toString().trim();
+      final k = normClass(raw);
+      if (k.isNotEmpty) rombelMap.putIfAbsent(k, () => raw);
+    }
+    final rombelsList = ['Nama Kelas', ...rombelMap.values.toList()..sort()];
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -1855,11 +1909,18 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
           _dropdownFilter("Angkatan", batchesList, _selectedBatch, (v) {
             setState(() {
               _selectedBatch = v!;
-              final validClasses = ['Kelas', ..._rawFilterData.where((e) => _selectedBatch == 'Angkatan' || e['batch'] == _selectedBatch).map((e) => e['class']?.toString()).whereType<String>().toSet()];
+              final validClasses = ['Kelas', ..._rawFilterData
+                  .where((e) => _selectedBatch == 'Angkatan' || sameBatch(e['batch'], _selectedBatch))
+                  .map((e) => normClass(e['class']))
+                  .where((c) => c.isNotEmpty).toSet()];
               if (!validClasses.contains(_selectedClass)) {
                 _selectedClass = 'Kelas';
               }
-              final validRombels = ['Nama Kelas', ..._rawFilterData.where((e) => (_selectedBatch == 'Angkatan' || e['batch'] == _selectedBatch) && (_selectedClass == 'Kelas' || e['class'] == _selectedClass)).map((e) => e['rombel']?.toString()).whereType<String>().toSet()];
+              final validRombels = ['Nama Kelas', ..._rawFilterData
+                  .where((e) => (_selectedBatch == 'Angkatan' || sameBatch(e['batch'], _selectedBatch))
+                      && (_selectedClass == 'Kelas' || sameClass(e['class'], _selectedClass)))
+                  .map((e) => normClass(e['rombel']))
+                  .where((r) => r.isNotEmpty).toSet()];
               if (!validRombels.contains(_selectedRombel)) {
                 _selectedRombel = 'Nama Kelas';
               }
@@ -1870,7 +1931,11 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
           _dropdownFilter("Kelas", classesList, _selectedClass, (v) {
             setState(() {
               _selectedClass = v!;
-              final validRombels = ['Nama Kelas', ..._rawFilterData.where((e) => (_selectedBatch == 'Angkatan' || e['batch'] == _selectedBatch) && (_selectedClass == 'Kelas' || e['class'] == _selectedClass)).map((e) => e['rombel']?.toString()).whereType<String>().toSet()];
+              final validRombels = ['Nama Kelas', ..._rawFilterData
+                  .where((e) => (_selectedBatch == 'Angkatan' || sameBatch(e['batch'], _selectedBatch))
+                      && (_selectedClass == 'Kelas' || sameClass(e['class'], _selectedClass)))
+                  .map((e) => normClass(e['rombel']))
+                  .where((r) => r.isNotEmpty).toSet()];
               if (!validRombels.contains(_selectedRombel)) {
                 _selectedRombel = 'Nama Kelas';
               }
