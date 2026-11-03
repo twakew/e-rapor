@@ -285,7 +285,12 @@ class _PanduanPageState extends State<PanduanPage> with LocaleAwareState {
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(context),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: darkNavy,
+                  // JANGAN pakai darkNavy: di dark mode nilainya PUTIH, sehingga
+                  // tombol putih dengan teks putih -> tulisan "Mengerti" hilang
+                  // dan tombol tampak kosong. Pakai warna brand yang selalu
+                  // kontras terhadap teks putih di kedua tema.
+                  backgroundColor: AppColors.brandSolid,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 18),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
