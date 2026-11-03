@@ -9,6 +9,7 @@ import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/services/realtime_service.dart';
+import 'package:laporsekolaherapor/utils/server_status.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:laporsekolaherapor/widgets/glass_card.dart';
@@ -102,6 +103,66 @@ class _DasbhorPageState extends State<DasbhorPage> {
   Timer? _refreshTimer;
   StreamSubscription<RealtimeEvent>? _rtSub;
 
+  // --- Kegagalan muat data: SENGAJA TANPA BANNER --------------------------
+  // Dashboard memuat 4 sumber data sekaligus (statistik, info sekolah,
+  // pengumuman, profil) lewat initState + SSE + polling 60 detik +
+  // tarik-refresh. Saat internet putus sebentar, keempatnya gagal bersamaan
+  // dan dulu memunculkan 4 banner merah bertumpuk ("Gagal memuat statistik
+  // siswa", "Gagal memuat data guru", dst) sehingga layar penuh peringatan
+  // padahal masalahnya cuma satu: koneksi sesaat.
+  //
+  // Sekarang kegagalan muat data DIAM saja. Data yang gagal cukup dibiarkan
+  // pada nilai terakhir yang berhasil (atau 0 saat pertama buka), dan SSE /
+  // polling 60 detik akan mencoba lagi otomatis. Pengguna tidak perlu diberi
+  // tahu soal gangguan jaringan sepele — cukup lihat angkanya ter-update
+  // sendiri begitu koneksi pulih.
+  //
+  // Yang TETAP memunculkan pesan hanya aksi yang dipicu pengguna (simpan,
+  // hapus, kirim) — itu di luar cakupan fungsi-fungsi ini.
+  void _reportLoadFailure(String source, Object error) {
+    // Jejak untuk debugging lewat `adb logcat`; tidak pernah tampil ke layar.
+    debugPrint('[dashboard] gagal muat $source: $error');
+  }
+
+  // --- Status koneksi ke server -------------------------------------------
+  // Dashboard SELALU ditampilkan walau jaringan bermasalah — pengguna yang
+  // sudah login tidak boleh terlempar ke halaman login hanya karena internet
+  // putus atau server mati. Bedanya:
+  //   - offline : internet perangkat mati  -> konten tampil "memuat" terus
+  //   - down    : internet ada, server mati -> tulisan "Server Down"
+  ServerStatus _serverStatus = ServerStatus.online;
+
+  /// Tandai bahwa server bisa dihubungi lagi (dipanggil saat muat sukses).
+  void _markServerOk() {
+    if (!mounted || _serverStatus == ServerStatus.online) return;
+    setState(() => _serverStatus = ServerStatus.online);
+  }
+
+  /// Tandai kegagalan, lalu tentukan apakah itu "internet mati" atau
+  /// "server mati". Pemeriksaan konektivitas dijalankan di latar belakang
+  /// supaya UI tidak membeku.
+  void _markServerError(Object error) {
+    if (!mounted) return;
+    final s = error.toString().toLowerCase();
+    final looksNetwork = s.contains('socketexception') ||
+        s.contains('connection') ||
+        s.contains('timeout') ||
+        s.contains('network') ||
+        s.contains('failed host lookup') ||
+        s.contains('xmlhttprequest') ||
+        s.contains('500') ||
+        s.contains('502') ||
+        s.contains('503') ||
+        s.contains('504');
+    if (!looksNetwork) return; // 401/403 = soal izin, bukan koneksi
+
+    // Cek konektivitas lalu perbarui status (tanpa menunggu di UI).
+    ConnectivityProbe.evaluate(requestFailed: true, error: error).then((st) {
+      if (!mounted) return;
+      if (_serverStatus != st) setState(() => _serverStatus = st);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -126,9 +187,19 @@ class _DasbhorPageState extends State<DasbhorPage> {
       if (ev.touches(['announcements'])) _fetchAnnouncements();
     });
 
-    // Fallback: polling jarang (60s) kalau SSE sempat terputus.
-    _refreshTimer = Timer.periodic(const Duration(seconds: 60), (timer) {
-      if (mounted) {
+    // Fallback polling. Normalnya 60 detik, tetapi saat server tidak dapat
+    // dihubungi / internet mati dipercepat ke 8 detik supaya aplikasi pulih
+    // sendiri begitu koneksi kembali — tanpa perlu pengguna menutup aplikasi.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 8), (timer) {
+      if (!mounted) return;
+      final needsRetry = _serverStatus != ServerStatus.online;
+      // Selalu muat statistik ringan; sisanya hanya saat perlu.
+      if (needsRetry) {
+        _fetchStats();
+        _fetchSchoolInfo();
+        _fetchAnnouncements();
+      } else if (timer.tick % 8 == 0) {
+        // Jalan penuh tiap ~64 detik ketika semuanya sehat (hemat kuota).
         _fetchStats();
         _fetchSchoolInfo();
         _fetchAnnouncements();
@@ -159,6 +230,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
   Future<void> _fetchSchoolInfo() async {
     try {
       final List<dynamic> dataList = await apiService.getTable('school_data');
+      _markServerOk();
       final data = dataList.isNotEmpty ? dataList.first : null;
       if (mounted && data != null) {
         setState(() {
@@ -173,9 +245,9 @@ class _DasbhorPageState extends State<DasbhorPage> {
         });
       }
     } catch (e) {
-      debugPrint('Error fetching school info: $e');
-            if (mounted) NotificationHelper.show(context, 'Gagal memuat info sekolah', isError: true);
-      }
+      _reportLoadFailure('info sekolah', e);
+      _markServerError(e);
+    }
   }
 
   Future<void> _setupProfileListener() async {
@@ -199,8 +271,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
           });
         }
       } catch (e) {
-        debugPrint('Profile error: $e');
-              if (mounted) NotificationHelper.show(context, 'Gagal memuat profil', isError: true);
+        _reportLoadFailure('profil', e);
       }
     } else if (widget.studentNis != null) {
       try {
@@ -214,7 +285,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
         }
       } catch (e) {
         debugPrint('Student error: $e');
-              if (mounted) NotificationHelper.show(context, 'Gagal memuat data siswa', isError: true);
+              _reportLoadFailure('data siswa', e);
       }
     }
   }
@@ -254,6 +325,7 @@ class _DasbhorPageState extends State<DasbhorPage> {
     // Stat siswa/kelas: agregat RPC (staff) — tak ada dump baris siswa ke User.
     try {
       final List<dynamic> stats = await apiService.callRpc('get_student_stats_summary');
+      _markServerOk();
       int totalAktif = 0;
       Set<String> uniqueClasses = {};
 
@@ -273,9 +345,9 @@ class _DasbhorPageState extends State<DasbhorPage> {
         });
       }
     } catch (e) {
-      debugPrint('Student stats RPC error: $e');
-            if (mounted) NotificationHelper.show(context, 'Gagal memuat statistik siswa', isError: true);
-      }
+      _reportLoadFailure('statistik siswa', e);
+      _markServerError(e);
+    }
 
     // 2. Fetch Teachers from Public RPC (kolom non-sensitif saja)
     try {
@@ -284,20 +356,60 @@ class _DasbhorPageState extends State<DasbhorPage> {
         setState(() => _totalGuru = (response as List).length);
       }
     } catch (e) {
-      debugPrint('Teacher RPC error: $e');
-            if (mounted) NotificationHelper.show(context, 'Gagal memuat data guru', isError: true);
-      }
+      _reportLoadFailure('data guru', e);
+      _markServerError(e);
+    }
 
     // 3. Fetch Documentation (RLS: baca publik)
     try {
       final dok = await apiService.getTable('documentation');
       if (mounted) setState(() => _totalDokumentasi = dok.length);
     } catch (e) {
-      debugPrint('Documentation fetch error: $e');
-            if (mounted) NotificationHelper.show(context, 'Gagal memuat dokumentasi', isError: true);
-      }
+      _reportLoadFailure('dokumentasi', e);
+      _markServerError(e);
+    }
   }
 
+
+  /// Banner tipis "Server Down" — hanya untuk kasus internet ADA tetapi
+  /// server tidak menjawab. Kalau internet yang mati, dashboard menampilkan
+  /// indikator memuat (lihat _buildCurrentPage), bukan banner ini.
+  Widget _buildServerDownBanner() {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: BoxDecoration(
+        color: AppColors.errorRed.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.errorRed.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.cloud_off_rounded, size: 17, color: AppColors.errorRed),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              AppStrings.tr('Server Down'),
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.errorRed,
+              ),
+            ),
+          ),
+          Text(
+            AppStrings.tr('Mencoba lagi...'),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AppColors.errorRed.withValues(alpha: 0.75),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -359,6 +471,10 @@ class _DasbhorPageState extends State<DasbhorPage> {
                   children: [
                     if (!isGalleryMode)
                       _buildTopBar(_userDisplayName, isDesktop),
+                    // Banner status koneksi. Hanya muncul saat bermasalah;
+                    // dashboard TETAP bisa dipakai (tidak dilempar ke login).
+                    if (!isGalleryMode && _serverStatus == ServerStatus.down)
+                      _buildServerDownBanner(),
                     Expanded(
                       child: _buildCurrentPage(screenWidth, isDesktop, _userDisplayName),
                     ),
@@ -1102,8 +1218,56 @@ class _DasbhorPageState extends State<DasbhorPage> {
           },
         );
       default:
+        // Internet mati: tampilkan indikator memuat di tempat konten, BUKAN
+        // melempar pengguna ke halaman login. Data lama tetap dipertahankan
+        // di memori; begitu koneksi pulih, SSE/polling mengisi ulang sendiri.
+        if (_serverStatus == ServerStatus.offline) {
+          return _buildOfflineLoading();
+        }
         return _buildHomeContent(screenWidth, isDesktop, displayName);
     }
+  }
+
+  /// State "memuat" saat perangkat tidak punya internet.
+  /// Dashboard tetap tampil (top bar, bottom nav, menu) supaya pengguna tidak
+  /// merasa ter-logout; hanya area konten yang menampilkan spinner.
+  Widget _buildOfflineLoading() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 34,
+              height: 34,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.6,
+                color: AppColors.brand,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              AppStrings.tr('Memuat data...'),
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              AppStrings.tr('Menunggu koneksi internet'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildMenuPage() {

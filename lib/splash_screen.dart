@@ -147,6 +147,18 @@ class _SplashScreenState extends State<SplashScreen>
           } else {
             String userId = decodedToken['id'];
 
+            // OPTIMASI OFFLINE: kalau role sudah pernah tersimpan, langsung
+            // pakai itu dan JANGAN menunggu jaringan. Tanpa ini splash
+            // menggantung sampai timeout (bisa 10 detik) setiap kali
+            // internet mati — pengguna melihat layar diam tanpa kepastian.
+            final cachedRole = prefs.getString('user_role');
+            if (cachedRole != null && cachedRole.isNotEmpty) {
+              detectedRole = cachedRole == 'Super Admin' ? 'Admin' : cachedRole;
+              // Lewati fetch profiles; verifikasi cukup dilakukan server saat
+              // request berikutnya (token tetap divalidasi di setiap endpoint).
+              return _goToDashboard(prefs, detectedRole, studentName, studentNis, studentClass);
+            }
+
             final data = await apiService.getRow('profiles', userId);
             if (data['is_verified'] == true) {
               // Normalisasi Super Admin -> Admin supaya UI konsisten
@@ -160,8 +172,37 @@ class _SplashScreenState extends State<SplashScreen>
           }
         }
       } catch (e) {
+        // PENTING: gagal JARINGAN bukan berarti sesi tidak sah.
+        //
+        // Dulu blok ini memanggil logout() untuk semua error, sehingga saat
+        // internet mati atau server sedang down pengguna yang SUDAH login
+        // langsung terlempar ke halaman login dan harus memasukkan kata sandi
+        // lagi padahal sesinya masih valid. Yang benar: pertahankan sesi,
+        // pakai role yang tersimpan, dan biarkan dashboard menampilkan state
+        // memuat sampai koneksi pulih.
         debugPrint('Error pre-fetching role: $e');
-        await apiService.logout();
+        final cachedRole = prefs.getString('user_role');
+        if (cachedRole != null && cachedRole.isNotEmpty) {
+          // Role dari login terakhir — percayai selama token masih ada.
+          detectedRole = cachedRole == 'Super Admin' ? 'Admin' : cachedRole;
+        } else {
+          // Belum pernah tersimpan: pakai klaim token bila memungkinkan.
+          final t = prefs.getString('jwt_token') ?? '';
+          if (t.isNotEmpty) {
+            try {
+              final d = JwtDecoder.decode(t);
+              if (d['role'] == 'User' || d['nis'] != null) {
+                detectedRole = 'User';
+                studentNis ??= d['nis']?.toString();
+              } else {
+                detectedRole = 'Admin'; // fallback aman: tampilkan dashboard
+              }
+            } catch (_) {
+              detectedRole = 'User';
+            }
+          }
+        }
+        // SENGAJA tidak logout(): sesi tetap dipakai sampai server menjawab.
       }
     }
     // JIKA TIDAK ADA SESI TAPI ADA DATA SISWA (USER)
@@ -171,7 +212,25 @@ class _SplashScreenState extends State<SplashScreen>
 
     if (!mounted) return;
 
-    final bool hasSession = apiService.isLoggedIn || studentNis != null;
+    _goToDashboard(prefs, detectedRole, studentName, studentNis, studentClass);
+  }
+
+  /// Satu-satunya jalan menuju dashboard dari splash.
+  ///
+  /// Dipisah agar jalur "role sudah tersimpan" (tanpa jaringan) dan jalur
+  /// normal memakai navigasi yang identik — mustahil berbeda perilaku.
+  void _goToDashboard(
+    SharedPreferences prefs,
+    String? detectedRole,
+    String? studentName,
+    String? studentNis,
+    String? studentClass,
+  ) {
+    if (!mounted) return;
+
+    // ApiService baru membaca token dari penyimpanan lokal (tanpa jaringan),
+    // jadi aman dipakai di jalur offline.
+    final bool hasSession = ApiService().isLoggedIn || studentNis != null;
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(

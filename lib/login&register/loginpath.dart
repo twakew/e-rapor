@@ -511,6 +511,13 @@ class _LoginPageState extends State<LoginPage> with LocaleAwareState {
 
         final role = profileData['role'].toString() == 'Super Admin' ? 'Admin' : profileData['role'].toString();
 
+        // Simpan role supaya splash bisa memulihkan sesi TANPA jaringan.
+        // Tanpa ini, saat internet mati aplikasi tidak tahu role pengguna dan
+        // dulu terpaksa logout (melempar user yang sudah login ke halaman login).
+        unawaited(SharedPreferences.getInstance().then((prefs) {
+          prefs.setString('user_role', role);
+        }));
+
         PushNotificationService.login(user['id'].toString());
         PushNotificationService.setTag('role', role.toLowerCase());
         // Sambungkan realtime dengan token baru.

@@ -26,6 +26,15 @@ class AbsensiPage extends StatefulWidget {
 }
 
 class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, SingleTickerProviderStateMixin {
+
+  /// Kegagalan MUAT data (bukan aksi pengguna) sengaja TIDAK memunculkan
+  /// banner. Halaman ini memuat 3 sumber (data awal, siswa, riwayat) plus
+  /// monitoring lewat timer & SSE, jadi saat jaringan putus sebentar dulu
+  /// muncul beberapa banner bertumpuk padahal masalahnya cuma koneksi.
+  /// Data cukup dibiarkan pada nilai terakhir; timer/SSE akan mencoba lagi.
+  void _reportLoadFailure(String source, Object error) {
+    debugPrint('[absensi] gagal muat $source: $error');
+  }
   late TabController _tabController;
   final apiService = ApiService();
   Timer? _refreshTimer;
@@ -177,7 +186,8 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
         await _refreshAllData(showLoading: false);
       }
     } catch (e) {
-      if (mounted) NotificationHelper.show(context, 'Gagal memuat data awal: $e', isError: true);
+      // Muat data: diam saja (lihat _reportLoadFailure). Bukan aksi pengguna.
+      _reportLoadFailure('data awal absensi', e);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -254,7 +264,7 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
         });
       }
     } catch (e) {
-      if (mounted) NotificationHelper.show(context, 'Gagal memuat data siswa: $e', isError: true);
+      _reportLoadFailure('data siswa absensi', e);
     } finally {
       if (mounted && showLoading) setState(() => _isLoading = false);
     }
@@ -418,10 +428,8 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
         });
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _isFetchingRiwayat = false);
-        NotificationHelper.show(context, 'Gagal memuat riwayat: $e', isError: true);
-      }
+      _reportLoadFailure('riwayat absensi', e);
+      if (mounted) setState(() => _isFetchingRiwayat = false);
     }
   }
 
@@ -532,10 +540,10 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
         if (onComplete != null) onComplete();
       }
     } catch (e) {
+      _reportLoadFailure('monitoring absensi', e);
       if (mounted) {
         setState(() => _isFetchingMonitoring = false);
         if (onComplete != null) onComplete();
-        NotificationHelper.show(context, 'Gagal memuat monitoring: $e', isError: true);
       }
     }
   }
