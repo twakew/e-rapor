@@ -29,6 +29,10 @@ class _AngkatanPageState extends State<AngkatanPage> with LocaleAwareState {
   List<Map<String, dynamic>> _angkatanList = [];
   List<Map<String, dynamic>> _filteredAngkatan = [];
   String _searchQuery = '';
+  /// Dropdown filter disembunyikan secara bawaan supaya daftar angkatan
+  /// langsung terlihat. Dibuka lewat tombol panah di samping kotak cari.
+  bool _showFilters = false;
+  String _sortBy = 'Terbaru';
   String _userRole = 'User';
   Timer? _refreshTimer;
   StreamSubscription<RealtimeEvent>? _rtSub;
@@ -155,13 +159,17 @@ class _AngkatanPageState extends State<AngkatanPage> with LocaleAwareState {
 
   void _filterAngkatan() {
     setState(() {
-      if (_searchQuery.isEmpty) {
-        _filteredAngkatan = _angkatanList;
-      } else {
-        _filteredAngkatan = _angkatanList
-            .where((a) => a['batch'].toString().toLowerCase().contains(_searchQuery.toLowerCase()))
-            .toList();
-      }
+      var list = _angkatanList.where((a) {
+        if (_searchQuery.isEmpty) return true;
+        return a['batch'].toString().toLowerCase().contains(_searchQuery.toLowerCase());
+      }).toList();
+      // Urutkan berdasarkan tahun angkatan.
+      list.sort((a, b) {
+        final av = int.tryParse(a['batch'].toString().replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+        final bv = int.tryParse(b['batch'].toString().replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+        return _sortBy == 'Terbaru' ? bv.compareTo(av) : av.compareTo(bv);
+      });
+      _filteredAngkatan = list;
     });
   }
 
@@ -243,9 +251,14 @@ class _AngkatanPageState extends State<AngkatanPage> with LocaleAwareState {
                     ),
                   ),
                 ),
+                _filterToggleBtn(),
               ],
             ),
           ),
+          if (_showFilters) ...[
+            const SizedBox(height: 12),
+            _sortDropdown(),
+          ],
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
@@ -282,13 +295,60 @@ class _AngkatanPageState extends State<AngkatanPage> with LocaleAwareState {
                     ),
                   ),
                 ),
+                _filterToggleBtn(),
               ],
             ),
           ),
         ),
+        if (_showFilters) ...[
+          const SizedBox(width: 16),
+          _sortDropdown(),
+        ],
         const SizedBox(width: 16),
         _statusBadge('Total Angkatan: ${_angkatanList.length}', primaryTeal),
       ],
+    );
+  }
+
+  /// Tombol panah buka/tutup dropdown filter.
+  Widget _filterToggleBtn() {
+    return IconButton(
+      onPressed: () => setState(() => _showFilters = !_showFilters),
+      icon: Icon(
+        _showFilters
+            ? Icons.keyboard_arrow_up_rounded
+            : Icons.keyboard_arrow_down_rounded,
+        size: 20,
+        color: primaryTeal,
+      ),
+      tooltip: _showFilters ? 'Tutup filter' : 'Buka filter',
+      visualDensity: VisualDensity.compact,
+    );
+  }
+
+  /// Dropdown urutan angkatan.
+  Widget _sortDropdown() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      height: 42,
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _sortBy,
+          isExpanded: true,
+          icon: Icon(Icons.arrow_drop_down_rounded, color: textMuted),
+          style: TextStyle(fontSize: 12, color: textDark, fontWeight: FontWeight.w500),
+          items: ['Terbaru', 'Terlama'].map((e) => DropdownMenuItem(
+            value: e,
+            child: Text('Urutkan: $e', maxLines: 1, overflow: TextOverflow.ellipsis),
+          )).toList(),
+          onChanged: (v) => setState(() { _sortBy = v!; _filterAngkatan(); }),
+        ),
+      ),
     );
   }
 

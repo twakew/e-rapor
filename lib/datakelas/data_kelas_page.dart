@@ -43,6 +43,11 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
 
   bool get _isMobile => MediaQuery.of(context).size.width < 900;
 
+  /// Dropdown filter disembunyikan secara bawaan supaya daftar kelas langsung
+  /// terlihat rapi. Pengguna membuka sendiri lewat tombol panah di samping
+  /// kotak cari (pola sama dengan Data Siswa & Data Guru).
+  bool _showFilters = false;
+
   // Filter States
   final TextEditingController _searchController = TextEditingController();
   String _selectedBatch = 'Angkatan';
@@ -516,12 +521,19 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
                   ),
                 ),
               ),
-              if (!_isMobile) ...[
-                const SizedBox(width: 12),
-                _outlinedIconBtn(Icons.refresh_rounded, 'Reset', onTap: _resetFilters),
-              ],
+              const SizedBox(width: 12),
+              // Tombol buka/tutup dropdown filter. Default tertutup supaya
+              // daftar kelas langsung terlihat; filter dibuka saat diperlukan.
+              _outlinedIconBtn(
+                _showFilters
+                    ? Icons.keyboard_arrow_up_rounded
+                    : Icons.keyboard_arrow_down_rounded,
+                _isMobile ? '' : (_showFilters ? 'Tutup Filter' : 'Buka Filter'),
+                onTap: () => setState(() => _showFilters = !_showFilters),
+              ),
             ],
           ),
+          if (_showFilters) ...[
           const SizedBox(height: 16),
           _isMobile 
           ? Column(
@@ -559,6 +571,7 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
                 Expanded(child: _filterDropdown(_selectedStatus, _statusList, (val) => setState(() { _selectedStatus = val!; _applyFilters(); }))),
               ],
             ),
+          ],
         ],
       ),
     );

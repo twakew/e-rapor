@@ -37,7 +37,7 @@ class _DataGuruPageState extends State<DataGuruPage> with LocaleAwareState {
   List<dynamic> _all = [];
   List<dynamic> _filtered = [];
   bool _loading = true;
-  bool _showFilters = true;
+  bool _showFilters = false;
   Timer? _refreshTimer;
   final LoadGuard _loadGuard = LoadGuard();
   StreamSubscription<RealtimeEvent>? _rtSub;
@@ -383,6 +383,9 @@ class _DataGuruPageState extends State<DataGuruPage> with LocaleAwareState {
                 child: Container(
                   height: 45,
                   decoration: BoxDecoration(
+                    // Samakan dengan dropdown filter di sebelahnya (cardWhite).
+                    // backgroundColor lebih gelap sehingga kotak cari tampak
+                    // seperti "lubang" di dalam panel.
                     color: AppColors.cardWhite,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.borderColor),

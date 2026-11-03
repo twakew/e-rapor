@@ -26,6 +26,10 @@ class _DokumentasiPageState extends State<DokumentasiPage> with LocaleAwareState
   List<dynamic> _dokumentasiList = [];
   List<dynamic> _filteredList = [];
   String _searchQuery = '';
+  /// Dropdown filter disembunyikan secara bawaan supaya daftar dokumentasi
+  /// langsung terlihat. Dibuka lewat tombol panah di samping kotak cari.
+  bool _showFilters = false;
+  String _sortBy = 'Terbaru';
   String _userRole = 'User';
 
   bool get _isMobile => MediaQuery.of(context).size.width < 900;
@@ -90,16 +94,20 @@ class _DokumentasiPageState extends State<DokumentasiPage> with LocaleAwareState
 
   void _filterData() {
     setState(() {
-      if (_searchQuery.isEmpty) {
-        _filteredList = _dokumentasiList;
-      } else {
-        _filteredList = _dokumentasiList.where((item) {
-          final title = (item['title'] ?? '').toString().toLowerCase();
-          final desc = (item['description'] ?? '').toString().toLowerCase();
-          return title.contains(_searchQuery.toLowerCase()) || 
-                 desc.contains(_searchQuery.toLowerCase());
-        }).toList();
-      }
+      var list = _dokumentasiList.where((item) {
+        if (_searchQuery.isEmpty) return true;
+        final title = (item['title'] ?? '').toString().toLowerCase();
+        final desc = (item['description'] ?? '').toString().toLowerCase();
+        return title.contains(_searchQuery.toLowerCase()) ||
+               desc.contains(_searchQuery.toLowerCase());
+      }).toList();
+      // Urutkan berdasarkan tanggal dibuat.
+      list.sort((a, b) {
+        final av = DateTime.tryParse((a['created_at'] ?? '').toString()) ?? DateTime(1970);
+        final bv = DateTime.tryParse((b['created_at'] ?? '').toString()) ?? DateTime(1970);
+        return _sortBy == 'Terbaru' ? bv.compareTo(av) : av.compareTo(bv);
+      });
+      _filteredList = list;
     });
   }
 
@@ -160,7 +168,10 @@ class _DokumentasiPageState extends State<DokumentasiPage> with LocaleAwareState
 
   Widget _buildFilterRow() {
     if (_isMobile) {
-      return Row(
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
         children: [
           Expanded(
             flex: 2,
@@ -189,6 +200,7 @@ class _DokumentasiPageState extends State<DokumentasiPage> with LocaleAwareState
                       ),
                     ),
                   ),
+                  _filterToggleBtn(),
                 ],
               ),
             ),
@@ -210,6 +222,12 @@ class _DokumentasiPageState extends State<DokumentasiPage> with LocaleAwareState
               ),
             ),
           ),
+        ],
+          ),
+          if (_showFilters) ...[
+            const SizedBox(height: 8),
+            _sortDropdown(),
+          ],
         ],
       );
     }
@@ -241,13 +259,60 @@ class _DokumentasiPageState extends State<DokumentasiPage> with LocaleAwareState
                     ),
                   ),
                 ),
+                _filterToggleBtn(),
               ],
             ),
           ),
         ),
+        if (_showFilters) ...[
+          const SizedBox(width: 16),
+          SizedBox(width: 190, child: _sortDropdown()),
+        ],
         const SizedBox(width: 16),
         _statusBadge('Total Data: ${_dokumentasiList.length}', primaryBlue),
       ],
+    );
+  }
+
+  /// Tombol panah buka/tutup dropdown filter.
+  Widget _filterToggleBtn() {
+    return IconButton(
+      onPressed: () => setState(() => _showFilters = !_showFilters),
+      icon: Icon(
+        _showFilters
+            ? Icons.keyboard_arrow_up_rounded
+            : Icons.keyboard_arrow_down_rounded,
+        size: 20,
+        color: primaryBlue,
+      ),
+      tooltip: _showFilters ? 'Tutup filter' : 'Buka filter',
+      visualDensity: VisualDensity.compact,
+    );
+  }
+
+  /// Dropdown urutan dokumentasi.
+  Widget _sortDropdown() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      height: 42,
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _sortBy,
+          isExpanded: true,
+          icon: Icon(Icons.arrow_drop_down_rounded, color: textMuted),
+          style: TextStyle(fontSize: 12, color: AppColors.textDark, fontWeight: FontWeight.w500),
+          items: ['Terbaru', 'Terlama'].map((e) => DropdownMenuItem(
+            value: e,
+            child: Text('Urutkan: $e', maxLines: 1, overflow: TextOverflow.ellipsis),
+          )).toList(),
+          onChanged: (v) => setState(() { _sortBy = v!; _filterData(); }),
+        ),
+      ),
     );
   }
 

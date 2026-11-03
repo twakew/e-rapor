@@ -47,7 +47,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
   bool _loading = true;
 
   // Filter States
-  bool _showFilters = true;
+  bool _showFilters = false;
   final TextEditingController _searchController = TextEditingController();
   String _selectedBatch = 'Angkatan';
   String _selectedClass = 'Kelas';
@@ -451,6 +451,10 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
                 child: Container(
                   height: 45,
                   decoration: BoxDecoration(
+                    // Samakan dengan dropdown filter di sebelahnya, yang memakai
+                    // cardWhite (#14161D di dark). backgroundColor lebih gelap
+                    // (#0A0C11) sehingga kotak cari tampak seperti "lubang" di
+                    // dalam panel dan tidak senada dengan Angkatan/Kelas.
                     color: AppColors.cardWhite,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.borderColor),
