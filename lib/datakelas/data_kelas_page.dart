@@ -9,6 +9,7 @@ import 'detail_kelas_page.dart';
 import 'tambah_kelas.dart';
 import '../dataguru/detail_guru.dart';
 import '../utils/notification_helper.dart';
+import '../utils/load_guard.dart';
 
 class DataKelasPage extends StatefulWidget {
   final String? studentNis;
@@ -36,6 +37,7 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
 
   final apiService = ApiService();
   Timer? _refreshTimer;
+  final LoadGuard _loadGuard = LoadGuard();
   StreamSubscription<RealtimeEvent>? _rtSub;
   bool _loading = true;
 
@@ -81,7 +83,12 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
     _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _fetchData());
   }
 
-  Future<void> _fetchData() async {
+  /// Wrapper ber-penjaga agar pemuatan tidak tumpang-tindih (lihat LoadGuard).
+  Future<void> _fetchData() {
+    return _loadGuard.run(_fetchDataInner);
+  }
+
+  Future<void> _fetchDataInner() async {
     try {
       if (!mounted) return;
 

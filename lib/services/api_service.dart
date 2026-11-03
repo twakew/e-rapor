@@ -107,6 +107,16 @@ class ApiService {
   late Dio _dio;
   String? _token;
 
+  /// True bila server terakhir menjawab 401 (token kedaluwarsa / tidak sah).
+  /// Halaman memakai ini untuk membedakan "sesi habis" dari "data kosong".
+  bool _sessionExpired = false;
+  bool get sessionExpired => _sessionExpired;
+
+  /// Callback yang dipanggil saat sesi kedaluwarsa, supaya lapisan UI bisa
+  /// menampilkan dialog "sesi berakhir, silakan masuk ulang".
+  void Function()? _onSessionExpired;
+  set onSessionExpired(void Function()? fn) => _onSessionExpired = fn;
+
   Future<void> init() async {
     final url = _getBaseUrl();
     if (kDebugMode) debugPrint('[API] Initializing with baseUrl: $url');
@@ -135,6 +145,19 @@ class ApiService {
             options.headers['Authorization'] = 'Bearer $currentToken';
           }
           return handler.next(options);
+        },
+        onError: (e, handler) async {
+          // Sesi kedaluwarsa: beri sinyal ke UI supaya pengguna diminta masuk
+          // ulang, alih-alih dibiarkan melihat daftar kosong tanpa penjelasan.
+          //
+          // Token berlaku 24 jam; tanpa penanganan ini aplikasi yang dibiarkan
+          // terbuka semalaman akan "kehilangan" semua data keesokan harinya
+          // padahal internet normal.
+          if (e.response?.statusCode == 401) {
+            _sessionExpired = true;
+            _onSessionExpired?.call();
+          }
+          return handler.next(e);
         },
       ),
     );

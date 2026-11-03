@@ -9,6 +9,7 @@ import 'package:laporsekolaherapor/config/app_colors.dart';
 import '../widgets/profile_photo_avatar.dart';
 import '../utils/academic_normalize.dart';
 import 'input_nilai_page.dart';
+import '../utils/load_guard.dart';
 
 class PenilaianPage extends StatefulWidget {
   final String? userRole;
@@ -41,6 +42,7 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
   String _selectedRombel = 'Semua';
   bool _showFilters = true;
   Timer? _refreshTimer;
+  final LoadGuard _loadGuard = LoadGuard();
   StreamSubscription<RealtimeEvent>? _rtSub;
   final TextEditingController _searchController = TextEditingController();
 
@@ -83,7 +85,12 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
     super.dispose();
   }
 
-  Future<void> _fetchData({bool isSilent = false}) async {
+  /// Wrapper ber-penjaga agar pemuatan tidak tumpang-tindih (lihat LoadGuard).
+  Future<void> _fetchData({bool isSilent = false}) {
+    return _loadGuard.run(() => _fetchDataInner(isSilent: isSilent));
+  }
+
+  Future<void> _fetchDataInner({bool isSilent = false}) async {
     if (!isSilent) setState(() => _isLoading = true);
     try {
       List<dynamic> response;
@@ -151,17 +158,43 @@ class _PenilaianPageState extends State<PenilaianPage> with LocaleAwareState {
         _applyFilters();
       }
     } catch (e) {
-      debugPrint('Error fetching data: $e');
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          // Tampilkan penyebabnya, jangan diam-diam kosong.
-          _loadError = widget.userRole == 'User'
-              ? 'Gagal memuat data rapor. Periksa koneksi internet lalu coba lagi.'
-              : 'Gagal memuat data penilaian. Periksa koneksi internet lalu coba lagi.';
-        });
-      }
+      // Catat penyebab asli ke log. Sebelumnya semua kegagalan diterjemahkan
+      // menjadi "periksa koneksi internet", padahal bisa juga sesi kedaluwarsa
+      // (401) atau masalah izin (403) — pesan itu menyesatkan dan membuat
+      // pengguna membuang waktu memeriksa WiFi yang sebenarnya normal.
+      debugPrint('[penilaian] gagal muat data: $e');
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = _describeLoadError(e, widget.userRole == 'User');
+      });
     }
+  }
+
+  /// Terjemahkan error menjadi pesan yang benar-benar menjelaskan penyebabnya.
+  ///
+  /// Kenapa perlu: sebelumnya semua kegagalan (401 sesi habis, 403 tanpa izin,
+  /// 5xx server, maupun jaringan putus) ditampilkan sebagai "periksa koneksi
+  /// internet". Pengguna jadi memeriksa WiFi padahal masalahnya di tempat lain.
+  String _describeLoadError(Object e, bool isStudent) {
+    final s = e.toString().toLowerCase();
+    final what = isStudent ? 'data rapor' : 'data penilaian';
+
+    if (s.contains('401') || s.contains('unauthorized') || s.contains('token')) {
+      return 'Sesi kamu sudah berakhir. Silakan masuk ulang untuk melihat $what.';
+    }
+    if (s.contains('403') || s.contains('forbidden') || s.contains('akses ditolak')) {
+      return 'Akun ini tidak punya izin melihat $what. Hubungi admin bila ini keliru.';
+    }
+    if (s.contains('500') || s.contains('502') || s.contains('503') || s.contains('504')) {
+      return 'Server sedang bermasalah. Coba lagi beberapa saat.';
+    }
+    if (s.contains('timeout') || s.contains('socketexception') ||
+        s.contains('connection') || s.contains('failed host lookup') ||
+        s.contains('network')) {
+      return 'Tidak dapat menghubungi server. Periksa koneksi internet lalu coba lagi.';
+    }
+    return 'Gagal memuat $what. Coba lagi sebentar lagi.';
   }
 
   /// Ambil NIS dari sesi tersimpan (dipakai bila halaman dibuka tanpa argumen,

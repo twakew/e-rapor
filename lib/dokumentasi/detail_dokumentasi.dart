@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 import 'package:path_provider/path_provider.dart';
@@ -32,6 +33,13 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> with Loca
   VideoController? _mkController;
   double _mkAspect = 16 / 9;
 
+  // Simpan subscription stream video supaya bisa dibatalkan di dispose().
+  // Tanpa ini setiap kali halaman detail dibuka, dua listener baru menempel
+  // di stream player dan tidak pernah dilepas -> kebocoran memori yang
+  // membuat aplikasi makin berat setelah membuka beberapa video.
+  StreamSubscription<dynamic>? _mkErrorSub;
+  StreamSubscription<int?>? _mkWidthSub;
+
   @override
   void initState() {
     super.initState();
@@ -45,11 +53,11 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> with Loca
         final player = Player();
         _mkPlayer = player;
         _mkController = VideoController(player);
-        player.stream.error.listen((e) {
+        _mkErrorSub = player.stream.error.listen((e) {
           debugPrint('Video gagal dimuat: $e');
           if (mounted) setState(() => _videoError = true);
         });
-        player.stream.width.listen((w) {
+        _mkWidthSub = player.stream.width.listen((w) {
           final h = player.state.height;
           if (w != null && w > 0 && h != null && h > 0 && mounted) {
             setState(() => _mkAspect = w / h);
@@ -65,6 +73,9 @@ class _DetailDokumentasiPageState extends State<DetailDokumentasiPage> with Loca
 
   @override
   void dispose() {
+    // Batalkan listener dulu, baru lepas player.
+    _mkErrorSub?.cancel();
+    _mkWidthSub?.cancel();
     _mkPlayer?.dispose();
     super.dispose();
   }

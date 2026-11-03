@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/services/realtime_service.dart';
 import 'package:laporsekolaherapor/utils/server_status.dart';
+import 'package:laporsekolaherapor/login&register/loginpath.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:laporsekolaherapor/widgets/glass_card.dart';
@@ -132,6 +133,39 @@ class _DasbhorPageState extends State<DasbhorPage> {
   //   - down    : internet ada, server mati -> tulisan "Server Down"
   ServerStatus _serverStatus = ServerStatus.online;
 
+  /// Dipanggil sekali saat server menjawab 401 (token kedaluwarsa).
+  ///
+  /// Menampilkan dialog yang jelas lalu mengarahkan ke halaman login. Tanpa
+  /// ini pengguna hanya melihat daftar kosong dan mengira server bermasalah.
+  bool _sessionDialogShown = false;
+  void _handleSessionExpired() {
+    if (!mounted || _sessionDialogShown) return;
+    _sessionDialogShown = true;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(AppStrings.tr('Sesi Berakhir')),
+        content: Text(AppStrings.tr(
+            'Sesi kamu sudah berakhir. Silakan masuk ulang untuk melanjutkan.')),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              await apiService.logout();
+              if (!mounted) return;
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const LoginPage()),
+                (route) => false,
+              );
+            },
+            child: Text(AppStrings.tr('Masuk Ulang')),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Tandai bahwa server bisa dihubungi lagi (dipanggil saat muat sukses).
   void _markServerOk() {
     if (!mounted || _serverStatus == ServerStatus.online) return;
@@ -175,6 +209,11 @@ class _DasbhorPageState extends State<DasbhorPage> {
     _fetchSchoolInfo(); 
     _fetchAnnouncements();
     _setupProfileListener();
+
+    // Sesi kedaluwarsa (token 24 jam): beri tahu pengguna dan arahkan masuk
+    // ulang. Tanpa ini aplikasi hanya menampilkan data kosong tanpa penjelasan
+    // — pengguna mengira server atau internetnya yang bermasalah.
+    apiService.onSessionExpired = _handleSessionExpired;
     
     // Realtime (SSE): begitu ada data berubah di server, langsung muat ulang
     // tanpa menunggu timer / tarik-refresh.
@@ -1248,16 +1287,17 @@ class _DasbhorPageState extends State<DasbhorPage> {
             ),
             const SizedBox(height: 18),
             Text(
-              AppStrings.tr('Memuat data...'),
+              AppStrings.tr('Connect to Internet'),
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textDark,
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              AppStrings.tr('Menunggu koneksi internet'),
+              AppStrings.tr('Perangkat ini tidak terhubung ke internet'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11.5,

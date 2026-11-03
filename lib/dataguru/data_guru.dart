@@ -10,6 +10,7 @@ import 'detail_guru.dart';
 import '../utils/notification_helper.dart';
 import '../utils/excel_helper.dart';
 import '../widgets/profile_photo_avatar.dart';
+import '../utils/load_guard.dart';
 
 class DataGuruPage extends StatefulWidget {
   final bool isEmbedded;
@@ -38,6 +39,7 @@ class _DataGuruPageState extends State<DataGuruPage> with LocaleAwareState {
   bool _loading = true;
   bool _showFilters = true;
   Timer? _refreshTimer;
+  final LoadGuard _loadGuard = LoadGuard();
   StreamSubscription<RealtimeEvent>? _rtSub;
   final TextEditingController _searchController = TextEditingController();
 
@@ -70,7 +72,15 @@ class _DataGuruPageState extends State<DataGuruPage> with LocaleAwareState {
     super.dispose();
   }
 
-  Future<void> _fetchData({bool isSilent = false}) async {
+  /// Wrapper ber-penjaga: initState, SSE, timer, dan tarik-refresh bisa
+  /// memanggil pemuatan hampir bersamaan. Tanpa penjaga, beberapa request
+  /// berjalan paralel dan respons yang tidak berurutan bisa menimpa data
+  /// terbaru dengan data lama (daftar tampak berkedip / dobel).
+  Future<void> _fetchData({bool isSilent = false}) {
+    return _loadGuard.run(() => _fetchDataInner(isSilent: isSilent));
+  }
+
+  Future<void> _fetchDataInner({bool isSilent = false}) async {
     if (!isSilent && mounted) setState(() => _loading = true);
     try {
       List<dynamic> d = [];

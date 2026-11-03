@@ -3,6 +3,7 @@ import '../config/locale_controller.dart';
 import '../config/app_strings.dart';
 import '../services/api_service.dart';
 import '../utils/academic_normalize.dart';
+import '../utils/load_guard.dart';
 import '../services/realtime_service.dart';
 import 'dart:async';
 import 'package:laporsekolaherapor/config/app_colors.dart';
@@ -38,6 +39,8 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
 
   final apiService = ApiService();
   Timer? _refreshTimer;
+  // Penjaga agar pemuatan data tidak tumpang-tindih (lihat LoadGuard).
+  final LoadGuard _loadGuard = LoadGuard();
   StreamSubscription<RealtimeEvent>? _rtSub;
   List<dynamic> _all = [];
   List<dynamic> _filtered = [];
@@ -66,6 +69,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
 
   @override
   void dispose() {
+    // Hentikan pemuatan susulan sebelum state dilepas, supaya tidak ada
+    // setState pada widget yang sudah mati.
+    _loadGuard.reset();
     _refreshTimer?.cancel();
     _rtSub?.cancel();
     _searchController.dispose();
@@ -104,22 +110,26 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
   }
 
   Future<void> _fetchData({bool isSilent = false}) async {
-    if (!isSilent) setState(() => _loading = true);
-    try {
-      final data = await apiService.getTable('students');
-      if (mounted) {
+    // Penjaga: initState, SSE, timer, dan tarik-refresh bisa memanggil fungsi
+    // ini hampir bersamaan. Tanpa penjaga, beberapa request berjalan paralel
+    // dan respons yang datang tidak berurutan bisa menimpa hasil terbaru
+    // dengan data lama -> daftar tampak berkedip / seolah bertambah.
+    await _loadGuard.run(() async {
+      if (!isSilent) setState(() => _loading = true);
+      try {
+        final data = await apiService.getTable('students');
+        if (!mounted) return;
         setState(() {
           _all = data;
-          // Note: API already returns latest order if backend specifies, but we sort locally if needed.
           _all.sort((a, b) => (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
           _applyFilters();
           _loading = false;
         });
+      } catch (e) {
+        debugPrint('Error fetch data: $e');
+        if (mounted && !isSilent) setState(() => _loading = false);
       }
-    } catch (e) {
-      debugPrint('Error fetch data: $e');
-      if (mounted && !isSilent) setState(() => _loading = false);
-    }
+    });
   }
 
   void _applyFilters() {
