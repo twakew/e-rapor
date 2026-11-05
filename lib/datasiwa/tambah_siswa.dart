@@ -32,6 +32,9 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
   final TextEditingController _birthPlaceController = TextEditingController();
   final TextEditingController _birthDateController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
+  /// Kecamatan alamat siswa (kolom `district`). Dipisah dari
+  /// `parent_district` yang menyimpan kecamatan orang tua.
+  final TextEditingController _districtController = TextEditingController();
   final TextEditingController _rtController = TextEditingController();
   final TextEditingController _rwController = TextEditingController();
   final TextEditingController _villageController = TextEditingController();
@@ -90,6 +93,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
       _birthPlaceController.text = s['birth_place'] ?? '';
       _birthDateController.text = s['birth_date'] ?? '';
       _addressController.text = s['address'] ?? '';
+    _districtController.text = s['district'] ?? '';
       _rtController.text = s['rt']?.toString() ?? '';
       _rwController.text = s['rw']?.toString() ?? '';
       _villageController.text = s['village'] ?? '';
@@ -131,6 +135,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
     _birthPlaceController.dispose();
     _birthDateController.dispose();
     _addressController.dispose();
+    _districtController.dispose();
     _rtController.dispose();
     _rwController.dispose();
     _villageController.dispose();
@@ -190,6 +195,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
         'religion': _selectedReligion,
         'child_number': int.tryParse(_childNumberController.text.trim()),
         'address': _addressController.text.trim(),
+        'district': _districtController.text.trim(),
         'rt': _rtController.text.trim(),
         'rw': _rwController.text.trim(),
         'village': _villageController.text.trim(),
@@ -484,6 +490,8 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
             ),
             const SizedBox(height: 24),
             _field('Desa/Kelurahan', _villageController, 'Masukkan desa/kelurahan', prefixIcon: Icons.business_outlined),
+            const SizedBox(height: 24),
+            _field('Kecamatan', _districtController, 'Masukkan kecamatan', prefixIcon: Icons.location_city_outlined),
           ],
         ),
       ],
@@ -586,7 +594,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> with LocaleAwareState
             _confirmDataRow('Jenis Kelamin', _selectedGender ?? '-'),
             _confirmDataRow('Agama', _selectedReligion ?? '-'),
             _confirmDataRow('Anak Ke', _childNumberController.text),
-            _confirmDataRow('Alamat', '${_addressController.text}, RT ${_rtController.text}/RW ${_rwController.text}, ${_villageController.text}'),
+            _confirmDataRow('Alamat', '${_addressController.text}, RT ${_rtController.text}/RW ${_rwController.text}, Kel. ${_villageController.text}${_districtController.text.isNotEmpty ? ', Kec. ${_districtController.text}' : ''}'),
             
             const Divider(height: 32),
             _confirmDataHeader('Informasi Akademik'),

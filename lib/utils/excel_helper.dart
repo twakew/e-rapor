@@ -23,6 +23,7 @@ class ExcelHelper {
     'RT',
     'RW',
     'Desa/Kelurahan',
+    'Kecamatan',
     'Nama Ayah',
     'Pekerjaan Ayah',
     'Nama Ibu',
@@ -82,13 +83,18 @@ class ExcelHelper {
     'rt': ['rt'],
     'rw': ['rw'],
     'village': ['desakelurahan', 'desa', 'kelurahan'],
+    // Kecamatan ALAMAT SISWA. 'kecamatan' polos sengaja dipetakan ke sini
+    // (bukan ke parent_district) karena di template Excel sekolah, kolom
+    // "Kecamatan" yang berdiri sendiri merujuk alamat siswa. Kecamatan orang
+    // tua tetap dikenali lewat 'kecamatanorangtua'.
+    'district': ['kecamatansiswa', 'kecamatan'],
     'father_name': ['namaayah', 'ayah'],
     'father_job': ['pekerjaanayah'],
     'mother_name': ['namaibu', 'ibu'],
     'mother_job': ['pekerjaanibu'],
     'parent_phone': ['nohporangtua', 'nohp', 'notelepon', 'notelp', 'telepon', 'hp'],
     'parent_address': ['alamatorangtua'],
-    'parent_district': ['kecamatanorangtua', 'kecamatan'],
+    'parent_district': ['kecamatanorangtua', 'kecamatanot'],
     'parent_city': ['kabupatenkotaorangtua', 'kabupatenkota', 'kabupaten', 'kota'],
     'parent_province': ['provinsiorangtua', 'provinsi'],
     'school_of_origin': ['asalsekolah'],
@@ -411,10 +417,10 @@ class ExcelHelper {
       'nis': 0, 'nik': 1, 'name': 2, 'gender': 3, 'batch': 4, 'class': 5,
       'rombel': 6, 'status': 7, 'birth_place': 8, 'birth_date': 9,
       'religion': 10, 'child_number': 11, 'address': 12, 'rt': 13, 'rw': 14,
-      'village': 15, 'father_name': 16, 'father_job': 17, 'mother_name': 18,
-      'mother_job': 19, 'parent_phone': 20, 'parent_address': 21,
-      'parent_district': 22, 'parent_city': 23, 'parent_province': 24,
-      'school_of_origin': 25,
+      'village': 15, 'district': 16, 'father_name': 17, 'father_job': 18,
+      'mother_name': 19, 'mother_job': 20, 'parent_phone': 21,
+      'parent_address': 22, 'parent_district': 23, 'parent_city': 24,
+      'parent_province': 25, 'school_of_origin': 26,
     };
 
     List<Map<String, dynamic>> students = [];
@@ -450,6 +456,7 @@ class ExcelHelper {
         'rt': v('rt'),
         'rw': v('rw'),
         'village': v('village'),
+        'district': v('district'),
         'father_name': v('father_name'),
         'father_job': v('father_job'),
         'mother_name': v('mother_name'),
