@@ -15,7 +15,9 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 ;AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={autopf}\{#MyAppName}
+; Paksa ke Program Files (autopf bisa ter-resolve ke drive lain bila
+; Windows dipasang di drive non-C atau ada folder Program Files di drive itu)
+DefaultDirName={commonpf}\{#MyAppName}
 DisableProgramGroupPage=yes
 ; Uncomment the following line to run in non administrative install mode (install for current user only.)
 ;PrivilegesRequired=lowest
