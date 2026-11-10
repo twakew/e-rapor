@@ -1480,6 +1480,12 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<int>(
+                  // Menu bukaan diberi gaya sendiri supaya tidak memakai tampilan
+                  // default Material (latar abu & jarak baris lebar).
+                  dropdownColor: AppColors.cardWhite,
+                  borderRadius: BorderRadius.circular(12),
+                  itemHeight: 48,
+                  menuMaxHeight: 320,
                   value: _monitoringMonth,
                   isExpanded: true,
                   icon: Icon(Icons.keyboard_arrow_down_rounded, color: primaryTeal, size: 20),
@@ -1510,6 +1516,12 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<int>(
+                  // Menu bukaan diberi gaya sendiri supaya tidak memakai tampilan
+                  // default Material (latar abu & jarak baris lebar).
+                  dropdownColor: AppColors.cardWhite,
+                  borderRadius: BorderRadius.circular(12),
+                  itemHeight: 48,
+                  menuMaxHeight: 320,
                   value: _monitoringYear,
                   isExpanded: true,
                   icon: Icon(Icons.keyboard_arrow_down_rounded, color: primaryTeal, size: 20),
@@ -1781,6 +1793,12 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
         ),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<String>(
+            // Menu bukaan diberi gaya sendiri supaya tidak memakai tampilan
+            // default Material (latar abu & jarak baris lebar).
+            dropdownColor: AppColors.cardWhite,
+            borderRadius: BorderRadius.circular(12),
+            itemHeight: 48,
+            menuMaxHeight: 320,
             value: value,
             isExpanded: true,
             icon: Icon(Icons.arrow_drop_down, color: AppColors.textMuted),
@@ -1981,12 +1999,18 @@ class _AbsensiPageState extends State<AbsensiPage> with LocaleAwareState, Single
             height: _isMobile ? 38 : 44,
             padding: EdgeInsets.symmetric(horizontal: _isMobile ? 8 : 12),
             decoration: BoxDecoration(
-              color: AppColors.backgroundColor,
+              color: AppColors.cardWhite,
               borderRadius: BorderRadius.circular(_isMobile ? 10 : 12),
               border: Border.all(color: AppColors.borderColor),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
+                // Menu bukaan diberi gaya sendiri supaya tidak memakai tampilan
+                // default Material (latar abu & jarak baris lebar).
+                dropdownColor: AppColors.cardWhite,
+                borderRadius: BorderRadius.circular(12),
+                itemHeight: 48,
+                menuMaxHeight: 320,
                 value: selectedValue,
                 isExpanded: true,
                 icon: Icon(Icons.keyboard_arrow_down_rounded, size: _isMobile ? 16 : 18, color: AppColors.textSecondary),

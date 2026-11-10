@@ -485,12 +485,18 @@ class _DataGuruPageState extends State<DataGuruPage> with LocaleAwareState {
         height: 42,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: AppColors.backgroundColor,
+          color: AppColors.cardWhite,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.borderColor),
         ),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<String>(
+            // Menu bukaan diberi gaya sendiri supaya tidak memakai tampilan
+            // default Material (latar abu & jarak baris lebar).
+            dropdownColor: AppColors.cardWhite,
+            borderRadius: BorderRadius.circular(12),
+            itemHeight: 48,
+            menuMaxHeight: 320,
             value: selectedValue,
             isExpanded: true,
             icon: Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppColors.textMuted),

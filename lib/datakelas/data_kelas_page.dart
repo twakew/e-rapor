@@ -594,6 +594,12 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
+          // Menu bukaan diberi gaya sendiri supaya tidak memakai tampilan
+          // default Material (latar abu & jarak baris lebar).
+          dropdownColor: AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(12),
+          itemHeight: 48,
+          menuMaxHeight: 320,
           value: value,
           isExpanded: true,
           icon: Icon(Icons.arrow_drop_down_rounded, color: textMuted),
