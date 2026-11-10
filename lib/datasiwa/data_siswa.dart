@@ -449,7 +449,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
             children: [
               Expanded(
                 child: Container(
-                  height: 45,
+                  height: 42,
                   decoration: BoxDecoration(
                     // Samakan dengan dropdown filter di sebelahnya, yang memakai
                     // cardWhite (#14161D di dark). backgroundColor lebih gelap
@@ -468,9 +468,16 @@ class _DataSiswaPageState extends State<DataSiswaPage> with LocaleAwareState {
                         child: TextField(
                           controller: _searchController,
                           decoration: InputDecoration(
+                            // Latar transparan: container luar yang menyediakan warna.
+                            // Tanpa ini tema global (filled: true) menambah lapisan abu di dalamnya.
+                            filled: false,
                             hintText: isMobile ? 'Cari...' : 'Cari nama siswa, NIS, NIK, atau nama orang tua...',
                             hintStyle: TextStyle(fontSize: 13, color: AppColors.textMuted),
                             border: InputBorder.none,
+                            // Border hanya dari container luar; kalau tidak dimatikan,
+                            // tema global menggambar border ungu saat fokus sehingga garisnya dobel.
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
                             isDense: true,
                           ),
                         ),

@@ -193,9 +193,16 @@ class _DokumentasiPageState extends State<DokumentasiPage> with LocaleAwareState
                         _filterData();
                       },
                       decoration: InputDecoration(
+                        // Latar transparan: container luar yang menyediakan warna.
+                        // Tanpa ini tema global (filled: true) menambah lapisan abu di dalamnya.
+                        filled: false,
                         hintText: AppStrings.tr('Cari judul...'),
                         hintStyle: TextStyle(fontSize: 12, color: textMuted),
                         border: InputBorder.none,
+                        // Border hanya dari container luar; kalau tidak dimatikan,
+                        // tema global menggambar border ungu saat fokus sehingga garisnya dobel.
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
                         isDense: true,
                       ),
                     ),
@@ -235,7 +242,8 @@ class _DokumentasiPageState extends State<DokumentasiPage> with LocaleAwareState
       children: [
         Expanded(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            height: 42,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
               color: AppColors.cardWhite, 
               borderRadius: BorderRadius.circular(12), 
@@ -252,9 +260,16 @@ class _DokumentasiPageState extends State<DokumentasiPage> with LocaleAwareState
                       _filterData();
                     },
                     decoration: InputDecoration(
+                      // Latar transparan: container luar yang menyediakan warna.
+                      // Tanpa ini tema global (filled: true) menambah lapisan abu di dalamnya.
+                      filled: false,
                       hintText: AppStrings.tr('Cari judul atau deskripsi kegiatan...'),
                       hintStyle: TextStyle(fontSize: 14, color: textMuted),
                       border: InputBorder.none,
+                      // Border hanya dari container luar; kalau tidak dimatikan,
+                      // tema global menggambar border ungu saat fokus sehingga garisnya dobel.
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                       isDense: true,
                     ),
                   ),

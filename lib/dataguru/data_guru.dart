@@ -381,7 +381,7 @@ class _DataGuruPageState extends State<DataGuruPage> with LocaleAwareState {
             children: [
               Expanded(
                 child: Container(
-                  height: 45,
+                  height: 42,
                   decoration: BoxDecoration(
                     // Samakan dengan dropdown filter di sebelahnya (cardWhite).
                     // backgroundColor lebih gelap sehingga kotak cari tampak
@@ -399,9 +399,16 @@ class _DataGuruPageState extends State<DataGuruPage> with LocaleAwareState {
                         child: TextField(
                           controller: _searchController,
                           decoration: InputDecoration(
+                            // Latar transparan: container luar yang menyediakan warna.
+                            // Tanpa ini tema global (filled: true) menambah lapisan abu di dalamnya.
+                            filled: false,
                             hintText: isMobile ? 'Cari...' : 'Cari nama guru, NIP, NIK, atau mata pelajaran...',
                             hintStyle: TextStyle(fontSize: 13, color: AppColors.textMuted),
                             border: InputBorder.none,
+                            // Border hanya dari container luar; kalau tidak dimatikan,
+                            // tema global menggambar border ungu saat fokus sehingga garisnya dobel.
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
                             isDense: true,
                           ),
                         ),

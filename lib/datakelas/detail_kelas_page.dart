@@ -648,6 +648,9 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
                   TextField(
                     controller: _searchController,
                     decoration: InputDecoration(
+                      // Latar transparan: container luar yang menyediakan warna.
+                      // Tanpa ini tema global (filled: true) menambah lapisan abu di dalamnya.
+                      filled: false,
                       hintText: AppStrings.tr('Cari siswa...'),
                       hintStyle: const TextStyle(fontSize: 12),
                       prefixIcon: const Icon(Icons.search_rounded, size: 18),
@@ -678,9 +681,16 @@ class _DetailKelasPageState extends State<DetailKelasPage> with LocaleAwareState
                               child: TextField(
                                 controller: _searchController,
                                 decoration: InputDecoration(
+                                  // Latar transparan: container luar yang menyediakan warna.
+                                  // Tanpa ini tema global (filled: true) menambah lapisan abu di dalamnya.
+                                  filled: false,
                                   hintText: AppStrings.tr('Cari siswa...'),
                                   hintStyle: TextStyle(fontSize: 12),
                                   border: InputBorder.none,
+                                  // Border hanya dari container luar; kalau tidak dimatikan,
+                                  // tema global menggambar border ungu saat fokus sehingga garisnya dobel.
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
                                   isDense: true,
                                 ),
                               ),

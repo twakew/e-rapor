@@ -512,11 +512,17 @@ class _DataKelasPageState extends State<DataKelasPage> with LocaleAwareState {
                 child: TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
+                    // Latar transparan: container luar yang menyediakan warna.
+                    // Tanpa ini tema global (filled: true) menambah lapisan abu di dalamnya.
+                    filled: false,
                     hintText: AppStrings.tr('Cari kelas, nama kelas, angkatan atau wali...'),
                     hintStyle: TextStyle(fontSize: 13, color: textMuted),
                     prefixIcon: Icon(Icons.search_rounded, color: textMuted, size: 20),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.borderColor)),
                     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.borderColor)),
+                    // Border fokus disamakan dengan border biasa supaya tidak
+                    // berubah tebal/ungu saat diklik (beda dari dropdown sebelah).
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.borderColor)),
                     isDense: true,
                   ),
                 ),
