@@ -1727,6 +1727,55 @@ router.post('/rpc/verify_user_by_admin', requireAdmin, async (req, res) => {
   }
 });
 
+// RPC: change_user_role — ubah role akun staf (Guru <-> Admin).
+//
+// Dulu perubahan role hanya bisa lewat verifikasi akun, dan itu pun cuma saat
+// akun masih menunggu (is_verified = false) sekaligus mengirim notifikasi
+// "akun sudah terverifikasi" yang membingungkan untuk akun yang sudah aktif.
+// Endpoint ini hanya menyentuh kolom role.
+//
+// Dua pengaman:
+//  - requireAdmin: hanya admin.
+//  - tidak boleh mengubah role akun sendiri, supaya admin terakhir tidak bisa
+//    menurunkan dirinya sendiri lalu terkunci dari halaman ini.
+router.post('/rpc/change_user_role', requireAdmin, async (req, res) => {
+  const { target_user_id, new_role } = req.body;
+  if (!target_user_id) return res.status(400).json({ error: 'Missing target_user_id' });
+  if (!['Guru', 'Admin'].includes(new_role)) {
+    return res.status(400).json({ error: 'Role tidak valid' });
+  }
+  if (String(target_user_id) === String(req.userId)) {
+    return res.status(400).json({ error: 'Tidak bisa mengubah role akun sendiri' });
+  }
+
+  try {
+    const r = await db.query(
+      `UPDATE profiles SET role = $1 WHERE id = $2 RETURNING id, full_name, email, role`,
+      [new_role, target_user_id]
+    );
+    if ((r.rowCount || 0) === 0) {
+      return res.status(404).json({ error: 'Akun tidak ditemukan' });
+    }
+
+    // Beri tahu akun yang role-nya berubah; hak akses baru berlaku setelah
+    // ia masuk ulang (token lama masih membawa role lama).
+    try {
+      const events = require('../events');
+      events.pushToUser(
+        r.rows[0].id,
+        '🔑 Role Akun Anda Berubah',
+        `Akun Anda sekarang terdaftar sebagai ${new_role}. Masuk ulang untuk memakai hak akses baru.`,
+        { screen: 'login' }
+      );
+    } catch (_) {}
+
+    invalidateAll('rpc/change_user_role');
+    res.json(r.rows[0]);
+  } catch (err) {
+    sendError(res, err, 'POST /rpc/change_user_role');
+  }
+});
+
 // RPC: delete_user_by_admin — hapus akun oleh admin
 router.post('/rpc/delete_user_by_admin', requireAdmin, async (req, res) => {
   const { target_user_id, target_nis } = req.body;

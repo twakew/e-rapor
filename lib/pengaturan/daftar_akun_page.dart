@@ -199,6 +199,92 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> with LocaleAwareState {
     );
   }
 
+  /// Ubah role akun staf (Guru <-> Admin) lewat RPC change_user_role.
+  Future<void> _changeRole(Map<String, dynamic> userData, String newRole) async {
+    try {
+      await apiService.callRpc('change_user_role', params: {
+        'target_user_id': userData['id'],
+        'new_role': newRole,
+      });
+
+      if (mounted) {
+        NotificationHelper.show(
+          context,
+          '${userData['full_name']} sekarang menjadi $newRole.',
+        );
+        _fetchUsers();
+      }
+    } catch (e) {
+      if (mounted) {
+        NotificationHelper.show(context, 'Gagal mengubah role: $e', isError: true);
+      }
+    }
+  }
+
+  Future<void> _showRoleConfirmation(Map<String, dynamic> userData) async {
+    final roleNow = (userData['role'] ?? '').toString();
+
+    // Hanya akun staf yang punya baris di tabel `profiles`. Akun siswa dibuat
+    // dari tabel `students`, jadi tidak ada role yang bisa diubah di sana.
+    if (roleNow != 'Guru' && roleNow != 'Admin' && roleNow != 'Super Admin') {
+      NotificationHelper.show(context, 'Akun siswa tidak bisa dijadikan Admin.', isError: true);
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('jwt_token') ?? '';
+    if (token.isNotEmpty && JwtDecoder.decode(token)['id'] == userData['id']) {
+      if (mounted) {
+        NotificationHelper.show(context, 'Anda tidak dapat mengubah role akun Anda sendiri', isError: true);
+      }
+      return;
+    }
+
+    if (!mounted) return;
+    final newRole = roleNow == 'Guru' ? 'Admin' : 'Guru';
+    final naikJabatan = newRole == 'Admin';
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Icon(
+              naikJabatan ? Icons.admin_panel_settings_rounded : Icons.person_pin_rounded,
+              color: naikJabatan ? AppColors.brand : Colors.orange,
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(AppStrings.tr('Ubah Role Akun'))),
+          ],
+        ),
+        content: Text(
+          'Ubah role ${userData['full_name']} dari $roleNow menjadi $newRole?\n\n'
+          'Hak akses baru berlaku setelah akun tersebut masuk ulang.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppStrings.tr('Batal'), style: TextStyle(color: AppColors.textMuted)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _changeRole(userData, newRole);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.brandSolid,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: Text(AppStrings.tr(naikJabatan ? 'Jadikan Admin' : 'Jadikan Guru')),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -455,6 +541,18 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> with LocaleAwareState {
                 ],
               ),
             ),
+            // Ubah role staf (Guru <-> Admin). Tidak muncul untuk akun siswa:
+            // role siswa dibaca dari tabel `students`, bukan `profiles`.
+            if (role == 'Guru' || role == 'Admin' || role == 'Super Admin')
+              IconButton(
+                tooltip: AppStrings.tr(role == 'Guru' ? 'Jadikan Admin' : 'Jadikan Guru'),
+                icon: Icon(
+                  role == 'Guru' ? Icons.admin_panel_settings_rounded : Icons.person_pin_rounded,
+                  color: role == 'Guru' ? AppColors.brand : Colors.orange,
+                  size: 22,
+                ),
+                onPressed: () => _showRoleConfirmation(userData),
+              ),
             IconButton(
               icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 22),
               onPressed: () => _showDeleteConfirmation(userData),
