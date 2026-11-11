@@ -49,13 +49,13 @@ router.post('/login', async (req, res) => {
 
     await lockout.resetAttempts(email);
     // Masa berlaku 30 hari, disamakan dengan token siswa di bawah.
-        // Dulu 24 jam: guru/admin yang tidak membuka aplikasi sehari langsung
-        // mendapat 401 dan diminta masuk ulang. Umur token tetap dibatasi —
-        // perpanjangan bergulir di routes/api.js yang membuatnya tidak pernah
-        // habis selama aplikasi masih dipakai.
-        jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '30d' });
+    // Dulu 24 jam: guru/admin yang tidak membuka aplikasi sehari langsung
+    // mendapat 401 dan diminta masuk ulang. Umur token tetap dibatasi —
+    // perpanjangan bergulir di routes/api.js yang membuatnya tidak pernah
+    // habis selama aplikasi masih dipakai.
+    const token = jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '30d' });
 
-        res.json({ token, user: { id: user.id, email: user.email, full_name: user.full_name } });
+    res.json({ token, user: { id: user.id, email: user.email, full_name: user.full_name } });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Internal server error' });
