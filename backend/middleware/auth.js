@@ -14,6 +14,11 @@ const verifyToken = (req, res, next) => {
     req.userEmail = decoded.email;
     req.userNis = decoded.nis;    // diisi untuk token siswa (login NIS)
     req.tokenRole = decoded.role; // 'User' untuk token siswa, undefined utk staf
+    // Klaim mentah + waktu terbit, dipakai middleware perpanjangan sesi
+    // bergulir di routes/api.js (butuh iat untuk tahu umur token, dan klaim
+    // asli untuk menerbitkan token pengganti yang setara).
+    req.tokenClaims = decoded;
+    req.tokenIat = decoded.iat;
     next();
   });
 };

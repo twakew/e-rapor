@@ -48,6 +48,41 @@ function invalidateAll(reason) {
 // Apply JWT authentication middleware to all API routes
 router.use(verifyToken);
 
+// --- Perpanjangan sesi bergulir (sliding session) ---------------------------
+//
+// Masa berlaku token 30 hari. Tanpa mekanisme ini, pengguna yang memakai
+// aplikasi setiap hari pun tetap terlempar ke halaman login setiap 30 hari,
+// dan guru yang hanya membuka aplikasi seminggu sekali melihat dialog
+// "Sesi Berakhir" padahal tidak ada yang salah.
+//
+// Cara kerja: setiap request yang memakai token berumur >= 7 hari menerima
+// token BARU di header `x-refresh-token`. Aplikasi menyimpannya dan memakai
+// token itu pada request berikutnya (lib/services/api_service.dart).
+// Hasilnya: selama aplikasi dipakai minimal sekali per 30 hari, sesi tidak
+// pernah berakhir; sedangkan token yang benar-benar ditinggalkan tetap mati.
+//
+// Umur token dibaca dari `iat` (klaim asli dari server, bukan dari client),
+// jadi tidak bisa dipalsukan dari sisi aplikasi.
+const REFRESH_AFTER_DAYS = 7;
+router.use((req, res, next) => {
+  const iat = Number(req.tokenIat);
+  if (!iat) return next(); // token tanpa iat (mis. token lama) — lewati
+  const umurHari = (Date.now() / 1000 - iat) / 86400;
+  if (umurHari < REFRESH_AFTER_DAYS) return next();
+  try {
+    const claims = req.tokenClaims || {};
+    // Terbitkan ulang klaim yang sama (id/email/nis/role); jwt.sign menimpa
+    // exp & iat dengan yang baru.
+    const { exp, iat: _iat, ...bersih } = claims;
+    const baru = require('jsonwebtoken').sign(bersih, process.env.JWT_SECRET, { expiresIn: '30d' });
+    res.set('x-refresh-token', baru);
+  } catch (_) {
+    // Gagal menerbitkan token baru tidak boleh menggagalkan request: token
+    // lama masih sah sampai masa berlakunya habis.
+  }
+  next();
+});
+
 // Invalidasi cache SETELAH setiap penulisan yang berhasil.
 //
 // Ditempatkan sebagai middleware, bukan ditambal di tiap handler, supaya

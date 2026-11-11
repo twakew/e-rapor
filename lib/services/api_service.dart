@@ -146,13 +146,27 @@ class ApiService {
           }
           return handler.next(options);
         },
+        onResponse: (resp, handler) {
+          // Perpanjangan sesi bergulir: server mengirim token baru di header
+          // ini begitu token lama berumur >= 7 hari. Simpan supaya sesi tidak
+          // pernah berakhir selama aplikasi masih dipakai (server: routes/api.js).
+          final fresh = resp.headers.value('x-refresh-token');
+          if (fresh != null && fresh.isNotEmpty) {
+            _token = fresh;
+            _cachedToken = fresh;
+            SharedPreferences.getInstance()
+                .then((p) => p.setString('jwt_token', fresh))
+                .ignore();
+          }
+          return handler.next(resp);
+        },
         onError: (e, handler) async {
           // Sesi kedaluwarsa: beri sinyal ke UI supaya pengguna diminta masuk
           // ulang, alih-alih dibiarkan melihat daftar kosong tanpa penjelasan.
           //
-          // Token berlaku 24 jam; tanpa penanganan ini aplikasi yang dibiarkan
-          // terbuka semalaman akan "kehilangan" semua data keesokan harinya
-          // padahal internet normal.
+          // Ini kini jalur CADANGAN: token staf berlaku 30 hari dan diperpanjang
+          // otomatis tiap dipakai, jadi 401 hanya muncul kalau akun benar-benar
+          // tidak dipakai lebih dari 30 hari (atau token dicabut).
           if (e.response?.statusCode == 401) {
             _sessionExpired = true;
             _onSessionExpired?.call();
