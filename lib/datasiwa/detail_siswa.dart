@@ -630,6 +630,17 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       items: [
         PopupMenuItem(
+          onTap: () => _sendReadingNotice(),
+          child: Row(
+            children: [
+              Icon(Icons.menu_book_rounded, color: primaryTeal, size: 20),
+              SizedBox(width: 12),
+              Text(AppStrings.tr('Kirim Pemberitahuan Belajar'),
+                  style: TextStyle(color: AppColors.brandDark, fontWeight: FontWeight.w500)),
+            ],
+          ),
+        ),
+        PopupMenuItem(
           onTap: () => _setStudentPassword(),
           child: Row(
             children: [
@@ -651,6 +662,153 @@ class _DetailSiswaPageState extends State<DetailSiswaPage> with LocaleAwareState
         ),
       ],
     );
+  }
+
+  /// Pemberitahuan belajar ke akun siswa (dan orang tua) — mis. "Ananda sudah
+  /// mulai bisa membaca". Guru memilih salah satu teks siap pakai, teksnya
+  /// masih bisa diedit sebelum dikirim.
+  ///
+  /// Kirim lewat RPC send-push-notification dengan user_id = NIS: siswa login
+  /// memakai NIS, jadi perangkatnya terdaftar di device_tokens dengan user_id
+  /// itu (lihat PushNotificationService.login).
+  Future<void> _sendReadingNotice() async {
+    // Defense-in-depth: menu ini hanya muncul untuk staf, tapi fungsinya juga
+    // dijaga sendiri supaya tidak bisa dipanggil dari jalur lain.
+    if (widget.userRole == 'User') return;
+
+    final nis = _student['nis']?.toString() ?? '';
+    final nama = _student['name']?.toString() ?? 'Siswa';
+    if (nis.isEmpty) {
+      NotificationHelper.show(context, 'NIS siswa tidak ditemukan', isError: true);
+      return;
+    }
+
+    final presets = <String, String>{
+      'Sudah mulai bisa membaca':
+          'Ananda $nama sudah mulai bisa membaca. Terima kasih atas dukungan Ayah/Bunda di rumah.',
+      'Sudah lancar membaca':
+          'Ananda $nama sudah lancar membaca. Terima kasih atas bimbingan Ayah/Bunda di rumah.',
+      'Masih perlu latihan membaca':
+          'Ananda $nama masih perlu latihan membaca. Mohon bantu dampingi latihan di rumah ya.',
+      'Rajin mengikuti pembelajaran':
+          'Ananda $nama rajin mengikuti pembelajaran di sekolah. Terima kasih atas dukungannya.',
+    };
+
+    final ctrl = TextEditingController(text: presets.values.first);
+    String terpilih = presets.keys.first;
+    bool busy = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSt) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              Icon(Icons.menu_book_rounded, color: primaryTeal),
+              const SizedBox(width: 10),
+              Expanded(child: Text(AppStrings.tr('Pemberitahuan Belajar'))),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Siswa: $nama ($nis)',
+                    style: TextStyle(fontSize: 12, color: textMuted)),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: presets.keys.map((k) {
+                    return ChoiceChip(
+                      label: Text(k, style: const TextStyle(fontSize: 12)),
+                      selected: terpilih == k,
+                      onSelected: busy ? null : (_) {
+                        setSt(() {
+                          terpilih = k;
+                          ctrl.text = presets[k]!;
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: ctrl,
+                  maxLines: 4,
+                  minLines: 3,
+                  enabled: !busy,
+                  decoration: InputDecoration(
+                    labelText: AppStrings.tr('Isi pemberitahuan'),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Notifikasi langsung masuk ke akun siswa (terlihat juga oleh orang tua).',
+                  style: TextStyle(fontSize: 11, color: textMuted),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(ctx),
+              child: Text(AppStrings.tr('Batal')),
+            ),
+            FilledButton.icon(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final teks = ctrl.text.trim();
+                      if (teks.isEmpty) {
+                        NotificationHelper.show(ctx, 'Isi pemberitahuan masih kosong', isError: true);
+                        return;
+                      }
+                      setSt(() => busy = true);
+                      try {
+                        final res = await ApiService().callRpc('send-push-notification', params: {
+                          'user_id': nis,
+                          'title': '📖 Info Belajar Ananda',
+                          'message': teks,
+                          'data': {'screen': 'beranda'},
+                        });
+                        if (!ctx.mounted) return;
+                        Navigator.pop(ctx);
+                        if (!mounted) return;
+
+                        // Bedakan tiga kemungkinan: push tidak aktif di server,
+                        // siswa belum pernah membuka aplikasi di HP (token belum
+                        // terdaftar), atau benar-benar terkirim.
+                        final map = res is Map ? res : const {};
+                        final skipped = map['skipped'] == true;
+                        final terkirim = (map['sent'] is num) ? (map['sent'] as num).toInt() : -1;
+                        if (skipped) {
+                          NotificationHelper.show(context,
+                              'Pemberitahuan tersimpan, tapi push belum aktif di server.', isError: true);
+                        } else if (terkirim == 0) {
+                          NotificationHelper.show(context,
+                              '$nama belum pernah membuka aplikasi di HP, jadi notifikasi belum terkirim.',
+                              isError: true);
+                        } else {
+                          NotificationHelper.show(context, 'Pemberitahuan terkirim ke $nama.');
+                        }
+                      } catch (e) {
+                        if (!ctx.mounted) return;
+                        setSt(() => busy = false);
+                        NotificationHelper.show(ctx, 'Gagal mengirim: $e', isError: true);
+                      }
+                    },
+              icon: const Icon(Icons.send_rounded, size: 18),
+              label: Text(AppStrings.tr('Kirim')),
+            ),
+          ],
+        ),
+      ),
+    );
+    ctrl.dispose();
   }
 
   /// K-1: siswa sekarang WAJIB punya kata sandi sendiri (login dengan NIS
