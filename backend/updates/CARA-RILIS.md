@@ -8,11 +8,16 @@ juga bisa memeriksa manual: **Pengaturan → Aplikasi → Cek pembaruan**.
 
 1. Naikkan versi di `pubspec.yaml`, mis. `version: 1.0.1+2`
    (angka setelah `+` = build; harus naik juga supaya terdeteksi).
-2. Bangun artefak:
+2. Bangun artefak (dari root repo, TMP/TEMP harus valid di Windows):
    ```
-   flutter build apk --release
-   ISCC.exe windows_installer.iss          # installer Windows (Inno Setup)
+   flutter build apk --release --dart-define=API_BASE_URL=https://dbappscholl.dreandre.web.id
+   set CMAKE_POLICY_VERSION_MINIMUM=3.5    # wajib utk firebase_core di Windows
+   flutter build windows --release --dart-define=API_BASE_URL=https://dbappscholl.dreandre.web.id
+   "D:/Inno Setup 6/ISCC.exe" windows_installer.iss
    ```
+   Hasil installer: `build/windows/installer/laporsekolaherapor_installer.exe`
+   — GANTI NAMA ke `ERapor_Alhanif_Setup_<versi>.exe` sebelum diunggah.
+   Naikkan juga `#define MyAppVersion` di `windows_installer.iss`.
 3. Beri nama file memakai versi, lalu unggah ke server:
    ```
    scp ERapor_Alhanif_v1.0.1.apk ERapor_Alhanif_Setup_1.0.1.exe \
