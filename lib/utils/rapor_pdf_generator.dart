@@ -62,6 +62,8 @@ class RaporPdfGenerator {
     required List<dynamic> assessments,
     required Map<String, dynamic> school,
     pw.MemoryImage? logoImage,
+    // Gambar sampul (emblem sekolah untuk halaman COVER). Kalau null, pakai logoImage.
+    pw.MemoryImage? coverImage,
     pw.MemoryImage? planetImg,
     pw.MemoryImage? rocketImg,
     pw.MemoryImage? bookImg,
@@ -165,7 +167,10 @@ class RaporPdfGenerator {
 
     // --- HALAMAN 1 & 2 (Cover & Identitas) ---
     pdf.addPage(pw.Page(build: (c) => pw.Center(child: pw.Column(mainAxisAlignment: pw.MainAxisAlignment.center, children: [
-      if (logoImage != null) pw.Image(logoImage, width: 140),
+      if (coverImage != null)
+        pw.Image(coverImage, width: 200)
+      else if (logoImage != null)
+        pw.Image(logoImage, width: 140),
       pw.SizedBox(height: 40),
       pw.Text("LAPORAN PERKEMBANGAN", style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
       pw.Text("PESERTA DIDIK TAMAN KANAK-KANAK ISLAM TERPADU", style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold), textAlign: pw.TextAlign.center),

@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "build": 1,
+  "notes": "Rilis awal e-Rapor TK IT AL-HANIF Ledeng.",
+  "android_url": "https://dbappscholl.dreandre.web.id/updates/ERapor_Alhanif_v1.0.0.apk",
+  "windows_url": "https://dbappscholl.dreandre.web.id/updates/ERapor_Alhanif_Setup_1.0.0.exe",
+  "mandatory": false
+}

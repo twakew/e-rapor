@@ -225,8 +225,16 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> with LocaleAwareState
 
     pw.MemoryImage? logoImage;
       try {
-        final logoBytes = await rootBundle.load('assets/logo.png');
+        // Kop rapor: logo kotak navy (assets/kop_logo.png), bukan logo UI.
+        final logoBytes = await rootBundle.load('assets/kop_logo.png');
         logoImage = pw.MemoryImage(logoBytes.buffer.asUint8List());
+      } catch (_) {}
+
+      // Gambar sampul PDF = emblem sekolah (assets/cover_rapot.png).
+      pw.MemoryImage? coverImage;
+      try {
+        final coverBytes = await rootBundle.load('assets/cover_rapot.png');
+        coverImage = pw.MemoryImage(coverBytes.buffer.asUint8List());
       } catch (_) {}
 
       // --- SATU FILE PDF PER SISWA ---
@@ -301,6 +309,7 @@ class _DownloadPdfPageState extends State<DownloadPdfPage> with LocaleAwareState
           assessments: studentData['assessments'],
           school: school,
           logoImage: logoImage,
+          coverImage: coverImage,
           planetImg: planetImg,
           rocketImg: rocketImg,
           bookImg: bookImg,

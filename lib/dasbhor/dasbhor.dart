@@ -9,6 +9,7 @@ import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:laporsekolaherapor/services/api_service.dart';
 import 'package:laporsekolaherapor/services/realtime_service.dart';
+import 'package:laporsekolaherapor/services/update_service.dart';
 import 'package:laporsekolaherapor/utils/server_status.dart';
 import 'package:laporsekolaherapor/login&register/loginpath.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -209,6 +210,12 @@ class _DasbhorPageState extends State<DasbhorPage> {
     _fetchSchoolInfo(); 
     _fetchAnnouncements();
     _setupProfileListener();
+
+    // Cek pembaruan sekali saat dashboard terbuka. Aman kalau server tidak
+    // menjawab: UpdateService menelan galat jaringan dan hanya diam.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) UpdateService.check(context);
+    });
 
     // Sesi kedaluwarsa (token 24 jam): beri tahu pengguna dan arahkan masuk
     // ulang. Tanpa ini aplikasi hanya menampilkan data kosong tanpa penjelasan

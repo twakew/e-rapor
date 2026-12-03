@@ -2,7 +2,7 @@ name: laporsekolaherapor
 description: "Sistem Informasi Manajemen Sekolah & E-Rapor TK IT AL-HANIF LEDENG."
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.8.1
@@ -29,6 +29,8 @@ dependencies:
   pdf: ^3.13.0
   printing: ^5.15.0
   path_provider: ^2.1.5
+  # Baca versi aplikasi yang terpasang (dipakai fitur cek pembaruan).
+  package_info_plus: ^9.0.1
   http: ^1.2.2
   mobile_scanner: ^7.2.0
   qr_flutter: ^4.1.0
@@ -73,6 +75,8 @@ flutter:
 
   assets:
     - assets/logo.png
+    - assets/cover_rapot.png
+    - assets/kop_logo.png
     - assets/buku.png
     - assets/planet.png
     - assets/roket.png

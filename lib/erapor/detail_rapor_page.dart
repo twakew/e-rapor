@@ -238,7 +238,8 @@ class _DetailRaporPageState extends State<DetailRaporPage> with LocaleAwareState
       }
 
       final images = await Future.wait([
-        loadImage('assets/logo.png'),
+        // Kop rapor: logo kotak navy (assets/kop_logo.png), bukan logo UI.
+        loadImage('assets/kop_logo.png'),
         loadImage('assets/planet.png'),
         loadImage('assets/roket.png'),
         loadImage('assets/buku.png'),
@@ -247,6 +248,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> with LocaleAwareState
         loadImage('assets/alquran.png'),
         loadImage('assets/keluarga.png'),
         loadImage('assets/famly.png'),
+        loadImage('assets/cover_rapot.png'),
       ]);
 
       await RaporPdfGenerator.generateRapor(
@@ -255,6 +257,7 @@ class _DetailRaporPageState extends State<DetailRaporPage> with LocaleAwareState
         assessments: widget.assessments,
         school: school,
         logoImage: images[0],
+        coverImage: images[9],
         planetImg: images[1],
         rocketImg: images[2],
         bookImg: images[3],

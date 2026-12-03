@@ -7,6 +7,7 @@ import 'package:laporsekolaherapor/config/app_colors.dart';
 import 'package:laporsekolaherapor/config/theme_controller.dart';
 import 'package:laporsekolaherapor/config/locale_controller.dart';
 import 'package:laporsekolaherapor/config/app_strings.dart';
+import '../services/update_service.dart';
 import '../utils/push_notification_service.dart';
 import '../dasbhor/profil_page.dart';
 import '../login&register/loginpath.dart';
@@ -236,6 +237,15 @@ class _PengaturanPageState extends State<PengaturanPage> {
                   ),
                 );
               },
+            ),
+            _buildDivider(),
+            // Cek pembaruan: bandingkan versi terpasang dengan manifest server
+            // (GET /app/version). Bisa juga dipicu otomatis saat app dibuka.
+            _buildSettingsTile(
+              icon: Icons.system_update_alt_rounded,
+              title: AppStrings.tr('Cek pembaruan'),
+              subtitle: AppStrings.tr('Periksa versi terbaru aplikasi'),
+              onTap: () => UpdateService.check(context, silent: false),
             ),
             _buildDivider(),
             // Toggle Notifikasi — fungsional, tersimpan di SharedPreferences.

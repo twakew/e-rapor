@@ -106,3 +106,6 @@ UJI-RUBRIK-HASIL.md
 
 # Hasil build installer Windows (file besar, jangan di-commit)
 installer/output/
+
+# Heap dump JVM (artefak build)
+*.hprof

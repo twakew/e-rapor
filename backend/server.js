@@ -157,6 +157,22 @@ app.use('/uploads', (req, res, next) => {
   next();
 }, express.static(path.join(__dirname, 'uploads')));
 
+// Pembaruan aplikasi — TANPA token, supaya app versi lama (atau pengguna yang
+// belum login) tetap bisa tahu ada versi baru. Hanya berkas di backend/updates
+// yang disajikan; folder upload tetap wajib token (lihat di atas).
+const fs = require('fs');
+const UPDATE_DIR = path.join(__dirname, 'updates');
+app.get('/app/version', (req, res) => {
+  try {
+    const raw = fs.readFileSync(path.join(UPDATE_DIR, 'version.json'), 'utf8');
+    res.set('Cache-Control', 'no-cache');
+    return res.json(JSON.parse(raw));
+  } catch (e) {
+    return res.status(404).json({ error: 'manifest_tidak_ada' });
+  }
+});
+app.use('/updates', express.static(UPDATE_DIR));
+
 // Routes
 app.use('/auth', authRoutes);
 app.use('/storage', storageRoutes);
