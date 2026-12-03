@@ -2,7 +2,7 @@
 ; SEE THE DOCUMENTATION FOR DETAILS ON CREATING INNO SETUP SCRIPT FILES!
 
 #define MyAppName "Lapor Sekolah E-Rapor"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "TK IT AL-HANIF LEDENG"
 #define MyAppExeName "laporsekolaherapor.exe"
 #define BuildPath "build\windows\x64\runner\Release"
