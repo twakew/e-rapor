@@ -1,0 +1,8 @@
+# Tunnel dbappscholl.dreandre.web.id -> backend Express :3000 (unit: lapor-backend-tunnel, system)
+tunnel: 515ba1df-0c96-4034-8f42-a56dce7523b7
+credentials-file: /home/andre/.cloudflared/515ba1df-0c96-4034-8f42-a56dce7523b7.json
+
+ingress:
+  - hostname: dbappscholl.dreandre.web.id
+    service: http://localhost:3000
+  - service: http_status:404

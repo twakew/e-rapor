@@ -1,0 +1,13 @@
+# n8n TETAP tertutup untuk publik (alat kontrol server — jangan dibuka).
+# Pengecualian: webhook raport yang dipakai app e-Rapor (/webhook/raport-*).
+# Perbaikan 2026-12-04: sebelumnya SEMUA jalur 404 -> fitur "Buat Narasi AI"
+# di app gagal ("Webhook tidak aktif (404)"). Sekarang hanya jalur webhook
+# raport yang diteruskan; UI n8n (/ , /rest , /webhook-test) tetap 404.
+# Webhook ini sendiri masih wajib header X-API-Token.
+tunnel: 2a769c19-8d32-4c2f-a5c0-68acbbf3da98
+credentials-file: /home/andre/.cloudflared/2a769c19-8d32-4c2f-a5c0-68acbbf3da98.json
+ingress:
+  - hostname: api.dreandre.web.id
+    path: ^/webhook/raport-.*$
+    service: http://localhost:5678
+  - service: http_status:404
